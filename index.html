@@ -43,6 +43,14 @@ button:disabled{opacity:.45;cursor:default}
 details{font-size:14px;color:var(--dim)}
 details input{width:100%;margin-top:6px}
 a{color:#7fb3e0}
+#blind{display:none;background:#1d1b19;border-radius:0 0 6px 6px;padding:14px;gap:12px}
+body.ciega #blind{display:grid}
+body.ciega .board{display:none}
+.entry{font-size:20px;text-align:center;font-variant-numeric:tabular-nums}
+.entry b{color:var(--acc)}
+.keys{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.keys button{min-height:60px;font-size:24px;font-weight:600}
+.krow{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 </style>
 </head>
 <body>
@@ -50,6 +58,11 @@ a{color:#7fb3e0}
   <div>
     <div class="last" id="last"><span class="n">Sin jugadas todavía</span></div>
     <div class="board"><div id="cg"></div></div>
+    <div id="blind">
+      <div class="entry" id="entry"></div>
+      <div class="keys" id="keys"></div>
+      <div class="krow"><button id="kBack">Borrar</button><button id="kClear">Empezar de nuevo</button></div>
+    </div>
   </div>
   <div class="panel">
     <div>
@@ -59,6 +72,7 @@ a{color:#7fb3e0}
     <div class="row">
       <button id="bW" class="on">Blancas</button>
       <button id="bB">Negras</button>
+      <button id="bBlind">A ciegas</button>
     </div>
     <div class="row">
       <label>Ritmo
@@ -111,6 +125,8 @@ let chess = new Chess();
 let me = 'white';
 let plies = [];          // {san, pct, ev}
 let busy = false;
+let entry = [];          // entrada a ciegas: [col, fila, col, fila]
+let blind = false;
 let gameId = 0;
 const cache = new Map();
 const evCache = new Map();
@@ -148,6 +164,43 @@ function sync(last) {
     check: chess.inCheck() ? turn : false,
     movable: { color: mine ? me : undefined, dests: mine ? dests() : new Map() },
   });
+  updateKeys();
+}
+
+// ---------- Modo a ciegas ----------
+function myTurn() {
+  return !busy && !chess.isGameOver() && chess.turn() === me[0];
+}
+function updateKeys() {
+  const files = entry.length % 2 === 0;
+  const labels = files ? ['a','b','c','d','e','f','g','h'] : ['1','2','3','4','5','6','7','8'];
+  const on = myTurn();
+  $('keys').innerHTML = labels.map(l => `<button data-k="${l}"${on ? '' : ' disabled'}>${l}</button>`).join('');
+  const sq = (i) => `${entry[i] ?? '_'}${entry[i + 1] ?? '_'}`;
+  const step = entry.length < 2 ? 0 : 1;
+  $('entry').innerHTML = (step === 0 ? '<b>Origen ' + sq(0) + '</b>' : 'Origen ' + sq(0))
+    + ' → ' + (step === 1 ? '<b>Destino ' + sq(2) + '</b>' : 'Destino ' + sq(2));
+  $('kBack').disabled = !entry.length;
+  $('kClear').disabled = !entry.length;
+}
+function press(k) {
+  if (!myTurn()) return;
+  entry.push(k);
+  if (entry.length < 4) { updateKeys(); return; }
+  const from = entry[0] + entry[1], to = entry[2] + entry[3];
+  entry = [];
+  const legal = chess.moves({ verbose: true }).some(m => m.from === from && m.to === to);
+  if (!legal) { updateKeys(); status(`Jugada ilegal: ${from}–${to}. Prueba otra.`, true); return; }
+  onUserMove(from, to);
+}
+function setBlind(on) {
+  blind = on;
+  document.body.classList.toggle('ciega', on);
+  $('bBlind').classList.toggle('on', on);
+  store.set('blind', on ? '1' : '');
+  entry = [];
+  updateKeys();
+  if (!on) requestAnimationFrame(() => cg.redrawAll());
 }
 
 function status(t, warn) { $('status').textContent = t; $('status').className = warn ? 'warn' : ''; }
@@ -335,7 +388,7 @@ async function opponentMove(id) {
 
 function newGame() {
   gameId++;
-  chess = new Chess(); plies = []; busy = false;
+  chess = new Chess(); plies = []; busy = false; entry = [];
   cg.set({ orientation: me, lastMove: undefined });
   sync(); render();
   if (me === 'black') opponentMove(gameId);
@@ -345,6 +398,7 @@ function newGame() {
 function undo() {
   if (busy) return;
   gameId++;
+  entry = [];
   do { if (!chess.undo()) break; plies.pop(); } while (chess.turn() !== me[0]);
   sync(); render();
   status('Tu turno.');
@@ -363,6 +417,11 @@ $('bB').addEventListener('click', () => pick('black'));
 $('new').addEventListener('click', newGame);
 $('undo').addEventListener('click', undo);
 $('sfBtn').addEventListener('click', analyzeND);
+$('keys').addEventListener('click', e => { const b = e.target.closest('button[data-k]'); if (b) press(b.dataset.k); });
+$('kBack').addEventListener('click', () => { entry.pop(); updateKeys(); });
+$('kClear').addEventListener('click', () => { entry = []; updateKeys(); });
+$('bBlind').addEventListener('click', () => setBlind(!blind));
+if (store.get('blind')) setBlind(true);
 $('speed').addEventListener('change', () => store.set('speed', $('speed').value));
 $('rating').addEventListener('change', () => store.set('rating', $('rating').value));
 if (store.get('speed')) $('speed').value = store.get('speed');
