@@ -195,7 +195,8 @@ body.reloj .clk{display:grid}
 .chips{display:flex;flex-wrap:wrap;gap:6px}
 .chips button{min-height:40px;padding:6px 12px;font-size:15px}
 .lv{display:grid;gap:4px}
-.lv .r{display:grid;grid-template-columns:1.4em minmax(0,1.15fr) minmax(0,1.15fr) minmax(0,.8fr);gap:6px;align-items:center;text-align:left;min-height:40px;padding:6px 10px;font-size:14px;font-variant-numeric:tabular-nums}
+.lv .r{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr) minmax(0,1fr) minmax(0,.75fr);gap:6px;align-items:center;text-align:left;min-height:40px;padding:6px 8px;font-size:13px;font-variant-numeric:tabular-nums}
+.lv .r .lvl{font-weight:600}
 .lv .hd{font-size:12px;color:var(--dim);min-height:0;padding:0 10px;border:0;background:none}
 .lv button.r.on{background:#34422a;border-color:var(--acc);color:var(--ink)}
 .lv .r .ck{color:var(--acc);font-weight:700}
@@ -315,6 +316,8 @@ const token = () => store.get('lichessToken') || '';
 // ---------- Configuración del rival ----------
 const BUCKETS = [0, 1000, 1200, 1400, 1600, 1800, 2000, 2200, 2500];
 const SPEEDS = ['bullet', 'blitz', 'rapid', 'classical'];
+// Nivel orientativo de cada tramo de Lichess
+const LEVEL = { 0: 'Principiante', 1000: 'Principiante', 1200: 'Principiante', 1400: 'Intermedio', 1600: 'Intermedio', 1800: 'Avanzado', 2000: 'Avanzado', 2200: 'Experto', 2500: 'Experto' };
 const SPEED_ES = { bullet: 'Bala', blitz: 'Blitz', rapid: 'Rápidas', classical: 'Clásicas' };
 // Equivalencias aproximadas Lichess → Chess.com por ritmo (tablas de la comunidad, orientativas)
 const CC = {
@@ -1198,9 +1201,9 @@ function speedChips(key) {
 }
 function levelTable(key, title) {
   return `<div class="rowx"><h3>${title}</h3>${rival.multi ? `<button data-all="${key}">Todos</button>` : ''}</div>
-    <div class="lv"><div class="r hd"><span></span><span>Lichess</span><span>Chess.com</span><span>Stockfish</span></div>
+    <div class="lv"><div class="r hd"><span>Nivel</span><span>Lichess</span><span>Chess.com</span><span>Stockfish</span></div>
     ${BUCKETS.map(b => { const on = rival[key].includes(b);
-      return `<button class="r${on ? ' on' : ''}" data-tog="${key}" data-val="${b}"><span class="ck">${on ? '✓' : ''}</span><span>${bLabel(b)}</span><span>${ccLabel(b)}</span><span>${rival.upgraded ? sfLabel(b) : 'Básico'}</span></button>`; }).join('')}</div>`;
+      return `<button class="r${on ? ' on' : ''}" data-tog="${key}" data-val="${b}"><span class="lvl">${LEVEL[b]}</span><span>${bLabel(b)}</span><span>${ccLabel(b)}</span><span>${rival.upgraded ? sfLabel(b) : 'Básico'}</span></button>`; }).join('')}</div>`;
 }
 function renderRival() {
   const needBook = rival.mode !== 'sf', needSf = rival.mode !== 'users';
@@ -1209,7 +1212,7 @@ function renderRival() {
   if (rival.mode === 'mixed') h += `<div class="rowx"><span style="font-size:14px">Volver a jugadas de usuarios si la posición reaparece en la base</span><button data-flip="back" class="${rival.back ? 'on' : ''}" style="min-width:64px">${rival.back ? 'Sí' : 'No'}</button></div>`;
   h += `<div class="rowx"><span style="font-size:14px">Selección múltiple de ritmos y niveles</span><button data-flip="multi" class="${rival.multi ? 'on' : ''}" style="min-width:64px">${rival.multi ? 'Sí' : 'No'}</button></div>`;
   h += `<div>${speedChips('speeds')}</div>`;
-  h += `<div>${levelTable('ratings', 'Nivel')}<p class="note">Equivalencias aproximadas para ${SPEED_ES[mainSpeed()].toLowerCase()}. Las jugadas siempre salen de Lichess.${rival.upgraded ? '' : ' Stockfish básico juega a su fuerza normal, sin ajustar al nivel; activa «Actualizar Stockfish» para igualarlo.'}</p></div>`;
+  h += `<div>${levelTable('ratings', 'Fuerza de juego')}<p class="note">Equivalencias aproximadas para ${SPEED_ES[mainSpeed()].toLowerCase()}. Las jugadas siempre salen de Lichess.${rival.upgraded ? '' : ' Stockfish básico juega a su fuerza normal, sin ajustar al nivel; activa «Actualizar Stockfish» para igualarlo.'}</p></div>`;
   if (needSf) {
     h += `<div><div class="rowx"><span style="font-size:14px">Actualizar Stockfish (elegir su fuerza de juego)</span><button data-flip="upgraded" class="${rival.upgraded ? 'on' : ''}" style="min-width:64px">${rival.upgraded ? 'Sí' : 'No'}</button></div>`;
     if (!rival.upgraded) h += `<p class="note">Stockfish básico (versión del navegador) a su fuerza normal. Actívalo para usar Stockfish 18 y ajustar su fuerza; necesita los archivos de Stockfish en GitHub.</p></div>`;
@@ -1224,7 +1227,7 @@ function renderRival() {
     h += `<div><h3>Si se agotan las jugadas de usuarios del rango</h3>${seg('expand', [['none', 'No ampliar'], ['some', 'Algo'], ['manual', 'Manual'], ['full', 'Toda']])}`;
     const ex = expandedSet();
     h += `<p class="note">${rival.expand === 'none' ? (rival.mode === 'users' ? 'La partida termina.' : 'Pasa directamente a Stockfish.') : 'Se amplía a: ' + rangeText(ex)}</p></div>`;
-    if (rival.expand === 'manual') h += `<div>${speedChips('exSpeeds')}</div><div>${levelTable('exRatings', 'Nivel ampliado')}</div>`;
+    if (rival.expand === 'manual') h += `<div>${speedChips('exSpeeds')}</div><div>${levelTable('exRatings', 'Fuerza de juego ampliada')}</div>`;
     h += `<div class="rowx"><h3>Mínimo de partidas para seguir con usuarios</h3><select class="min" data-num="min">${[1, 5, 10, 20, 50, 100].map(n => `<option${rival.min === n ? ' selected' : ''}>${n}</option>`).join('')}</select></div>`;
   }
   $('rivalBody').innerHTML = h;
