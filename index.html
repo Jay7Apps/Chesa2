@@ -39,7 +39,15 @@ a{color:#7fb3e0}
 <!-- ============ Pantalla de inicio ============ -->
 <style>
 #start{place-items:center;text-align:center}
-#start .box{width:min(100%,400px);display:grid;gap:14px;justify-items:center}
+#start .box{width:min(100%,400px);display:grid;gap:14px;justify-items:center;max-height:100%;overflow-y:auto;padding:4px 0}
+#start.hh .pv{width:44px;height:44px}#start.hh h1{font-size:24px}#start.hh .who{font-size:14px}#start.hh .go{min-height:48px}#start.hh .two button{min-height:44px}#start.hh .box>p:first-of-type{display:none}#start.hh .box{gap:10px}
+#hist{width:100%;display:grid;gap:6px;text-align:left}
+#hist h3{font-size:13px;color:var(--dim);margin:6px 0 0;font-weight:500}
+.hr{background:var(--panel);border-radius:8px;padding:6px 10px;display:grid;gap:1px}
+.hr .l1{display:flex;gap:8px;align-items:baseline;flex-wrap:wrap;font-size:15px}
+.hr .l1 b.win{color:#8bc34a}.hr .l1 b.loss{color:#ff6b5e}.hr .l1 b.draw,.hr .l1 b.open{color:var(--ink)}
+.hr .l1 span,.hr .l2{color:var(--dim);font-size:13px}
+.hr .l2{font-variant-numeric:tabular-nums}
 #start .pv{width:110px;height:110px}
 #start h1{font-size:32px;line-height:1.05;margin:0;font-weight:700}
 #start p{margin:0;color:var(--dim)}
@@ -65,6 +73,7 @@ a{color:#7fb3e0}
       <div class="two"><button id="sW" class="on">Blancas</button><button id="sB">Negras</button></div>
       <p id="sumary" style="font-size:14px"></p>
       <button class="main go" id="goBtn">Empezar</button>
+      <div id="hist"></div>
     </div>
     <p class="msg" id="startMsg"></p>
   </div>
@@ -72,21 +81,21 @@ a{color:#7fb3e0}
 
 <!-- ============ Partida ============ -->
 <style>
-#game{grid-template-columns:minmax(0,1fr);grid-template-rows:48px auto auto minmax(0,1fr) 52px;grid-template-areas:"top" "stage" "status" "moves" "bar";gap:6px;padding-left:env(safe-area-inset-left);padding-right:env(safe-area-inset-right)}
-#game>.top,#status,.moves,.bar{margin-inline:8px}
+#game{grid-template-columns:minmax(0,1fr);grid-template-rows:48px auto auto auto minmax(0,1fr);grid-template-areas:"top" "clk" "stage" "status" "moves";gap:6px;padding-left:env(safe-area-inset-left);padding-right:env(safe-area-inset-right)}
+#game>.top,#status,.moves,.clk{margin-inline:8px}
 .stage{height:min(100vw,100dvh - 190px)}
-body.ciega .stage{display:flex;align-items:flex-end;justify-content:center;padding-inline:8px}
 @media (min-aspect-ratio:1/1) and (min-width:700px){
-  #game{grid-template-columns:minmax(0,1fr) 340px;grid-template-rows:48px auto minmax(0,1fr) 52px;grid-template-areas:"top top" "stage status" "stage moves" "stage bar";column-gap:14px;padding-left:calc(env(safe-area-inset-left) + 8px)}
+  #game{grid-template-columns:minmax(0,1fr) 340px;grid-template-rows:48px auto auto minmax(0,1fr);grid-template-areas:"top top" "stage clk" "stage status" "stage moves";column-gap:14px;padding-left:calc(env(safe-area-inset-left) + 8px)}
   .stage{height:auto!important}
-  body.ciega .stage{align-items:center}
 }
 .top{grid-area:top;display:flex;align-items:center;gap:8px;background:var(--panel);border-radius:6px;padding:0 4px 0 10px}
-#last{flex:1;display:flex;gap:4px 12px;align-items:center;overflow:hidden;white-space:nowrap;font-size:15px}
-#last .n{color:var(--dim)}
+.ttl{flex:1;display:grid;line-height:1.15}
+.ttl b{font-size:18px}
+.ttl small{font-size:13px;color:var(--dim)}
 .stage{grid-area:stage;container-type:size;display:grid;place-items:center}
 .board{width:min(100cqw,100cqh);height:min(100cqw,100cqh)}
 .board .cg-wrap{width:100%;height:100%}
+.board cg-board square.current-premove{background-color:rgba(204,51,0,.5)}
 .board .cg-wrap coords{opacity:1;z-index:3;font:700 clamp(9px,2.6cqw,13px)/1 system-ui,sans-serif}
 .board .cg-wrap coords.ranks{left:auto;right:2px;top:0;width:auto;height:100%}
 .board .cg-wrap coords.ranks coord{transform:none;padding-top:2px}
@@ -104,13 +113,21 @@ td.n{color:var(--dim);width:2.6em;text-align:right}
 .ev{font-size:13px;margin-left:6px;padding:0 5px;border-radius:3px;background:#3a3733;color:#e8e6e3;font-variant-numeric:tabular-nums}
 .ev.pending{color:var(--dim);background:none}
 .ev.nd{color:var(--dim);background:none;border:1px dashed var(--line)}
-.bar{grid-area:bar;display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px}
-.bar button{display:flex;align-items:center;justify-content:center;gap:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.bar svg{width:20px;height:20px;flex:none}
+.clk{grid-area:clk;display:none;grid-template-columns:1fr auto 1fr;align-items:center;gap:8px}
+body.reloj .clk{display:grid}
+.clk .c{display:flex;justify-content:space-between;align-items:baseline;gap:6px;background:var(--panel);border-radius:6px;padding:4px 10px;min-height:40px;align-items:center}
+.clk .c small{color:var(--dim);font-size:13px}
+.clk .c b{font-size:22px;font-variant-numeric:tabular-nums;font-weight:700}
+.clk .c.run{background:#3b4a2a}
+.clk .c.low b{color:#ff6b5e}
+.clk .c.off b{color:var(--dim);font-weight:400}
+#forceBtn{min-height:40px;padding:4px 10px;font-size:14px;white-space:nowrap}
+#forceBtn[hidden]{visibility:hidden;display:block}
+
 </style>
 <section id="game" class="screen">
   <div class="top">
-    <div id="last"></div>
+    <div class="ttl"><b id="ttl">Tablero</b><small id="sub">vs usuarios</small></div>
     <button class="icon" data-open-settings aria-label="Opciones"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
   </div>
 
@@ -119,39 +136,40 @@ td.n{color:var(--dim);width:2.6em;text-align:right}
 
     <!-- Teclado a ciegas -->
     <style>
-    .pad{display:none;width:min(100%,460px);gap:8px}
+    .pad{display:none}
     body.ciega .board{display:none}
-    body.ciega .pad{display:grid}
-    .pview{background:var(--panel);border-radius:8px;padding:10px 12px 6px;display:grid;gap:8px;justify-items:center}
-    .prow1{display:flex;align-items:center;justify-content:center;gap:14px;min-height:56px}
-    .pview .pv{width:56px;height:56px;border-radius:6px;background:#3a3733}
-    #sanPrev{font-size:30px;font-weight:700;min-width:3.2em;text-align:left}
-    .sqs{display:flex;align-items:center;justify-content:center;gap:10px;font-size:22px;font-variant-numeric:tabular-nums}
+    body.ciega .stage,body.ciega .pad{display:contents}
+    body.ciega #game{grid-template-rows:52px minmax(0,1fr) auto auto auto auto auto;grid-template-areas:"top" "moves" "clk" "pa" "pb" "status" "keys"}
+    .pa,.pb{display:flex;align-items:center;gap:12px;margin-inline:8px}
+    .pa{grid-area:pa;background:var(--panel);border-radius:8px;padding:8px}
+    .pb{grid-area:pb}
+    .pa .pv{width:52px;height:52px;border-radius:6px;background:#3a3733}
+    .sanbox{flex:1;display:grid;line-height:1.1}
+    #sanPrev{font-size:28px;font-weight:700}
+    #padMsg{font-size:13px;color:var(--warn);min-height:15px}
+    .sqs{flex:1;display:flex;align-items:center;gap:8px;font-size:22px;font-variant-numeric:tabular-nums;padding-left:8px}
     .sq{padding:2px 10px;border-radius:4px;border:1px solid var(--line);min-width:2.8em;text-align:center}
     .sq.cur{border-color:var(--acc);color:#fff}
-    #padMsg{font-size:14px;color:var(--warn);min-height:18px}
-    .keys{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+    .sq.pre{border-color:#cc3300;background:rgba(204,51,0,.35);color:#fff}
+    #padMsg.premsg{color:#ff8a5c}
+    .pa button,.pb button{width:38%;flex:none;height:52px;font-size:18px}
+    .keys{grid-area:keys;margin-inline:8px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
     .keys button{height:56px;font-size:26px;font-weight:600;padding:0}
-    .prow{display:grid;grid-template-columns:1fr 1.4fr;gap:8px}
-    .prow button{height:52px;font-size:18px}
+    @media (min-aspect-ratio:1/1) and (min-width:700px){
+      body.ciega #game{grid-template-rows:48px auto auto auto auto auto minmax(0,1fr);grid-template-areas:"top top" "clk moves" "pa moves" "pb moves" "status moves" "keys moves" ". moves"}
+      .pa,.pb,.keys{width:min(100%,520px);justify-self:center}
+    }
     </style>
     <div class="pad" id="pad">
-      <div class="pview">
-        <div class="prow1"><span class="cg-wrap pv" id="pvPiece"></span><span id="sanPrev">—</span></div>
-        <div class="sqs"><span class="sq" id="sqFrom">__</span>→<span class="sq" id="sqTo">__</span></div>
-        <div id="padMsg"></div>
-      </div>
+      <div class="pa"><span class="cg-wrap pv" id="pvPiece"></span><div class="sanbox"><span id="sanPrev">—</span><span id="padMsg"></span></div><button id="kPlay" class="main">Jugar</button></div>
+      <div class="pb"><div class="sqs"><span class="sq" id="sqFrom">__</span>→<span class="sq" id="sqTo">__</span></div><button id="kDel">Borrar</button></div>
       <div class="keys" id="keys"></div>
-      <div class="prow"><button id="kDel">Borrar</button><button id="kPlay" class="main">Jugar</button></div>
     </div>
   </div>
 
+  <div class="clk"><div class="c" id="cOp"><small>Rival</small><b id="tOp">0:00</b></div><button id="forceBtn" hidden>Mover ya</button><div class="c" id="cMe"><small>Tú</small><b id="tMe">0:00</b></div></div>
   <div id="status"></div>
   <div class="moves" id="movesBox"><table><tbody id="list"></tbody></table></div>
-  <div class="bar">
-    <button id="undo" aria-label="Deshacer"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg>Deshacer</button>
-    <button id="sfBtn" disabled>Analizar n/d con Stockfish</button>
-  </div>
 </section>
 
 <!-- ============ Opciones ============ -->
@@ -166,35 +184,51 @@ td.n{color:var(--dim);width:2.6em;text-align:right}
 .sheet label{display:grid;gap:4px;font-size:13px;color:var(--dim)}
 .sheet details{font-size:14px;color:var(--dim)}
 .sheet details input{width:100%;margin:6px 0}
+.ib{display:flex;align-items:center;justify-content:center;gap:8px}
+.ib svg{width:20px;height:20px;flex:none}
+.sheet[hidden]{display:none!important}
+.sheet header .back{font-size:34px;line-height:1;width:36px}
+.rivalBtn{width:100%;display:flex;justify-content:space-between;align-items:center;gap:10px;text-align:left;font-size:15px}
+.rivalBtn span:last-child{font-size:24px;color:var(--dim)}
+.seg{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:6px}
+.seg button{padding:8px 4px;font-size:15px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chips button{min-height:40px;padding:6px 12px;font-size:15px}
+.lv{display:grid;gap:4px}
+.lv .r{display:grid;grid-template-columns:1.4em minmax(0,1.15fr) minmax(0,1.15fr) minmax(0,.8fr);gap:6px;align-items:center;text-align:left;min-height:40px;padding:6px 10px;font-size:14px;font-variant-numeric:tabular-nums}
+.lv .hd{font-size:12px;color:var(--dim);min-height:0;padding:0 10px;border:0;background:none}
+.lv button.r.on{background:#34422a;border-color:var(--acc);color:var(--ink)}
+.lv .r .ck{color:var(--acc);font-weight:700}
+.rowx{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px}
+.rowx h3{margin:0}
+.rowx button{min-height:34px;padding:4px 10px;font-size:13px}
+.note{font-size:13px;color:var(--dim);margin:6px 0 0}
+.big{font-size:22px;font-weight:700;color:var(--ink)}
+input[type=range]{width:100%;accent-color:#629924;padding:0;min-height:32px;border:0;background:none}
+.sheet select.min{width:auto}
+.tag{font-size:11px;font-weight:700;margin-left:6px;padding:0 4px;border-radius:3px;background:#2f4a66;color:#cfe3f7}
+.pct.amp{color:#7fb3e0}
 </style>
 <section id="settings" class="screen">
-  <div class="sheet">
+  <div class="sheet" id="paneMain">
     <header><h2>Opciones</h2><button class="icon" id="closeSet" aria-label="Cerrar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button></header>
+    <div id="setPlay">
+      <h3>Partida actual</h3>
+      <div class="two"><button id="undo" class="ib"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg>Deshacer</button><button id="redo" class="ib"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 14 5-5-5-5"/><path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13"/></svg>Rehacer</button></div>
+      <button id="sfBtn" style="width:100%;margin-top:8px" disabled>Analizar n/d con Stockfish</button>
+    </div>
     <div id="setGame">
       <h3>Nueva partida con</h3>
       <div class="two"><button id="nW">Blancas</button><button id="nB">Negras</button></div>
     </div>
-    <div class="two">
-      <label>Ritmo
-        <select id="speed">
-          <option value="bullet">Bala</option>
-          <option value="blitz">Blitz</option>
-          <option value="rapid" selected>Rápidas</option>
-          <option value="classical">Clásicas</option>
-        </select>
-      </label>
-      <label>Nivel del rival
-        <select id="rating">
-          <option value="1000">1000–1199</option>
-          <option value="1200">1200–1399</option>
-          <option value="1400">1400–1599</option>
-          <option value="1600">1600–1799</option>
-          <option value="1800">1800–1999</option>
-          <option value="2000" selected>2000–2199</option>
-          <option value="2200">2200–2499</option>
-          <option value="2500">2500+</option>
-        </select>
-      </label>
+    <div>
+      <h3>Rival</h3>
+      <button class="rivalBtn" id="openRival"><span id="rivalSum"></span><span aria-hidden="true">›</span></button>
+    </div>
+    <div>
+      <h3>Mostrar datos de cada jugada</h3>
+      <div class="chips" id="showChips"><button data-show="pct">Frecuencia</button><button data-show="ev">Evaluación</button><button data-show="time">Tiempo</button></div>
+      <div class="rowx" style="margin-top:10px"><span style="font-size:14px">Evaluar la apertura tras la jugada</span><select class="min" id="openN"><option>6</option><option>8</option><option>10</option><option>12</option><option>15</option><option>20</option></select></div>
     </div>
     <div>
       <h3>Modo de juego</h3>
@@ -211,6 +245,19 @@ td.n{color:var(--dim);width:2.6em;text-align:right}
         <button id="tokUse">Usar este token</button>
       </details>
     </div>
+  </div>
+  <div class="sheet" id="paneRival" hidden>
+    <header><button class="icon back" id="backRival" aria-label="Volver">‹</button><h2 style="flex:1">Rival</h2><button class="icon" id="closeSet2" aria-label="Cerrar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button></header>
+    <div id="rivalBody" style="display:grid;gap:18px"></div>
+  </div>
+</section>
+
+<section id="dlg" class="screen" style="background:rgba(0,0,0,.7);place-items:center;z-index:20">
+  <div class="sheet" style="gap:12px">
+    <h2 id="dlgT"></h2>
+    <p id="dlgB" style="margin:0"></p>
+    <p id="dlgE" style="margin:0;color:var(--dim)"></p>
+    <div id="dlgBtns" style="display:grid;gap:8px"></div>
   </div>
 </section>
 
@@ -236,21 +283,94 @@ let busy = false, gameId = 0, started = false;
 let entry = [];            // a ciegas: [col, fila, col, fila]
 let blind = !!store.get('blind');
 let sfRunning = false;
+let redoStack = [];       // grupos de jugadas deshechas
+let phase = 'users';      // 'users' | 'sf'
+let vis = { pct: true, ev: true, time: true };
+try { vis = { ...vis, ...JSON.parse(store.get('show') || '{}') }; } catch {}
+let openN = +(store.get('openN') || 10);
+let recorded = false, novelAt = false, turnStart = null;
+let modeOverride = null;  // 'mixed' si se continúa contra Stockfish desde una posición novedosa
+const curMode = () => modeOverride || rival.mode;
 const cache = new Map(), evCache = new Map();
 const token = () => store.get('lichessToken') || '';
+
+// ---------- Configuración del rival ----------
+const BUCKETS = [0, 1000, 1200, 1400, 1600, 1800, 2000, 2200, 2500];
+const SPEEDS = ['bullet', 'blitz', 'rapid', 'classical'];
+const SPEED_ES = { bullet: 'Bala', blitz: 'Blitz', rapid: 'Rápidas', classical: 'Clásicas' };
+// Equivalencias aproximadas Lichess → Chess.com por ritmo (tablas de la comunidad, orientativas)
+const CC = {
+  bullet: [[1000, 750], [1200, 950], [1400, 1150], [1600, 1350], [1800, 1550], [2000, 1750], [2200, 2000], [2500, 2350]],
+  blitz:  [[1000, 650], [1200, 850], [1400, 1050], [1600, 1250], [1800, 1450], [2000, 1700], [2200, 1950], [2500, 2300]],
+  rapid:  [[1000, 600], [1200, 800], [1400, 1000], [1600, 1250], [1800, 1450], [2000, 1650], [2200, 1900], [2500, 2250]],
+};
+CC.classical = CC.rapid;
+const DEF = { mode: 'mixed', back: true, speeds: ['rapid'], ratings: [2000], link: true, point: 'mid', sfManual: 1700,
+  upgraded: false, multi: false, clock: false, tc: '10+5', myClock: true, pauseClock: true, scale: 1, maxWait: 15, minWait: 0.5, expand: 'some', exSpeeds: ['rapid', 'classical'], exRatings: [1800, 2000, 2200], min: 10 };
+let rival = { ...DEF };
+try { rival = { ...DEF, ...JSON.parse(store.get('rival') || '{}') }; } catch {}
+if (!store.get('rival') && store.get('speed')) { rival.speeds = [store.get('speed')]; rival.ratings = [+store.get('rating') || 2000]; }
+const saveRival = () => store.set('rival', JSON.stringify(rival));
+function trimSingle() { for (const k of ['speeds', 'ratings', 'exSpeeds', 'exRatings']) rival[k] = rival[k].slice(0, 1); }
+if (!rival.multi) trimSingle();
+
+const lo = b => b === 0 ? 600 : b;
+const hi = b => b === 2500 ? 2800 : BUCKETS[BUCKETS.indexOf(b) + 1] - 1;
+const r50 = x => Math.round(x / 50) * 50;
+const mainSpeed = () => ['rapid', 'blitz', 'bullet', 'classical'].find(s => rival.speeds.includes(s)) || 'rapid';
+function toCC(x) {
+  const t = CC[mainSpeed()];
+  let i = 0; while (i < t.length - 2 && x > t[i + 1][0]) i++;
+  const [x0, y0] = t[i], [x1, y1] = t[i + 1];
+  return Math.max(100, r50(y0 + (x - x0) * (y1 - y0) / (x1 - x0)));
+}
+const toSF = x => Math.min(3000, Math.max(600, r50(x - 300)));   // aproximado
+const bLabel = b => b === 0 ? '<1000' : b === 2500 ? '2500+' : `${b}–${hi(b)}`;
+const ccLabel = b => b === 0 ? `<${toCC(1000)}` : b === 2500 ? `${toCC(2500)}+` : `${toCC(lo(b))}–${toCC(hi(b)) }`;
+const sfLabel = b => '≈' + toSF((lo(b) + hi(b)) / 2);
+function sfElo() {
+  if (!rival.link) return rival.sfManual;
+  const sel = [...rival.ratings].sort((a, b) => a - b);
+  const a = lo(sel[0]), z = hi(sel[sel.length - 1]);
+  return toSF(rival.point === 'low' ? a : rival.point === 'high' ? z : (a + z) / 2);
+}
+const primarySet = () => ({ speeds: rival.speeds, ratings: rival.ratings });
+function expandedSet() {
+  if (rival.expand === 'none') return null;
+  if (rival.expand === 'full') return { speeds: SPEEDS, ratings: BUCKETS };
+  if (rival.expand === 'manual') return { speeds: rival.exSpeeds, ratings: rival.exRatings };
+  const near = (all, sel) => all.filter((v, i) => sel.some(s => Math.abs(all.indexOf(s) - i) <= 1));
+  return { speeds: near(SPEEDS, rival.speeds), ratings: near(BUCKETS, rival.ratings) };
+}
+function rangeText(set) {
+  const r = [...set.ratings].sort((a, b) => a - b);
+  const lv = r.length === BUCKETS.length ? 'todos los niveles' : r.length === 1 ? bLabel(r[0]) : `${bLabel(r[0]).split('–')[0]}–${bLabel(r[r.length - 1]).split('–').pop()}`;
+  const sp = set.speeds.length === SPEEDS.length ? 'todos los ritmos' : set.speeds.map(s => SPEED_ES[s]).join(', ');
+  return `${lv} · ${sp}`;
+}
+function rivalSummary() {
+  const m = { users: 'Usuarios', mixed: 'Mixto', sf: 'Stockfish' }[rival.mode];
+  const sf = rival.upgraded ? 'SF ≈' + sfElo() : 'SF básico';
+  return rival.mode === 'sf' ? `${m} · ${sf}` : `${m} · ${rangeText(primarySet())}${rival.mode === 'mixed' ? ' · ' + sf : ''}`;
+}
 
 // ---------- Pantallas ----------
 function show(id) {
   for (const s of ['start', 'game']) $(s).classList.toggle('show', s === id);
-  if (id === 'game') requestAnimationFrame(() => { placePad(); cg.redrawAll(); });
+  if (id === 'game') requestAnimationFrame(() => cg.redrawAll());
 }
 function openSettings() {
   $('setGame').style.display = token() ? '' : 'none';
+  $('setPlay').style.display = started && $('game').classList.contains('show') ? '' : 'none';
+  updateHistBtns();
   $('setWho').textContent = token() ? 'Conectado como ' + (store.get('lichessUser') || 'usuario de Lichess') : 'No has iniciado sesión.';
   $('logoutBtn').style.display = token() ? '' : 'none';
+  $('rivalSum').textContent = rivalSummary();
+  $('paneMain').hidden = false; $('paneRival').hidden = true;
   $('settings').classList.add('show');
+  pauseClock(true);
 }
-const closeSettings = () => $('settings').classList.remove('show');
+const closeSettings = () => { $('settings').classList.remove('show'); pauseClock(false); };
 function startMsg(t) { $('startMsg').textContent = t || ''; }
 function refreshStart() {
   const ok = !!token();
@@ -259,8 +379,9 @@ function refreshStart() {
   $('who').textContent = 'Conectado como ' + (store.get('lichessUser') || 'usuario de Lichess');
   $('sW').classList.toggle('on', me === 'white');
   $('sB').classList.toggle('on', me === 'black');
-  $('sumary').textContent = `Rival: ${$('rating').selectedOptions[0].text} · ${$('speed').selectedOptions[0].text}${blind ? ' · A ciegas' : ''}`;
+  $('sumary').textContent = 'Rival: ' + rivalSummary() + (blind ? ' · A ciegas' : '');
   $('goBtn').textContent = started ? 'Continuar partida' : 'Empezar';
+  renderHist();
 }
 
 // ---------- Inicio de sesión con Lichess (OAuth PKCE) ----------
@@ -322,7 +443,7 @@ const cg = Chessground($('cg'), {
   animation: { duration: 200 },
   highlight: { lastMove: true, check: true },
   movable: { free: false, showDests: true, events: { after: onUserMove } },
-  premovable: { enabled: false },
+  premovable: { enabled: true, showDests: true, castle: true },
 });
 const ro = new ResizeObserver(() => { if (!blind) cg.redrawAll(); });
 ro.observe($('boardBox'));
@@ -339,10 +460,12 @@ const myTurn = () => !busy && !chess.isGameOver() && chess.turn() === me[0];
 function sync(last) {
   const turn = chess.turn() === 'w' ? 'white' : 'black';
   const mine = myTurn();
+  if (mine && turnStart == null) turnStart = performance.now();
   cg.set({
     fen: chess.fen(), turnColor: turn, lastMove: last,
     check: chess.inCheck() ? turn : false,
-    movable: { color: mine ? me : undefined, dests: mine ? dests() : new Map() },
+    // en el turno del rival puedes dejar preparada una jugada (premove), solo en modo tablero
+    movable: { color: mine || (!blind && !chess.isGameOver() && chess.turn() !== me[0]) ? me : undefined, dests: mine ? dests() : new Map() },
   });
   renderPad();
 }
@@ -360,11 +483,20 @@ function fmtEv(ev) {
   else { const v = ev.cp / 100; t = (v > 0 ? '+' : '') + v.toFixed(1); }
   return `<span class="ev">${t}</span>`;
 }
+const fmtS = t => t < 10 ? t.toFixed(1).replace('.', ',') + 's' : t < 60 ? Math.round(t) + 's' : Math.floor(t / 60) + ':' + String(Math.round(t % 60)).padStart(2, '0');
 function cell(p) {
   if (!p) return '';
-  const pct = p.pct === null ? '—' : fmt(p.pct);
-  const low = p.pct !== null && p.pct < 5 ? ' low' : '';
-  return `<span class="san">${esc(p.san)}</span><span class="pct${low}">${pct}</span>${fmtEv(p.ev)}`;
+  let info = '';
+  if (vis.pct) {
+    if (p.src === 'sf') info = '<span class="tag">SF</span>';
+    else {
+      const pct = p.pct == null ? '—' : fmt(p.pct);
+      const cls = p.src === 'amp' ? ' amp' : p.pct != null && p.pct < 5 ? ' low' : '';
+      info = `<span class="pct${cls}">${pct}</span>`;
+    }
+  }
+  const tm = vis.time && p.time != null ? `<span class="pct">${fmtS(p.time)}</span>` : '';
+  return `<span class="san">${esc(p.san)}</span>${info}${vis.ev ? fmtEv(p.ev) : ''}${tm}`;
 }
 function render() {
   const rows = [];
@@ -374,18 +506,17 @@ function render() {
   $('movesBox').scrollTop = $('movesBox').scrollHeight;
   $('sfBtn').disabled = sfRunning || !plies.some(p => p.ev && p.ev.nd);
   $('sfBtn').textContent = sfRunning ? 'Analizando…' : 'Analizar n/d con Stockfish';
-  if (!plies.length) { $('last').innerHTML = `<span class="n">Juegas con ${me === 'white' ? 'blancas' : 'negras'}</span>`; return; }
-  const i = (plies.length - 1) - ((plies.length - 1) % 2);
-  $('last').innerHTML = `<span class="n">${i / 2 + 1}.</span><span>${cell(plies[i])}</span>` + (plies[i + 1] ? `<span>${cell(plies[i + 1])}</span>` : '<span class="n">…</span>');
+  updateHistBtns();
+  $('sub').textContent = phase === 'sf' ? 'vs Stockfish' : 'vs usuarios';
 }
 
 // ---------- Explorador de Lichess ----------
-async function explore(fen) {
-  const key = [fen, $('speed').value, $('rating').value].join('|');
+async function explore(fen, set) {
+  const key = [fen, set.speeds.join(','), set.ratings.join(',')].join('|');
   if (cache.has(key)) return cache.get(key);
   if (!token()) throw new Error('token');
   const url = 'https://explorer.lichess.ovh/lichess?variant=standard&moves=30&topGames=0&recentGames=0'
-    + '&speeds=' + $('speed').value + '&ratings=' + $('rating').value + '&fen=' + encodeURIComponent(fen);
+    + '&speeds=' + set.speeds.join(',') + '&ratings=' + set.ratings.join(',') + '&fen=' + encodeURIComponent(fen);
   const r = await fetch(url, { headers: { Authorization: 'Bearer ' + token() } });
   if (r.status === 401) throw new Error('token');
   if (r.status === 429) throw new Error('limite');
@@ -396,6 +527,14 @@ async function explore(fen) {
   cache.set(key, res);
   return res;
 }
+// Jugadas de usuarios para una posición: rango inicial y, si no basta, rango ampliado
+async function bookData(fen) {
+  const d = await explore(fen, primarySet());
+  if (d.total >= rival.min) return { d, src: 'base' };
+  const ex = expandedSet();
+  if (ex) { const d2 = await explore(fen, ex); if (d2.total >= rival.min) return { d: d2, src: 'amp' }; }
+  return null;
+}
 function pctOf(data, san) {
   if (!data || !data.total) return null;
   const m = data.moves.find(x => x.san === san);
@@ -403,25 +542,74 @@ function pctOf(data, san) {
 }
 
 // ---------- Evaluación: nube de Lichess; Stockfish local a petición ----------
-let sf = null, sfHandler = null;
-function engine(fen) {
-  return new Promise(resolve => {
-    if (!sf) {
-      const src = "importScripts('https://cdn.jsdelivr.net/npm/stockfish.js@10.0.2/stockfish.js');";
-      sf = new Worker(URL.createObjectURL(new Blob([src], { type: 'application/javascript' })));
-      sf.onmessage = e => sfHandler && sfHandler(String(e.data));
-      sf.postMessage('uci');
-    }
-    const black = fen.split(' ')[1] === 'b';
-    let last = null;
-    sfHandler = line => {
-      const m = line.match(/^info .*score (cp|mate) (-?\d+)/);
-      if (m && !/bound/.test(line)) { let v = +m[2]; if (black) v = -v; last = m[1] === 'cp' ? { cp: v } : { mate: v }; }
-      if (line.startsWith('bestmove')) { sfHandler = null; resolve(last); }
+// Stockfish 18 lite (archivos junto a index.html, con Elo) o, si no están, Stockfish 10 (solo nivel de habilidad)
+let eng = null;
+function loadEngine() {
+  const want = rival.upgraded ? '18' : '10';
+  if (eng && eng.want === want) return eng.ready;
+  if (eng?.w) eng.w.terminate();
+  eng = { want };
+  eng.ready = new Promise(resolve => {
+    const attach = (w, kind, fail) => {
+      let ok = false;
+      const t = setTimeout(() => { if (!ok) { w.terminate(); fail(); } }, 40000);
+      w.onerror = () => { if (!ok) { clearTimeout(t); w.terminate(); fail(); } };
+      w.onmessage = e => {
+        if (!ok && String(e.data).startsWith('uciok')) {
+          ok = true; clearTimeout(t);
+          eng.w = w; eng.kind = kind; eng.h = null;
+          w.onmessage = ev => eng.h && eng.h(String(ev.data));
+          resolve(eng);
+        }
+      };
+      w.postMessage('uci');
     };
-    sf.postMessage('position fen ' + fen);
-    sf.postMessage('go depth 18 movetime 1500');
+    const old = () => {
+      try {
+        const src = "importScripts('https://cdn.jsdelivr.net/npm/stockfish.js@10.0.2/stockfish.js');";
+        attach(new Worker(URL.createObjectURL(new Blob([src], { type: 'application/javascript' }))), '10', () => resolve(null));
+      } catch { resolve(null); }
+    };
+    if (want === '10') { old(); return; }
+    try { attach(new Worker('stockfish-18-lite-single.js'), '18', old); } catch { old(); }
   });
+  return eng.ready;
+}
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+function strength(e, elo) {
+  const send = c => e.w.postMessage(c);
+  if (elo == null) { if (e.kind === '18') send('setoption name UCI_LimitStrength value false'); send('setoption name Skill Level value 20'); return; }
+  if (e.kind === '18' && elo >= 1320) {
+    send('setoption name Skill Level value 20');
+    send('setoption name UCI_LimitStrength value true');
+    send('setoption name UCI_Elo value ' + Math.min(3190, Math.round(elo)));
+  } else {
+    if (e.kind === '18') send('setoption name UCI_LimitStrength value false');
+    const skill = e.kind === '18' ? clamp(Math.round((elo - 600) / 90), 0, 8) : clamp(Math.round((elo - 600) / 130), 0, 20);
+    send('setoption name Skill Level value ' + skill);
+  }
+}
+let engQ = Promise.resolve();
+// elo === null → análisis a máxima fuerza; si no, juega con fuerza limitada
+function engineRun(fen, elo) {
+  const job = engQ.then(async () => {
+    const e = await loadEngine();
+    if (!e) return null;
+    return new Promise(resolve => {
+      const black = fen.split(' ')[1] === 'b';
+      let ev = null;
+      e.h = line => {
+        const m = line.match(/^info .*score (cp|mate) (-?\d+)/);
+        if (m && !/bound/.test(line)) { let v = +m[2]; if (black) v = -v; ev = m[1] === 'cp' ? { cp: v } : { mate: v }; }
+        if (line.startsWith('bestmove')) { e.h = null; resolve({ best: line.split(' ')[1], ev }); }
+      };
+      strength(e, rival.upgraded ? elo : null);
+      e.w.postMessage('position fen ' + fen);
+      e.w.postMessage(elo == null ? 'go depth 18 movetime 1500' : 'go movetime 900');
+    });
+  });
+  engQ = job.catch(() => {});
+  return job;
 }
 async function evaluate(fen) {
   if (evCache.has(fen)) return evCache.get(fen);
@@ -456,7 +644,7 @@ async function analyzeND() {
   render();
   for (const p of todo) {
     let ev = null;
-    try { ev = await engine(p.fen); } catch {}
+    try { ev = (await engineRun(p.fen, null))?.ev || null; } catch {}
     p.ev = ev || { nd: true };
     if (ev) evCache.set(p.fen, ev);
     render();
@@ -477,57 +665,328 @@ async function onUserMove(from, to) {
   let mv;
   try { mv = chess.move({ from, to, promotion: 'q' }); } catch { mv = null; }
   if (!mv) { sync(); return; }
-  const ply = { san: mv.san, pct: null, ev: undefined, fen: chess.fen() };
+  const ply = { san: mv.san, pct: null, ev: undefined, fen: chess.fen(), mine: true, time: turnStart != null ? (performance.now() - turnStart) / 1000 : null };
+  turnStart = null;
+  redoStack = [];
+  clockAfterMyMove();
   plies.push(ply); queueEval(ply);
   busy = true; sync([from, to]); render();
-  try {
-    const before = await explore(fenBefore);
-    if (id !== gameId) return;
-    ply.pct = pctOf(before, mv.san);
-    render();
-  } catch (e) { busy = false; sync([from, to]); explain(e); return; }
+  if (curMode() !== 'sf') {
+    try {
+      const b = await bookData(fenBefore);
+      if (id !== gameId) return;
+      if (b) { ply.pct = pctOf(b.d, mv.san); ply.src = b.src; }
+      render();
+    } catch (e) { busy = false; sync([from, to]); explain(e); return; }
+  }
   await opponentMove(id);
 }
 async function opponentMove(id) {
-  if (chess.isGameOver()) { busy = false; sync(); status('Partida terminada.'); return; }
-  busy = true; sync(); status('El rival piensa…');
-  let data;
-  try { data = await explore(chess.fen()); }
-  catch (e) { if (id === gameId) { busy = false; sync(); explain(e); } return; }
+  if (chess.isGameOver()) { busy = false; sync(); render(); stopClock(); gameOverEnd(); return; }
+  busy = true; sync(); render(); status('El rival piensa…');
+  const t0 = performance.now();
+  const fen = chess.fen();
+  const mode = curMode();
+  let book = null;
+  const useBook = mode === 'users' || (mode === 'mixed' && (phase === 'users' || rival.back));
+  try { if (useBook) book = await bookData(fen); }
+  catch (e) { if (id === gameId) { busy = false; sync(); render(); explain(e); } return; }
   if (id !== gameId) return;
-  if (!data.total) {
-    busy = false; sync();
-    status('Fin del libro: nadie de ese nivel llegó a esta posición.', true);
+
+  let move, ply, msg, info;
+  if (book) {
+    const d = book.d;
+    let r = Math.random() * d.total, pick = d.moves[0];
+    for (const m of d.moves) { if ((r -= m.n) < 0) { pick = m; break; } }
+    const pct = (pick.n / d.total) * 100;
+    move = pick.san;
+    ply = { pct, src: book.src };
+    const second = d.moves.filter(m => m !== pick).reduce((a, m) => Math.max(a, m.n), 0) / d.total * 100;
+    info = { book: true, pct, second, total: d.total };
+    msg = san => vis.pct ? `Tu turno · ${san}: ${fmt(pct)} de ${d.total.toLocaleString('es')} partidas${book.src === 'amp' ? ' (rango ampliado)' : ''}` : `Tu turno · ${san}`;
+  } else if (mode === 'users') {
+    busy = false; sync(); render(); stopClock();
+    status('Posición novedosa: sin jugadas de usuarios en este rango.', true);
+    novelDialog(id);
     return;
+  } else {
+    const elo = rival.upgraded ? sfElo() : null;
+    status(eng?.w && eng.want === (rival.upgraded ? '18' : '10') ? 'Stockfish piensa…' : 'Cargando Stockfish…');
+    let res = null;
+    try { res = await engineRun(fen, elo); } catch {}
+    if (id !== gameId) return;
+    if (!res || !res.best || res.best === '(none)') {
+      busy = false; sync(); render();
+      status('No se pudo usar Stockfish en este navegador.', true);
+      return;
+    }
+    const u = res.best;
+    move = { from: u.slice(0, 2), to: u.slice(2, 4), promotion: u[4] || 'q' };
+    ply = { pct: null, src: 'sf' };
+    info = { book: false };
+    const fb = rival.upgraded && eng?.kind !== '18';
+    msg = san => `Tu turno · Stockfish ${elo && !fb ? '(≈' + elo + ') ' : ''}jugó ${san}` + (fb ? ' · no se encontró Stockfish 18, se usa el básico' : '');
   }
-  let r = Math.random() * data.total, pick = data.moves[0];
-  for (const m of data.moves) { if ((r -= m.n) < 0) { pick = m; break; } }
-  await new Promise(res => setTimeout(res, 350));
-  if (id !== gameId) return;
-  const mv = chess.move(pick.san);
-  const pct = (pick.n / data.total) * 100;
-  const ply = { san: mv.san, pct, ev: undefined, fen: chess.fen() };
+
+  // Tiempo de reflexión: con reloj, simulado; sin reloj, una pausa breve
+  if (clock?.on) {
+    const vm = new Chess(fen).move(move);
+    const { t: sim, instant } = simThink({ ...info, fen, vm });
+    const flag = sim * 1000 >= clock.op;                       // el rival se queda sin tiempo
+    const used = flag ? clock.op / 1000 : sim;
+    let wait = used * rival.scale;
+    if (rival.maxWait) wait = Math.min(wait, rival.maxWait);
+    if (!instant) wait = Math.max(wait, rival.minWait);
+    const waitMs = Math.max(0, wait * 1000 - (performance.now() - t0));
+    clock.anim = { from: clock.op, to: Math.max(0, clock.op - used * 1000), start: performance.now(), dur: waitMs };
+    await waitOrForce(waitMs);
+    if (id !== gameId) return;
+    clock.anim = null;
+    if (flag) { clock.op = 0; timeOut(false); return; }
+    clock.op = Math.max(0, clock.op - sim * 1000) + clock.inc;
+    ply.time = sim;
+  } else {
+    await new Promise(res => setTimeout(res, 350));
+    if (id !== gameId) return;
+  }
+
+  const mv = chess.move(move);
+  Object.assign(ply, { san: mv.san, ev: undefined, fen: chess.fen() });
+  phase = ply.src === 'sf' ? 'sf' : 'users';
   plies.push(ply); queueEval(ply);
   busy = false; sync([mv.from, mv.to]); render();
-  status(`Tu turno · ${mv.san}: ${fmt(pct)} de ${data.total.toLocaleString('es')} partidas`);
+  status(msg(mv.san));
+  if (chess.isGameOver()) { stopClock(); gameOverEnd(); }
+  else { startMyClock(); if (blind) playBlindPre(); else cg.playPremove(); }
+}
+
+// ---------- Reloj ----------
+let clock = null;          // {base, inc, me, op, on, myOn, myStart, anim}
+const parseTC = tc => { const [m, i] = tc.split('+').map(Number); return { base: m * 60000, inc: i * 1000 }; };
+function initClock() {
+  if (!rival.clock) { clock = null; document.body.classList.remove('reloj'); return; }
+  const { base, inc } = parseTC(rival.tc);
+  clock = { base, inc, me: base, op: base, on: true, myOn: rival.myClock, myStart: null, anim: null, paused: false };
+  document.body.classList.add('reloj');
+  drawClock();
+}
+function startMyClock() { if (clock?.on && clock.myOn) clock.myStart = performance.now(); drawClock(); }
+function myElapsed() { return clock?.myStart != null && !clock.paused ? performance.now() - clock.myStart : 0; }
+function clockAfterMyMove() {
+  if (!clock?.on) return;
+  if (clock.myStart != null) { clock.me = Math.max(0, clock.me - myElapsed()) + clock.inc; clock.myStart = null; }
+  else if (clock.myOn) clock.me += clock.inc;
+}
+function stopClock() { if (clock) { if (clock.myStart != null) clock.me = Math.max(0, clock.me - myElapsed()); clock.myStart = null; clock.anim = null; } drawClock(); }
+function pauseClock(p) {
+  if (!clock?.on || clock.myStart == null) return;
+  if (p && !rival.pauseClock) return;
+  if (p && !clock.paused) { clock.me -= performance.now() - clock.myStart; clock.paused = true; }
+  else if (!p && clock.paused) { clock.myStart = performance.now(); clock.paused = false; }
+}
+const fmtT = ms => { const s = Math.max(0, ms) / 1000; if (s < 10) return s.toFixed(1); const m = Math.floor(s / 60); return m + ':' + String(Math.floor(s % 60)).padStart(2, '0'); };
+function drawClock() {
+  if (!clock?.on) { document.body.classList.remove('reloj'); return; }
+  document.body.classList.add('reloj');
+  const me = clock.me - myElapsed();
+  let op = clock.op;
+  if (clock.anim) { const a = clock.anim, k = a.dur ? Math.min(1, (performance.now() - a.start) / a.dur) : 1; op = a.from + (a.to - a.from) * k; }
+  $('tMe').textContent = clock.myOn ? fmtT(me) : fmtT(clock.me);
+  $('tOp').textContent = fmtT(op);
+  $('cMe').className = 'c' + (clock.myStart != null ? ' run' : '') + (clock.myOn && me < 10000 ? ' low' : '') + (clock.myOn ? '' : ' off');
+  $('cOp').className = 'c' + (clock.anim ? ' run' : '') + (op < 10000 ? ' low' : '');
+  if (clock.myOn && clock.myStart != null && !clock.paused && me <= 0) flagged();
+}
+setInterval(drawClock, 100);
+
+// Modelo de tiempo del rival (segundos simulados). Devuelve {t, instant}
+function simThink(info) {
+  const T = clock.base / 1000, inc = clock.inc / 1000, rem = clock.op / 1000;
+  const c = new Chess(info.fen);
+  if (c.moves().length === 1) return { t: 0, instant: true };                     // jugada única: al toque
+  const sel = rival.ratings, rating = (lo(Math.min(...sel)) + hi(Math.max(...sel))) / 2;
+  const lv = clamp((2600 - rating) / 1600, 0.3, 1.2);              // más nivel, más rápido
+  const hand = 0.15 + 0.45 * lv * Math.random();                    // tiempo físico mínimo de mover
+  // Recaptura casi obligada: el rival captura en la casilla donde acabas de capturar
+  const last = chess.history({ verbose: true }).at(-1);
+  if (last?.captured && info.vm?.captured && info.vm.to === last.to) {
+    if (rating >= 1800) return { t: hand * 0.6, instant: true };
+    return { t: hand + (0.5 + Math.random()) * lv, instant: false };
+  }
+  const tc = clamp((T + 40 * inc) / 600, 0.25, 2);                  // ritmos lentos, más calma
+  const rnd = Math.exp((Math.random() * 2 - 1) * 0.5);
+  const k = Math.floor(plies.length / 2);
+  let t;
+  if (info.book && info.total >= 200 && info.pct >= 10) t = (0.5 + 2.5 * (1 - info.pct / 100)) * lv * tc * rnd;   // teoría
+  else {
+    const pieces = (info.fen.split(' ')[0].match(/[nbrqNBRQ]/g) || []).length;
+    const ph = pieces >= 10 ? 1.3 : pieces >= 5 ? 1.0 : 0.7;        // medio juego más lento que el final
+    t = (rem / Math.max(12, 42 - k) + 0.8 * inc) * ph * rnd;
+    if (info.book) {
+      t *= 0.7;
+      // jugada claramente más frecuente que las demás: se juega más rápido
+      if (info.pct >= 50 && info.pct >= 2.5 * (info.second || 0)) t *= clamp(1.2 - info.pct / 100, 0.3, 0.8);
+    }
+  }
+  if (rem < T * 0.1) t = Math.min(t, rem / 25 + inc * 0.6);         // apuros de tiempo
+  t = Math.min(t, rem * 0.3 + inc * 0.5);
+  return { t: Math.max(hand, t), instant: false };
+}
+let forceDone = null;
+function waitOrForce(ms) {
+  return new Promise(res => {
+    const done = () => { clearTimeout(t); forceDone = null; $('forceBtn').hidden = true; res(); };
+    const t = setTimeout(done, ms);
+    forceDone = done;
+    $('forceBtn').hidden = ms < 300;
+  });
+}
+
+// ---------- Diálogos ----------
+function dialog(title, body, buttons, evalFen) {
+  cancelPremoves();
+  $('dlgT').textContent = title;
+  $('dlgB').textContent = body;
+  $('dlgE').textContent = evalFen ? 'Evaluación de la posición: calculando…' : '';
+  $('dlgBtns').innerHTML = buttons.map((b, i) => `<button data-i="${i}" class="${i === 0 ? 'main' : ''}">${esc(b[0])}</button>`).join('');
+  $('dlgBtns').onclick = e => { const b = e.target.closest('button'); if (!b) return; $('dlg').classList.remove('show'); buttons[+b.dataset.i][1](); };
+  $('dlg').classList.add('show');
+  if (evalFen) evalText(evalFen).then(t => { $('dlgE').textContent = 'Evaluación de la posición: ' + t; });
+}
+async function evalText(fen) {
+  let ev = await evaluate(fen).catch(() => ({ nd: true }));
+  if (ev?.nd) ev = (await engineRun(fen, null).catch(() => null))?.ev || null;
+  if (!ev) return 'no disponible';
+  if ('mate' in ev) return ev.mate === 0 ? 'jaque mate' : 'mate en ' + Math.abs(ev.mate) + ' para ' + (ev.mate > 0 ? 'blancas' : 'negras');
+  const v = ev.cp / 100;
+  const a = Math.abs(v), side = v > 0 ? 'blancas' : 'negras';
+  const word = a < 0.3 ? 'igualada' : a < 1 ? 'ligera ventaja de ' + side : a < 2.5 ? 'ventaja de ' + side : 'ventaja decisiva de ' + side;
+  return (v > 0 ? '+' : '') + v.toFixed(1) + ' (' + word + ')';
+}
+function flagged() { clock.me = 0; clock.myStart = null; timeOut(true); }
+function timeOut(mine) {
+  busy = true; sync(); render(); drawClock();
+  recordGame(mine ? 'loss' : 'win', 'time');
+  const t = mine ? 'Has perdido por tiempo' : 'Has ganado por tiempo';
+  status(t + '.', mine);
+  dialog(t, mine ? 'Se te ha acabado el reloj.' : 'Al rival se le ha acabado el reloj.', [
+    ['Continuar sin reloj', () => {
+      clock.on = false; drawClock(); busy = false; sync(); render();
+      if (chess.turn() !== me[0]) opponentMove(gameId); else status('Tu turno (sin reloj).');
+    }],
+    ['Nueva partida', () => newGame()],
+  ], chess.fen());
+}
+function novelDialog(id) {
+  novelAt = true;
+  dialog('Posición novedosa', 'No hay jugadas de usuarios registradas para esta posición en el rango elegido.', [
+    ['Continuar vs Stockfish (modo mixto)', () => { novelAt = false; modeOverride = 'mixed'; phase = 'sf'; render(); if (id === gameId) { busy = true; opponentMove(id); } }],
+    ['Nueva partida', () => newGame()],
+    ['Cerrar', () => {}],
+  ], chess.fen());
+}
+// ---------- Historial de partidas (últimas 5) ----------
+const HOW = { mate: 'jaque mate', time: 'por tiempo', stalemate: 'ahogado', material: 'material insuficiente', repetition: 'triple repetición', fifty: 'regla de 50 jugadas', draw: 'tablas', open: 'sin terminar', novel: 'fin de la base de usuarios' };
+const RES = { win: 'Victoria', loss: 'Derrota', draw: 'Tablas', open: 'Sin terminar' };
+function loadHist() { try { return JSON.parse(store.get('history') || '[]'); } catch { return []; } }
+const saveHist = h => store.set('history', JSON.stringify(h.slice(0, 5)));
+async function evFor(ply) {
+  if (!ply) return null;
+  if (ply.ev && !ply.ev.nd) return ply.ev;
+  let ev = await evaluate(ply.fen).catch(() => ({ nd: true }));
+  if (ev?.nd) ev = (await engineRun(ply.fen, null).catch(() => null))?.ev || null;
+  return ev;
+}
+function recordGame(res, how) {
+  if (recorded || !plies.some(p => p.mine)) return;
+  recorded = true;
+  const P = [...plies];
+  const oi = Math.min(P.length, openN * 2) - 1;
+  let ui = -1; P.forEach((p, i) => { if (p.src === 'base' || p.src === 'amp') ui = i; });
+  const rec = { id: Date.now() + '' + Math.random().toString(36).slice(2, 6), date: Date.now(), color: me, blind, res, how,
+    moves: Math.ceil(P.length / 2), rival: rivalSummary(),
+    open: { n: Math.floor(oi / 2) + 1, ev: null }, users: ui >= 0 ? { n: Math.floor(ui / 2) + 1, ev: null } : null,
+    final: how === 'time' ? { n: Math.ceil(P.length / 2), ev: null } : null };
+  saveHist([rec, ...loadHist()]); refreshStart();
+  (async () => {
+    rec.open.ev = await evFor(P[oi]);
+    if (rec.users) rec.users.ev = await evFor(P[ui]);
+    if (rec.final) rec.final.ev = await evFor(P[P.length - 1]);
+    saveHist(loadHist().map(r => r.id === rec.id ? rec : r)); refreshStart();
+  })();
+}
+const evShort = ev => !ev ? '…' : 'mate' in ev ? (ev.mate === 0 ? '#' : '#' + ev.mate) : (ev.cp > 0 ? '+' : '') + (ev.cp / 100).toFixed(1);
+function renderHist() {
+  const h = loadHist();
+  $('start').classList.toggle('hh', !!h.length);
+  if (!h.length) { $('hist').innerHTML = ''; return; }
+  $('hist').innerHTML = '<h3>Últimas partidas</h3>' + h.map(r => {
+    const d = new Date(r.date);
+    const res = r.res === 'open' && r.how === 'novel' ? 'Fin de la base' : RES[r.res];
+    const how = r.res === 'open' || r.how === 'draw' ? '' : ' · ' + HOW[r.how];
+    const parts = [`Apertura j${r.open.n} ${evShort(r.open.ev)}`];
+    if (r.users) parts.push(`Usuarios j${r.users.n} ${evShort(r.users.ev)}`);
+    if (r.final) parts.push(`Final ${evShort(r.final.ev)}`);
+    return `<div class="hr"><div class="l1"><b class="${r.res}">${res}${how}</b><span>${r.color === 'white' ? 'blancas' : 'negras'} · ${r.moves} jug.${r.blind ? ' · a ciegas' : ''} · ${d.getDate()}/${d.getMonth() + 1}</span></div><div class="l2">${parts.join(' · ')}</div></div>`;
+  }).join('');
+}
+
+function initialPhase() { return curMode() === 'sf' ? 'sf' : 'users'; }
+function recomputePhase() {
+  const last = [...plies].reverse().find(p => !p.mine);
+  phase = curMode() === 'sf' ? 'sf' : curMode() === 'users' ? 'users' : last?.src === 'sf' ? 'sf' : 'users';
+}
+function gameOverEnd() {
+  let res = 'draw', how = 'draw';
+  if (chess.isCheckmate()) { res = chess.turn() === me[0] ? 'loss' : 'win'; how = 'mate'; }
+  else if (chess.isStalemate()) how = 'stalemate';
+  else if (chess.isInsufficientMaterial()) how = 'material';
+  else if (chess.isThreefoldRepetition()) how = 'repetition';
+  else how = 'fifty';
+  status({ win: 'Has ganado', loss: 'Has perdido', draw: 'Tablas' }[res] + ' · ' + HOW[how] + '.');
+  recordGame(res, how);
 }
 function newGame(color) {
+  if (started && !recorded) recordGame('open', novelAt ? 'novel' : 'open');
   if (color) { me = color; store.set('color', color); }
+  recorded = false; novelAt = false; turnStart = null;
   gameId++; started = true;
-  chess = new Chess(); plies = []; busy = false; entry = [];
+  chess = new Chess(); plies = []; busy = false; entry = []; redoStack = []; modeOverride = null; phase = initialPhase();
+  if (forceDone) forceDone();
+  cancelPremoves();
+  initClock();
   cg.set({ orientation: me, lastMove: undefined });
   sync(); render();
   show('game');
   if (me === 'black') opponentMove(gameId);
-  else status('Tu turno. Haz tu primera jugada.');
+  else { status('Tu turno. Haz tu primera jugada.'); startMyClock(); }
+}
+function canUndo() { return !busy && plies.some((p, i) => (i % 2 === 0) === (me === 'white')); }
+function updateHistBtns() {
+  $('undo').disabled = !canUndo();
+  $('redo').disabled = busy || !redoStack.length;
 }
 function undo() {
-  if (busy) return;
+  if (!canUndo()) return;
+  cancelPremoves();
   gameId++; entry = [];
-  do { if (!chess.undo()) break; plies.pop(); } while (chess.turn() !== me[0]);
-  sync(); render();
+  const group = [];
+  do { if (!chess.undo()) break; group.unshift(plies.pop()); } while (chess.turn() !== me[0] || !group.some(p => p.mine));
+  redoStack.push(group);
+  recomputePhase();
+  const last = chess.history({ verbose: true }).at(-1);
+  sync(last ? [last.from, last.to] : undefined); render();
   status('Tu turno.');
-  if (me === 'black' && !plies.length) opponentMove(gameId);
+}
+function redo() {
+  if (busy || !redoStack.length) return;
+  gameId++; entry = [];
+  for (const p of redoStack.pop()) { chess.move(p.san); plies.push(p); }
+  recomputePhase();
+  const last = chess.history({ verbose: true }).at(-1);
+  sync(last ? [last.from, last.to] : undefined); render();
+  if (chess.turn() !== me[0] && !chess.isGameOver()) opponentMove(gameId);
+  else status(chess.isGameOver() ? 'Partida terminada.' : 'Tu turno.');
 }
 
 // ---------- Modo a ciegas ----------
@@ -537,71 +996,181 @@ function padMove() {
   const from = entry[0] + entry[1], to = entry[2] + entry[3];
   return chess.moves({ verbose: true }).find(m => m.from === from && m.to === to && (!m.promotion || m.promotion === 'q')) || null;
 }
+let blindPre = null;       // pre-move a ciegas: {from, to}
+const preTurn = () => started && !chess.isGameOver() && chess.turn() !== me[0] && !$('dlg').classList.contains('show');
 function renderPad() {
-  const files = entry.length % 2 === 0;
+  const pre = !myTurn() && preTurn();
+  const shown = blindPre ? [blindPre.from[0], blindPre.from[1], blindPre.to[0], blindPre.to[1]] : entry;
+  const files = shown.length % 2 === 0;
   const labels = files ? 'abcdefgh'.split('') : '12345678'.split('');
-  const on = myTurn() && entry.length < 4;
+  const on = (myTurn() || pre) && !blindPre && entry.length < 4;
   $('keys').innerHTML = labels.map(l => `<button data-k="${l}"${on ? '' : ' disabled'}>${l}</button>`).join('');
 
-  const sq = i => (entry[i] ?? '_') + (entry[i + 1] ?? '_');
+  const sq = i => (shown[i] ?? '_') + (shown[i + 1] ?? '_');
   $('sqFrom').textContent = sq(0);
   $('sqTo').textContent = sq(2);
-  $('sqFrom').classList.toggle('cur', entry.length < 2);
-  $('sqTo').classList.toggle('cur', entry.length >= 2 && entry.length < 4);
+  $('sqFrom').classList.toggle('cur', !blindPre && shown.length < 2);
+  $('sqTo').classList.toggle('cur', !blindPre && shown.length >= 2 && shown.length < 4);
+  $('sqFrom').classList.toggle('pre', !!blindPre);
+  $('sqTo').classList.toggle('pre', !!blindPre);
 
-  let piece = '', san = '—', msg = '';
-  if (entry.length >= 2) {
-    const from = entry[0] + entry[1];
+  let piece = '', san = '—', msg = '', ok = false;
+  if (shown.length >= 2) {
+    const from = shown[0] + shown[1];
     const pc = chess.get(from);
-    if (!pc) msg = 'Casilla vacía';
-    else {
-      piece = `<piece class="${NAMES[pc.type]} ${pc.color === 'w' ? 'white' : 'black'}"></piece>`;
-      if (pc.color !== chess.turn()) msg = 'Pieza del rival';
+    if (pc) piece = `<piece class="${NAMES[pc.type]} ${pc.color === 'w' ? 'white' : 'black'}"></piece>`;
+    if (myTurn()) {
+      if (!pc) msg = 'Casilla vacía';
+      else if (pc.color !== chess.turn()) msg = 'Pieza del rival';
       else san = (pc.type === 'p' ? from[0] : pc.type.toUpperCase()) + '…';
-    }
-    if (entry.length === 4 && !msg) {
-      const m = padMove();
-      if (m) san = m.san; else msg = 'Jugada ilegal';
+      if (shown.length === 4 && !msg) { const m = padMove(); if (m) { san = m.san; ok = true; } else msg = 'Jugada ilegal'; }
+    } else {
+      // turno del rival: se prepara un pre-move (se comprueba al llegar tu turno)
+      if (!pc || pc.color !== me[0]) msg = 'No es tu pieza';
+      else {
+        san = (pc.type === 'p' ? from[0] : pc.type.toUpperCase()) + '…';
+        if (shown.length === 4) {
+          const to = shown[2] + shown[3];
+          san = (pc.type === 'p' ? (from[0] !== to[0] ? from[0] + 'x' : '') : pc.type.toUpperCase()) + to;
+          if (to === from) msg = 'Misma casilla'; else ok = !blindPre;
+        }
+        if (blindPre) msg = 'Pre-move preparado';
+        else if (shown.length === 4 && !msg) msg = 'Pre-move';
+      }
     }
   }
   $('pvPiece').innerHTML = piece;
   $('sanPrev').textContent = san;
   $('padMsg').textContent = msg;
-  $('kDel').disabled = !entry.length;
-  $('kPlay').disabled = !(myTurn() && padMove());
+  $('padMsg').classList.toggle('premsg', !!blindPre || (pre && shown.length === 4 && ok));
+  $('kDel').disabled = !shown.length;
+  $('kPlay').textContent = myTurn() || !preTurn() ? 'Jugar' : 'Pre-move';
+  $('kPlay').disabled = !ok;
 }
-function press(k) { if (myTurn() && entry.length < 4) { entry.push(k); renderPad(); } }
-function del() { entry = entry.length > 2 ? entry.slice(0, 2) : []; renderPad(); }
+function press(k) { if ((myTurn() || preTurn()) && !blindPre && entry.length < 4) { entry.push(k); renderPad(); } }
+function del() {
+  if (blindPre) { entry = [blindPre.from[0], blindPre.from[1], blindPre.to[0], blindPre.to[1]]; blindPre = null; }
+  entry = entry.length > 2 ? entry.slice(0, 2) : [];
+  renderPad();
+}
 function playPad() {
-  const m = padMove();
-  if (!m || !myTurn()) return;
-  entry = [];
-  onUserMove(m.from, m.to);
+  if (myTurn()) {
+    const m = padMove();
+    if (!m) return;
+    entry = [];
+    onUserMove(m.from, m.to);
+  } else if (preTurn() && entry.length === 4) {
+    blindPre = { from: entry[0] + entry[1], to: entry[2] + entry[3] };
+    entry = [];
+    renderPad();
+  }
 }
-const wide = matchMedia('(min-aspect-ratio:1/1) and (min-width:700px)');
-function placePad() {
-  const st = $('stage');
-  st.style.height = '';
-  if (!blind || wide.matches || !$('game').classList.contains('show')) return;
-  const top = st.getBoundingClientRect().top;
-  const keys = $('keys').getBoundingClientRect().height;
-  const kh = $('keys').firstElementChild?.getBoundingClientRect().height || 56;
-  const below = keys - kh / 2 + 8 + $('kDel').getBoundingClientRect().height;
-  st.style.height = Math.max(0, Math.round(innerHeight / 2 - top + below)) + 'px';
+function playBlindPre() {
+  if (!blindPre) return;
+  const p = blindPre; blindPre = null;
+  const m = chess.moves({ verbose: true }).find(x => x.from === p.from && x.to === p.to && (!x.promotion || x.promotion === 'q'));
+  if (m) onUserMove(m.from, m.to);
+  else { renderPad(); status(`Pre-move descartado: ${p.from}–${p.to} ya no es legal.`, true); }
 }
-addEventListener('resize', () => requestAnimationFrame(placePad));
-wide.addEventListener?.('change', () => requestAnimationFrame(placePad));
+const cancelPremoves = () => { cg.cancelPremove(); blindPre = null; };
 
 function setBlind(on) {
   blind = on;
   store.set('blind', on ? '1' : '');
   document.body.classList.toggle('ciega', on);
+  cancelPremoves();
   $('mBoard').classList.toggle('on', !on);
   $('mBlind').classList.toggle('on', on);
   entry = [];
   renderPad(); refreshStart();
-  requestAnimationFrame(() => { placePad(); if (!on) cg.redrawAll(); });
+  $('ttl').textContent = on ? 'A ciegas' : 'Tablero';
+  if (!on) requestAnimationFrame(() => cg.redrawAll());
 }
+
+// ---------- Panel del rival ----------
+function seg(key, opts) {
+  return `<div class="seg">${opts.map(([v, t]) => `<button data-set="${key}" data-val="${v}" class="${rival[key] === v ? 'on' : ''}">${t}</button>`).join('')}</div>`;
+}
+function speedChips(key) {
+  return `<div class="rowx"><h3>Ritmo</h3>${rival.multi ? `<button data-all="${key}">Todos</button>` : ''}</div>
+    <div class="chips">${SPEEDS.map(sp => `<button data-tog="${key}" data-val="${sp}" class="${rival[key].includes(sp) ? 'on' : ''}">${SPEED_ES[sp]}</button>`).join('')}</div>`;
+}
+function levelTable(key, title) {
+  return `<div class="rowx"><h3>${title}</h3>${rival.multi ? `<button data-all="${key}">Todos</button>` : ''}</div>
+    <div class="lv"><div class="r hd"><span></span><span>Lichess</span><span>Chess.com</span><span>Stockfish</span></div>
+    ${BUCKETS.map(b => { const on = rival[key].includes(b);
+      return `<button class="r${on ? ' on' : ''}" data-tog="${key}" data-val="${b}"><span class="ck">${on ? '✓' : ''}</span><span>${bLabel(b)}</span><span>${ccLabel(b)}</span><span>${rival.upgraded ? sfLabel(b) : 'Básico'}</span></button>`; }).join('')}</div>`;
+}
+function renderRival() {
+  const needBook = rival.mode !== 'sf', needSf = rival.mode !== 'users';
+  let h = `<div><h3>Tipo de rival</h3>${seg('mode', [['users', 'Usuarios'], ['mixed', 'Mixto'], ['sf', 'Stockfish']])}
+    <p class="note">${{ users: 'Solo jugadas de usuarios de Lichess. Al agotarse, termina la partida.', mixed: 'Usuarios mientras haya jugadas; después, Stockfish.', sf: 'Stockfish desde la primera jugada.' }[rival.mode]}</p></div>`;
+  if (rival.mode === 'mixed') h += `<div class="rowx"><span style="font-size:14px">Volver a jugadas de usuarios si la posición reaparece en la base</span><button data-flip="back" class="${rival.back ? 'on' : ''}" style="min-width:64px">${rival.back ? 'Sí' : 'No'}</button></div>`;
+  h += `<div class="rowx"><span style="font-size:14px">Selección múltiple de ritmos y niveles</span><button data-flip="multi" class="${rival.multi ? 'on' : ''}" style="min-width:64px">${rival.multi ? 'Sí' : 'No'}</button></div>`;
+  h += `<div>${speedChips('speeds')}</div>`;
+  h += `<div>${levelTable('ratings', 'Nivel')}<p class="note">Equivalencias aproximadas para ${SPEED_ES[mainSpeed()].toLowerCase()}. Las jugadas siempre salen de Lichess.${rival.upgraded ? '' : ' Stockfish básico juega a su fuerza normal, sin ajustar al nivel; activa «Actualizar Stockfish» para igualarlo.'}</p></div>`;
+  if (needSf) {
+    h += `<div><div class="rowx"><span style="font-size:14px">Actualizar Stockfish (elegir su fuerza de juego)</span><button data-flip="upgraded" class="${rival.upgraded ? 'on' : ''}" style="min-width:64px">${rival.upgraded ? 'Sí' : 'No'}</button></div>`;
+    if (!rival.upgraded) h += `<p class="note">Stockfish básico (versión del navegador) a su fuerza normal. Actívalo para usar Stockfish 18 y ajustar su fuerza; necesita los archivos de Stockfish en GitHub.</p></div>`;
+    else {
+    h += `<div class="rowx" style="margin-top:12px"><h3>Fuerza de Stockfish</h3><button data-flip="link" class="${rival.link ? 'on' : ''}">${rival.link ? 'Vinculada' : 'Desvinculada'}</button></div>`;
+    if (rival.link) h += `${seg('point', [['low', 'Inferior'], ['mid', 'Medio'], ['high', 'Superior']])}<p class="note">Del rango de nivel elegido: <span class="big">≈${sfElo()}</span> Elo</p>`;
+    else h += `<input type="range" min="600" max="3000" step="50" value="${rival.sfManual}" data-num="sfManual"><p class="note"><span class="big" id="sfVal">${rival.sfManual}</span> Elo</p>`;
+    h += `</div>`;
+    }
+  }
+  if (needBook) {
+    h += `<div><h3>Si se agotan las jugadas del rango</h3>${seg('expand', [['none', 'No ampliar'], ['some', 'Algo'], ['manual', 'Manual'], ['full', 'Toda']])}`;
+    const ex = expandedSet();
+    h += `<p class="note">${rival.expand === 'none' ? (rival.mode === 'users' ? 'La partida termina.' : 'Pasa directamente a Stockfish.') : 'Se amplía a: ' + rangeText(ex)}</p></div>`;
+    if (rival.expand === 'manual') h += `<div>${speedChips('exSpeeds')}</div><div>${levelTable('exRatings', 'Nivel ampliado')}</div>`;
+    h += `<div class="rowx"><h3>Mínimo de partidas para seguir con usuarios</h3><select class="min" data-num="min">${[1, 5, 10, 20, 50, 100].map(n => `<option${rival.min === n ? ' selected' : ''}>${n}</option>`).join('')}</select></div>`;
+  }
+  h += `<div><div class="rowx"><h3>Reloj</h3><button data-flip="clock" class="${rival.clock ? 'on' : ''}" style="min-width:64px">${rival.clock ? 'Sí' : 'No'}</button></div>`;
+  if (rival.clock) {
+    const opt = (key, list, fmtf) => `<select class="min" data-${typeof list[0] === 'string' ? 'str' : 'num'}="${key}">${list.map(v => `<option value="${v}"${rival[key] === v ? ' selected' : ''}>${fmtf ? fmtf(v) : v}</option>`).join('')}</select>`;
+    h += `<div class="rowx"><span style="font-size:14px">Ritmo del reloj</span>${opt('tc', ['1+0', '2+1', '3+0', '3+2', '5+0', '5+3', '10+0', '10+5', '15+10', '30+0', '30+20'])}</div>
+      <div class="rowx"><span style="font-size:14px">Mi reloj también corre</span><button data-flip="myClock" class="${rival.myClock ? 'on' : ''}" style="min-width:64px">${rival.myClock ? 'Sí' : 'No'}</button></div>
+      <div class="rowx"><span style="font-size:14px">Parar mi reloj al abrir las opciones</span><button data-flip="pauseClock" class="${rival.pauseClock ? 'on' : ''}" style="min-width:64px">${rival.pauseClock ? 'Sí' : 'No'}</button></div>
+      <div class="rowx"><span style="font-size:14px">Espera del rival (escala)</span>${opt('scale', [1, 0.5, 0.25], v => v === 1 ? 'Tiempo real' : '× ' + String(v).replace('.', ','))}</div>
+      <div class="rowx"><span style="font-size:14px">Espera máxima</span>${opt('maxWait', [3, 5, 10, 15, 30, 60, 0], v => v ? v + ' s' : 'Sin límite')}</div>
+      <div class="rowx"><span style="font-size:14px">Espera mínima</span>${opt('minWait', [0, 0.25, 0.5], v => v ? String(v).replace('.', ',') + ' s' : 'Al toque')}</div>
+      <p class="note">El reloj del rival descuenta el tiempo simulado aunque la espera real sea menor o pulses «Mover ya». Los cambios se aplican en la siguiente partida.</p>`;
+  }
+  h += `</div>`;
+  $('rivalBody').innerHTML = h;
+}
+function rivalChanged() {
+  saveRival(); renderRival(); refreshStart();
+  $('rivalSum').textContent = rivalSummary();
+  if (curMode() !== 'mixed') phase = initialPhase();
+  render();
+}
+$('rivalBody').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  const d = b.dataset;
+  if (d.set) { rival[d.set] = d.val; rivalChanged(); }
+  else if (d.flip) { rival[d.flip] = !rival[d.flip]; if (d.flip === 'multi' && !rival.multi) trimSingle(); rivalChanged(); }
+  else if (d.all) { const all = d.all.toLowerCase().includes('speed') ? SPEEDS : BUCKETS; rival[d.all] = [...rival[d.all], ...all.filter(x => !rival[d.all].includes(x))]; rivalChanged(); }
+  else if (d.tog) {
+    const v = d.tog.toLowerCase().includes('speed') ? d.val : +d.val;
+    const arr = rival[d.tog];
+    if (!rival.multi) rival[d.tog] = [v];
+    else if (arr.includes(v)) { if (arr.length > 1) rival[d.tog] = arr.filter(x => x !== v); }
+    else rival[d.tog] = [...arr, v];
+    rivalChanged();
+  }
+});
+$('rivalBody').addEventListener('input', e => {
+  const t = e.target; if (!t.dataset.num && !t.dataset.str) return;
+  if (t.dataset.str) { rival[t.dataset.str] = t.value; rivalChanged(); return; }
+  rival[t.dataset.num] = +t.value;
+  if (t.type === 'range') { $('sfVal').textContent = t.value; saveRival(); $('rivalSum').textContent = rivalSummary(); refreshStart(); }
+  else rivalChanged();
+});
+$('openRival').addEventListener('click', () => { renderRival(); $('paneMain').hidden = true; $('paneRival').hidden = false; $('paneRival').scrollTop = 0; });
+$('backRival').addEventListener('click', () => { $('paneRival').hidden = true; $('paneMain').hidden = false; $('rivalSum').textContent = rivalSummary(); });
+$('closeSet2').addEventListener('click', () => closeSettings());
 
 // ---------- Eventos ----------
 document.querySelectorAll('[data-open-settings]').forEach(b => b.addEventListener('click', openSettings));
@@ -617,8 +1186,6 @@ $('nW').addEventListener('click', () => { closeSettings(); newGame('white'); });
 $('nB').addEventListener('click', () => { closeSettings(); newGame('black'); });
 $('mBoard').addEventListener('click', () => setBlind(false));
 $('mBlind').addEventListener('click', () => setBlind(true));
-$('speed').addEventListener('change', () => { store.set('speed', $('speed').value); refreshStart(); });
-$('rating').addEventListener('change', () => { store.set('rating', $('rating').value); refreshStart(); });
 $('tokUse').addEventListener('click', async () => {
   const t = $('tokIn').value.trim();
   if (!t) return;
@@ -626,14 +1193,19 @@ $('tokUse').addEventListener('click', async () => {
   catch { $('setWho').textContent = 'Ese token no es válido.'; }
 });
 $('undo').addEventListener('click', undo);
+function paintShow() { document.querySelectorAll('#showChips button').forEach(b => b.classList.toggle('on', !!vis[b.dataset.show])); }
+$('showChips').addEventListener('click', e => { const b = e.target.closest('button[data-show]'); if (!b) return; vis[b.dataset.show] = !vis[b.dataset.show]; store.set('show', JSON.stringify(vis)); paintShow(); render(); });
+paintShow();
+$('openN').value = String(openN);
+$('openN').addEventListener('change', () => { openN = +$('openN').value; store.set('openN', String(openN)); });
+$('forceBtn').addEventListener('click', () => forceDone && forceDone());
+$('redo').addEventListener('click', redo);
 $('sfBtn').addEventListener('click', analyzeND);
 $('keys').addEventListener('click', e => { const b = e.target.closest('button[data-k]'); if (b) press(b.dataset.k); });
 $('kDel').addEventListener('click', del);
 $('kPlay').addEventListener('click', playPad);
 
 // ---------- Arranque ----------
-if (store.get('speed')) $('speed').value = store.get('speed');
-if (store.get('rating')) $('rating').value = store.get('rating');
 setBlind(blind);
 sync(); render();
 refreshStart();
