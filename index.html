@@ -208,6 +208,11 @@ input[type=range]{width:100%;accent-color:#629924;padding:0;min-height:32px;bord
 .sheet select.min{width:auto}
 .tag{font-size:11px;font-weight:700;margin-left:6px;padding:0 4px;border-radius:3px;background:#2f4a66;color:#cfe3f7}
 .pct.amp{color:#7fb3e0}
+#dlgE h3{font-size:13px;color:var(--dim);margin:4px 0 6px;font-weight:500}
+#dlgE .el{display:flex;justify-content:space-between;gap:10px;padding:4px 0;border-bottom:1px solid var(--line);font-size:15px}
+#dlgE .el b{font-variant-numeric:tabular-nums}
+.dots{color:var(--dim);letter-spacing:2px;animation:dots 1.2s ease-in-out infinite}
+@keyframes dots{50%{opacity:.25}}
 </style>
 <section id="settings" class="screen">
   <div class="sheet" id="paneMain">
@@ -226,6 +231,10 @@ input[type=range]{width:100%;accent-color:#629924;padding:0;min-height:32px;bord
     <div>
       <h3>Rival</h3>
       <button class="rivalBtn" id="openRival"><span id="rivalSum"></span><span aria-hidden="true">›</span></button>
+    </div>
+    <div>
+      <h3>Reloj</h3>
+      <button class="rivalBtn" id="openClock"><span id="clockSum"></span><span aria-hidden="true">›</span></button>
     </div>
     <div>
       <h3>Mostrar datos de cada jugada</h3>
@@ -252,13 +261,17 @@ input[type=range]{width:100%;accent-color:#629924;padding:0;min-height:32px;bord
     <header><button class="icon back" id="backRival" aria-label="Volver">‹</button><h2 style="flex:1">Rival</h2><button class="icon" id="closeSet2" aria-label="Cerrar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button></header>
     <div id="rivalBody" style="display:grid;gap:18px"></div>
   </div>
+  <div class="sheet" id="paneClock" hidden>
+    <header><button class="icon back" id="backClock" aria-label="Volver">‹</button><h2 style="flex:1">Reloj</h2><button class="icon" id="closeSet3" aria-label="Cerrar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button></header>
+    <div id="clockBody" style="display:grid;gap:14px"></div>
+  </div>
 </section>
 
 <section id="dlg" class="screen" style="background:rgba(0,0,0,.7);place-items:center;z-index:20">
   <div class="sheet" style="gap:12px">
     <h2 id="dlgT"></h2>
     <p id="dlgB" style="margin:0"></p>
-    <p id="dlgE" style="margin:0;color:var(--dim)"></p>
+    <div id="dlgE"></div>
     <div id="dlgBtns" style="display:grid;gap:8px"></div>
   </div>
 </section>
@@ -373,7 +386,8 @@ function openSettings() {
   $('setWho').textContent = token() ? 'Conectado como ' + (store.get('lichessUser') || 'usuario de Lichess') : 'No has iniciado sesión.';
   $('logoutBtn').style.display = token() ? '' : 'none';
   $('rivalSum').textContent = rivalSummary();
-  $('paneMain').hidden = false; $('paneRival').hidden = true;
+  $('clockSum').textContent = clockSummary();
+  $('paneMain').hidden = false; $('paneRival').hidden = true; $('paneClock').hidden = true;
   $('settings').classList.add('show');
   pauseClock(true);
 }
@@ -860,11 +874,11 @@ function dialog(title, body, buttons, evalFen) {
   cancelPremoves();
   $('dlgT').textContent = title;
   $('dlgB').textContent = body;
-  $('dlgE').textContent = evalFen ? 'Evaluación de la posición: calculando…' : '';
+  $('dlgE').innerHTML = evalFen ? '<h3>Evaluación</h3><div class="el"><span>Posición actual</span><b id="dlgEv0"><span class="dots">…</span></b></div>' : '';
   $('dlgBtns').innerHTML = buttons.map((b, i) => `<button data-i="${i}" class="${i === 0 ? 'main' : ''}">${esc(b[0])}</button>`).join('');
   $('dlgBtns').onclick = e => { const b = e.target.closest('button'); if (!b) return; $('dlg').classList.remove('show'); buttons[+b.dataset.i][1](); };
   $('dlg').classList.add('show');
-  if (evalFen) evalText(evalFen).then(t => { $('dlgE').textContent = 'Evaluación de la posición: ' + t; });
+  if (evalFen) evalText(evalFen).then(t => { const el = $('dlgEv0'); if (el) el.textContent = t; });
 }
 async function evalText(fen) {
   let ev = await evaluate(fen).catch(() => ({ nd: true }));
@@ -877,22 +891,28 @@ async function evalText(fen) {
   return (v > 0 ? '+' : '') + v.toFixed(1) + ' (' + word + ')';
 }
 // Evaluaciones resumen: apertura (jugada N), última posición vs usuarios y posición final
-async function gameEvals(P) {
+function evalTargets(P) {
   const oi = Math.min(P.length, openN * 2) - 1;
   let ui = -1; P.forEach((p, i) => { if (p.src === 'base' || p.src === 'amp') ui = i; });
-  const out = { open: { n: Math.floor(oi / 2) + 1, ev: await evFor(P[oi]) } };
-  out.users = ui >= 0 ? { n: Math.floor(ui / 2) + 1, ev: await evFor(P[ui]) } : null;
-  out.final = { n: Math.ceil(P.length / 2), ev: await evFor(P[P.length - 1]) };
-  return out;
+  return { oi, ui };
 }
-const evLine = e => [`Apertura (jugada ${e.open.n}): ${evShort(e.open.ev)}`, e.users ? `Última vs usuarios (jugada ${e.users.n}): ${evShort(e.users.ev)}` : 'Sin jugadas de usuarios', `Final (jugada ${e.final.n}): ${evShort(e.final.ev)}`].join('\n');
 function endDialog(title, body, buttons) {
   dialog(title, body, buttons, null);
-  $('dlgE').style.whiteSpace = 'pre-line';
-  $('dlgE').textContent = 'Evaluaciones: calculando…';
   const P = [...plies];
-  if (P.length) gameEvals(P).then(e => { if ($('dlg').classList.contains('show') && $('dlgT').textContent === title) $('dlgE').textContent = evLine(e); });
-  else $('dlgE').textContent = '';
+  if (!P.length) { $('dlgE').innerHTML = ''; return; }
+  const { oi, ui } = evalTargets(P);
+  const rows = [['Apertura (jugada ' + (Math.floor(oi / 2) + 1) + ')', P[oi]]];
+  rows.push(ui >= 0 ? ['Última vs usuarios (jugada ' + (Math.floor(ui / 2) + 1) + ')', P[ui]] : ['Última vs usuarios', null]);
+  rows.push(['Final (jugada ' + Math.ceil(P.length / 2) + ')', P[P.length - 1]]);
+  $('dlgE').innerHTML = '<h3>Evaluación</h3>' + rows.map((r, i) => `<div class="el"><span>${r[0]}</span><b id="dlgEv${i}">${r[1] ? '<span class="dots">…</span>' : '—'}</b></div>`).join('');
+  (async () => {
+    for (let i = 0; i < rows.length; i++) {
+      if (!rows[i][1]) continue;
+      const ev = await evFor(rows[i][1]);
+      const el = $('dlgEv' + i);
+      if (el && $('dlgT').textContent === title) el.textContent = ev ? evShort(ev) : 'no disponible';
+    }
+  })();
 }
 function flagged() { clock.me = 0; clock.myStart = null; timeOut(true); }
 function timeOut(mine) {
@@ -944,8 +964,7 @@ function recordGame(res, how) {
   if (recorded || !plies.some(p => p.mine)) return;
   recorded = true;
   const P = [...plies];
-  const oi = Math.min(P.length, openN * 2) - 1;
-  let ui = -1; P.forEach((p, i) => { if (p.src === 'base' || p.src === 'amp') ui = i; });
+  const { oi, ui } = evalTargets(P);
   const rec = { id: Date.now() + '' + Math.random().toString(36).slice(2, 6), date: Date.now(), color: me, blind, res, how,
     moves: Math.ceil(P.length / 2), rival: rivalSummary(),
     open: { n: Math.floor(oi / 2) + 1, ev: null }, users: ui >= 0 ? { n: Math.floor(ui / 2) + 1, ev: null } : null,
@@ -1202,37 +1221,48 @@ function renderRival() {
     }
   }
   if (needBook) {
-    h += `<div><h3>Si se agotan las jugadas del rango</h3>${seg('expand', [['none', 'No ampliar'], ['some', 'Algo'], ['manual', 'Manual'], ['full', 'Toda']])}`;
+    h += `<div><h3>Si se agotan las jugadas de usuarios del rango</h3>${seg('expand', [['none', 'No ampliar'], ['some', 'Algo'], ['manual', 'Manual'], ['full', 'Toda']])}`;
     const ex = expandedSet();
     h += `<p class="note">${rival.expand === 'none' ? (rival.mode === 'users' ? 'La partida termina.' : 'Pasa directamente a Stockfish.') : 'Se amplía a: ' + rangeText(ex)}</p></div>`;
     if (rival.expand === 'manual') h += `<div>${speedChips('exSpeeds')}</div><div>${levelTable('exRatings', 'Nivel ampliado')}</div>`;
     h += `<div class="rowx"><h3>Mínimo de partidas para seguir con usuarios</h3><select class="min" data-num="min">${[1, 5, 10, 20, 50, 100].map(n => `<option${rival.min === n ? ' selected' : ''}>${n}</option>`).join('')}</select></div>`;
   }
-  h += `<div><div class="rowx"><h3>Reloj</h3><button data-flip="clock" class="${rival.clock ? 'on' : ''}" style="min-width:64px">${rival.clock ? 'Sí' : 'No'}</button></div>`;
+  $('rivalBody').innerHTML = h;
+}
+// Ritmo de reloj más bajo para el ritmo de juego elegido (categorías de Lichess)
+const TC_LOW = { bullet: '1+0', blitz: '3+0', rapid: '10+0', classical: '30+0' };
+const clockSummary = () => rival.clock ? `${rival.tc} · ${rival.myClock ? 'tu reloj corre' : 'tu reloj no corre'}` : 'Sin reloj';
+function renderClock() {
+  const opt = (key, list, fmtf) => `<select class="min" data-${typeof list[0] === 'string' ? 'str' : 'num'}="${key}">${list.map(v => `<option value="${v}"${rival[key] === v ? ' selected' : ''}>${fmtf ? fmtf(v) : v}</option>`).join('')}</select>`;
+  let h = `<div class="rowx"><span style="font-size:14px">Jugar con reloj</span><button data-flip="clock" class="${rival.clock ? 'on' : ''}" style="min-width:64px">${rival.clock ? 'Sí' : 'No'}</button></div>`;
   if (rival.clock) {
-    const opt = (key, list, fmtf) => `<select class="min" data-${typeof list[0] === 'string' ? 'str' : 'num'}="${key}">${list.map(v => `<option value="${v}"${rival[key] === v ? ' selected' : ''}>${fmtf ? fmtf(v) : v}</option>`).join('')}</select>`;
     h += `<div class="rowx"><span style="font-size:14px">Ritmo del reloj</span>${opt('tc', ['1+0', '2+1', '3+0', '3+2', '5+0', '5+3', '10+0', '10+5', '15+10', '30+0', '30+20'])}</div>
       <div class="rowx"><span style="font-size:14px">Mi reloj también corre</span><button data-flip="myClock" class="${rival.myClock ? 'on' : ''}" style="min-width:64px">${rival.myClock ? 'Sí' : 'No'}</button></div>
       <div class="rowx"><span style="font-size:14px">Parar mi reloj al abrir las opciones</span><button data-flip="pauseClock" class="${rival.pauseClock ? 'on' : ''}" style="min-width:64px">${rival.pauseClock ? 'Sí' : 'No'}</button></div>
-      <div class="rowx"><span style="font-size:14px">Espera del rival (escala)</span>${opt('scale', [1, 0.5, 0.25], v => v === 1 ? 'Tiempo real' : '× ' + String(v).replace('.', ','))}</div>
+      <div class="rowx"><span style="font-size:14px">Espera del rival (escala)</span>${opt('scale', [1, 0.5, 0.25], v => v === 1 ? 'Tiempo real' : 'Acelerada x ' + String(v).replace('.', ','))}</div>
       <div class="rowx"><span style="font-size:14px">Espera máxima</span>${opt('maxWait', [3, 5, 10, 15, 30, 60, 0], v => v ? v + ' s' : 'Sin límite')}</div>
       <div class="rowx"><span style="font-size:14px">Espera mínima</span>${opt('minWait', [0, 0.25, 0.5], v => v ? String(v).replace('.', ',') + ' s' : 'Al toque')}</div>
-      <p class="note">El reloj del rival descuenta el tiempo simulado aunque la espera real sea menor o pulses «Mover ya». Los cambios se aplican en la siguiente partida.</p>`;
+      <p class="note">El rival «piensa» cada jugada un tiempo simulado, que se descuenta entero de su reloj. La escala, la espera máxima y la mínima solo cambian lo que tú esperas de verdad. Los cambios se aplican en la siguiente partida.</p>`;
   }
-  h += `</div>`;
-  $('rivalBody').innerHTML = h;
+  $('clockBody').innerHTML = h;
 }
 function rivalChanged() {
-  saveRival(); renderRival(); refreshStart();
+  saveRival(); renderRival(); renderClock(); refreshStart();
   $('rivalSum').textContent = rivalSummary();
+  $('clockSum').textContent = clockSummary();
   if (curMode() !== 'mixed') phase = initialPhase();
   render();
 }
-$('rivalBody').addEventListener('click', e => {
+const panelClick = e => {
   const b = e.target.closest('button'); if (!b) return;
   const d = b.dataset;
   if (d.set) { rival[d.set] = d.val; rivalChanged(); }
-  else if (d.flip) { rival[d.flip] = !rival[d.flip]; if (d.flip === 'multi' && !rival.multi) trimSingle(); rivalChanged(); }
+  else if (d.flip) {
+    rival[d.flip] = !rival[d.flip];
+    if (d.flip === 'multi' && !rival.multi) trimSingle();
+    if (d.flip === 'clock' && rival.clock) rival.tc = TC_LOW[mainSpeed()];   // ritmo más bajo del ritmo de juego elegido
+    rivalChanged();
+  }
   else if (d.all) { const all = d.all.toLowerCase().includes('speed') ? SPEEDS : BUCKETS; rival[d.all] = [...rival[d.all], ...all.filter(x => !rival[d.all].includes(x))]; rivalChanged(); }
   else if (d.tog) {
     const v = d.tog.toLowerCase().includes('speed') ? d.val : +d.val;
@@ -1242,14 +1272,18 @@ $('rivalBody').addEventListener('click', e => {
     else rival[d.tog] = [...arr, v];
     rivalChanged();
   }
-});
-$('rivalBody').addEventListener('input', e => {
+};
+const panelInput = e => {
   const t = e.target; if (!t.dataset.num && !t.dataset.str) return;
   if (t.dataset.str) { rival[t.dataset.str] = t.value; rivalChanged(); return; }
   rival[t.dataset.num] = +t.value;
   if (t.type === 'range') { $('sfVal').textContent = t.value; saveRival(); $('rivalSum').textContent = rivalSummary(); refreshStart(); }
   else rivalChanged();
-});
+};
+for (const id of ['rivalBody', 'clockBody']) { $(id).addEventListener('click', panelClick); $(id).addEventListener('input', panelInput); }
+$('openClock').addEventListener('click', () => { renderClock(); $('paneMain').hidden = true; $('paneClock').hidden = false; $('paneClock').scrollTop = 0; });
+$('backClock').addEventListener('click', () => { $('paneClock').hidden = true; $('paneMain').hidden = false; $('clockSum').textContent = clockSummary(); });
+$('closeSet3').addEventListener('click', () => closeSettings());
 $('openRival').addEventListener('click', () => { renderRival(); $('paneMain').hidden = true; $('paneRival').hidden = false; $('paneRival').scrollTop = 0; });
 $('backRival').addEventListener('click', () => { $('paneRival').hidden = true; $('paneMain').hidden = false; $('rivalSum').textContent = rivalSummary(); });
 $('closeSet2').addEventListener('click', () => closeSettings());
@@ -1259,7 +1293,10 @@ document.querySelectorAll('[data-open-settings]').forEach(b => b.addEventListene
 $('closeSet').addEventListener('click', closeSettings);
 $('settings').addEventListener('click', e => { if (e.target === $('settings')) closeSettings(); });
 $('loginBtn').addEventListener('click', login);
-$('logoutBtn').addEventListener('click', logout);
+$('logoutBtn').addEventListener('click', () => {
+  closeSettings();
+  dialog('¿Cerrar sesión?', 'Tendrás que volver a iniciar sesión con Lichess para seguir jugando.', [['Cerrar sesión', logout], ['Cancelar', () => {}]]);
+});
 $('homeBtn').addEventListener('click', () => { closeSettings(); refreshStart(); show('start'); });
 function setSide(c) { side = c; store.set('color', c); paintSide(); refreshStart(); }
 function paintSide() {
