@@ -72,9 +72,14 @@ a{color:#7fb3e0}
 
 <!-- ============ Partida ============ -->
 <style>
-#game{grid-template-columns:minmax(0,1fr);grid-template-rows:48px minmax(0,1fr) auto minmax(70px,26%) 52px;grid-template-areas:"top" "stage" "status" "moves" "bar";gap:6px}
+#game{grid-template-columns:minmax(0,1fr);grid-template-rows:48px auto auto minmax(0,1fr) 52px;grid-template-areas:"top" "stage" "status" "moves" "bar";gap:6px;padding-left:env(safe-area-inset-left);padding-right:env(safe-area-inset-right)}
+#game>.top,#status,.moves,.bar{margin-inline:8px}
+.stage{height:min(100vw,100dvh - 190px)}
+body.ciega .stage{display:flex;align-items:flex-end;justify-content:center;padding-inline:8px}
 @media (min-aspect-ratio:1/1) and (min-width:700px){
-  #game{grid-template-columns:minmax(0,1fr) 340px;grid-template-rows:48px auto minmax(0,1fr) 52px;grid-template-areas:"top top" "stage status" "stage moves" "stage bar";column-gap:14px}
+  #game{grid-template-columns:minmax(0,1fr) 340px;grid-template-rows:48px auto minmax(0,1fr) 52px;grid-template-areas:"top top" "stage status" "stage moves" "stage bar";column-gap:14px;padding-left:calc(env(safe-area-inset-left) + 8px)}
+  .stage{height:auto!important}
+  body.ciega .stage{align-items:center}
 }
 .top{grid-area:top;display:flex;align-items:center;gap:8px;background:var(--panel);border-radius:6px;padding:0 4px 0 10px}
 #last{flex:1;display:flex;gap:4px 12px;align-items:center;overflow:hidden;white-space:nowrap;font-size:15px}
@@ -82,6 +87,11 @@ a{color:#7fb3e0}
 .stage{grid-area:stage;container-type:size;display:grid;place-items:center}
 .board{width:min(100cqw,100cqh);height:min(100cqw,100cqh)}
 .board .cg-wrap{width:100%;height:100%}
+.board .cg-wrap coords{opacity:1;z-index:3;font:700 clamp(9px,2.6cqw,13px)/1 system-ui,sans-serif}
+.board .cg-wrap coords.ranks{left:auto;right:2px;top:0;width:auto;height:100%}
+.board .cg-wrap coords.ranks coord{transform:none;padding-top:2px}
+.board .cg-wrap coords.files{left:0;bottom:0;width:100%;height:auto;text-transform:none;text-align:right}
+.board .cg-wrap coords.files coord{padding:0 3px 2px 0}
 #status{grid-area:status;font-size:14px;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-height:20px;padding:0 2px}
 #status.warn{color:var(--warn)}
 .moves{grid-area:moves;background:var(--panel2);border-radius:6px;overflow-y:auto;-webkit-overflow-scrolling:touch}
@@ -109,26 +119,27 @@ td.n{color:var(--dim);width:2.6em;text-align:right}
 
     <!-- Teclado a ciegas -->
     <style>
-    .pad{display:none;width:min(100cqw,460px);max-height:100cqh;gap:clamp(6px,2cqh,12px);grid-template-rows:auto auto auto}
+    .pad{display:none;width:min(100%,460px);gap:8px}
     body.ciega .board{display:none}
     body.ciega .pad{display:grid}
-    .pview{background:var(--panel);border-radius:8px;padding:10px 12px;display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 12px;align-items:center}
-    .pview .pv{grid-row:span 2;width:clamp(40px,12cqh,64px);height:clamp(40px,12cqh,64px);border-radius:6px;background:#3a3733}
-    .sqs{display:flex;align-items:center;gap:8px;font-size:clamp(18px,5cqh,24px);font-variant-numeric:tabular-nums}
-    .sq{padding:2px 8px;border-radius:4px;border:1px solid var(--line);min-width:2.8em;text-align:center}
+    .pview{background:var(--panel);border-radius:8px;padding:10px 12px 6px;display:grid;gap:8px;justify-items:center}
+    .prow1{display:flex;align-items:center;justify-content:center;gap:14px;min-height:56px}
+    .pview .pv{width:56px;height:56px;border-radius:6px;background:#3a3733}
+    #sanPrev{font-size:30px;font-weight:700;min-width:3.2em;text-align:left}
+    .sqs{display:flex;align-items:center;justify-content:center;gap:10px;font-size:22px;font-variant-numeric:tabular-nums}
+    .sq{padding:2px 10px;border-radius:4px;border:1px solid var(--line);min-width:2.8em;text-align:center}
     .sq.cur{border-color:var(--acc);color:#fff}
-    .sanp{display:flex;gap:10px;align-items:baseline;font-size:clamp(20px,6cqh,30px);font-weight:700}
-    .sanp small{font-size:14px;font-weight:400;color:var(--warn)}
+    #padMsg{font-size:14px;color:var(--warn);min-height:18px}
     .keys{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
-    .keys button{height:clamp(44px,13cqh,68px);font-size:clamp(20px,6cqh,28px);font-weight:600;padding:0}
+    .keys button{height:56px;font-size:26px;font-weight:600;padding:0}
     .prow{display:grid;grid-template-columns:1fr 1.4fr;gap:8px}
-    .prow button{height:clamp(44px,12cqh,60px);font-size:18px}
+    .prow button{height:52px;font-size:18px}
     </style>
     <div class="pad" id="pad">
       <div class="pview">
-        <span class="cg-wrap pv" id="pvPiece"></span>
+        <div class="prow1"><span class="cg-wrap pv" id="pvPiece"></span><span id="sanPrev">—</span></div>
         <div class="sqs"><span class="sq" id="sqFrom">__</span>→<span class="sq" id="sqTo">__</span></div>
-        <div class="sanp"><span id="sanPrev">—</span><small id="padMsg"></small></div>
+        <div id="padMsg"></div>
       </div>
       <div class="keys" id="keys"></div>
       <div class="prow"><button id="kDel">Borrar</button><button id="kPlay" class="main">Jugar</button></div>
@@ -231,7 +242,7 @@ const token = () => store.get('lichessToken') || '';
 // ---------- Pantallas ----------
 function show(id) {
   for (const s of ['start', 'game']) $(s).classList.toggle('show', s === id);
-  if (id === 'game') requestAnimationFrame(() => cg.redrawAll());
+  if (id === 'game') requestAnimationFrame(() => { placePad(); cg.redrawAll(); });
 }
 function openSettings() {
   $('setGame').style.display = token() ? '' : 'none';
@@ -567,6 +578,20 @@ function playPad() {
   entry = [];
   onUserMove(m.from, m.to);
 }
+const wide = matchMedia('(min-aspect-ratio:1/1) and (min-width:700px)');
+function placePad() {
+  const st = $('stage');
+  st.style.height = '';
+  if (!blind || wide.matches || !$('game').classList.contains('show')) return;
+  const top = st.getBoundingClientRect().top;
+  const keys = $('keys').getBoundingClientRect().height;
+  const kh = $('keys').firstElementChild?.getBoundingClientRect().height || 56;
+  const below = keys - kh / 2 + 8 + $('kDel').getBoundingClientRect().height;
+  st.style.height = Math.max(0, Math.round(innerHeight / 2 - top + below)) + 'px';
+}
+addEventListener('resize', () => requestAnimationFrame(placePad));
+wide.addEventListener?.('change', () => requestAnimationFrame(placePad));
+
 function setBlind(on) {
   blind = on;
   store.set('blind', on ? '1' : '');
@@ -575,7 +600,7 @@ function setBlind(on) {
   $('mBlind').classList.toggle('on', on);
   entry = [];
   renderPad(); refreshStart();
-  if (!on) requestAnimationFrame(() => cg.redrawAll());
+  requestAnimationFrame(() => { placePad(); if (!on) cg.redrawAll(); });
 }
 
 // ---------- Eventos ----------
