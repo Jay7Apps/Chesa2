@@ -99,8 +99,8 @@ a{color:#7fb3e0}
 .board .cg-wrap coords{opacity:1;z-index:3;font:700 clamp(9px,2.6cqw,13px)/1 system-ui,sans-serif}
 .board .cg-wrap coords.ranks{left:auto;right:2px;top:0;width:auto;height:100%}
 .board .cg-wrap coords.ranks coord{transform:none;padding-top:2px}
-.board .cg-wrap coords.files{left:0;bottom:0;width:100%;height:auto;text-transform:none;text-align:right}
-.board .cg-wrap coords.files coord{padding:0 3px 2px 0}
+.board .cg-wrap coords.files{left:0;bottom:0;width:100%;height:auto;text-transform:none;text-align:left}
+.board .cg-wrap coords.files coord{padding:0 0 2px 3px}
 #status{grid-area:status;font-size:14px;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-height:20px;padding:0 2px}
 #status.warn{color:var(--warn)}
 .moves{grid-area:moves;background:var(--panel2);border-radius:6px;overflow-y:auto;-webkit-overflow-scrolling:touch}
@@ -218,8 +218,10 @@ input[type=range]{width:100%;accent-color:#629924;padding:0;min-height:32px;bord
       <button id="sfBtn" style="width:100%;margin-top:8px" disabled>Analizar n/d con Stockfish</button>
     </div>
     <div id="setGame">
-      <h3>Nueva partida con</h3>
+      <h3>Bando</h3>
       <div class="two"><button id="nW">Blancas</button><button id="nB">Negras</button></div>
+      <div class="two" style="margin-top:8px"><button id="newBtn" class="main">Nueva partida</button><button id="resignBtn">Abandonar</button></div>
+      <div class="rowx" style="margin-top:10px"><span style="font-size:14px">Guardar la partida en curso al cerrar la app</span><button id="saveTg" style="min-width:64px"></button></div>
     </div>
     <div>
       <h3>Rival</h3>
@@ -277,7 +279,8 @@ const redirectUri = () => location.origin + location.pathname;
 
 // ---------- Estado ----------
 let chess = new Chess();
-let me = store.get('color') === 'black' ? 'black' : 'white';
+let side = store.get('color') === 'black' ? 'black' : 'white';   // bando elegido para la próxima partida
+let me = side;                                                    // bando de la partida actual
 let plies = [];            // {san, pct, ev, fen}
 let busy = false, gameId = 0, started = false;
 let entry = [];            // a ciegas: [col, fila, col, fila]
@@ -288,7 +291,9 @@ let phase = 'users';      // 'users' | 'sf'
 let vis = { pct: true, ev: true, time: true };
 try { vis = { ...vis, ...JSON.parse(store.get('show') || '{}') }; } catch {}
 let openN = +(store.get('openN') || 10);
-let recorded = false, novelAt = false, turnStart = null;
+let recorded = false, novelAt = false, turnStart = null, ended = false;
+let saveOn = store.get('saveGame') !== '0';
+let booted = false;
 let modeOverride = null;  // 'mixed' si se continúa contra Stockfish desde una posición novedosa
 const curMode = () => modeOverride || rival.mode;
 const cache = new Map(), evCache = new Map();
@@ -361,6 +366,8 @@ function show(id) {
 }
 function openSettings() {
   $('setGame').style.display = token() ? '' : 'none';
+  paintSide();
+  $('resignBtn').disabled = !started || ended || chess.isGameOver() || !plies.some(p => p.mine);
   $('setPlay').style.display = started && $('game').classList.contains('show') ? '' : 'none';
   updateHistBtns();
   $('setWho').textContent = token() ? 'Conectado como ' + (store.get('lichessUser') || 'usuario de Lichess') : 'No has iniciado sesión.';
@@ -377,10 +384,10 @@ function refreshStart() {
   $('startOut').style.display = ok ? 'none' : 'grid';
   $('startIn').style.display = ok ? 'grid' : 'none';
   $('who').textContent = 'Conectado como ' + (store.get('lichessUser') || 'usuario de Lichess');
-  $('sW').classList.toggle('on', me === 'white');
-  $('sB').classList.toggle('on', me === 'black');
+  $('sW').classList.toggle('on', side === 'white');
+  $('sB').classList.toggle('on', side === 'black');
   $('sumary').textContent = 'Rival: ' + rivalSummary() + (blind ? ' · A ciegas' : '');
-  $('goBtn').textContent = started ? 'Continuar partida' : 'Empezar';
+  $('goBtn').textContent = started && side === me ? 'Continuar partida' : 'Empezar';
   renderHist();
 }
 
@@ -456,7 +463,7 @@ function dests() {
   }
   return m;
 }
-const myTurn = () => !busy && !chess.isGameOver() && chess.turn() === me[0];
+const myTurn = () => !busy && !ended && !chess.isGameOver() && chess.turn() === me[0];
 function sync(last) {
   const turn = chess.turn() === 'w' ? 'white' : 'black';
   const mine = myTurn();
@@ -508,6 +515,7 @@ function render() {
   $('sfBtn').textContent = sfRunning ? 'Analizando…' : 'Analizar n/d con Stockfish';
   updateHistBtns();
   $('sub').textContent = phase === 'sf' ? 'vs Stockfish' : 'vs usuarios';
+  saveGame();
 }
 
 // ---------- Explorador de Lichess ----------
@@ -677,7 +685,11 @@ async function onUserMove(from, to) {
       if (id !== gameId) return;
       if (b) { ply.pct = pctOf(b.d, mv.san); ply.src = b.src; }
       render();
-    } catch (e) { busy = false; sync([from, to]); explain(e); return; }
+    } catch (e) {
+      busy = false; sync([from, to]);
+      if (chess.isGameOver()) { stopClock(); gameOverEnd(); return; }   // la partida acabó con tu jugada
+      explain(e); return;
+    }
   }
   await opponentMove(id);
 }
@@ -725,7 +737,8 @@ async function opponentMove(id) {
     ply = { pct: null, src: 'sf' };
     info = { book: false };
     const fb = rival.upgraded && eng?.kind !== '18';
-    msg = san => `Tu turno · Stockfish ${elo && !fb ? '(≈' + elo + ') ' : ''}jugó ${san}` + (fb ? ' · no se encontró Stockfish 18, se usa el básico' : '');
+    const switched = phase !== 'sf';
+    msg = san => (switched && mode === 'mixed' ? 'Se acabaron las jugadas de usuarios: ahora juega Stockfish · ' : 'Tu turno · ') + `Stockfish ${elo && !fb ? '(≈' + elo + ') ' : ''}jugó ${san}` + (fb ? ' · no se encontró Stockfish 18, se usa el básico' : '');
   }
 
   // Tiempo de reflexión: con reloj, simulado; sin reloj, una pausa breve
@@ -863,30 +876,60 @@ async function evalText(fen) {
   const word = a < 0.3 ? 'igualada' : a < 1 ? 'ligera ventaja de ' + side : a < 2.5 ? 'ventaja de ' + side : 'ventaja decisiva de ' + side;
   return (v > 0 ? '+' : '') + v.toFixed(1) + ' (' + word + ')';
 }
+// Evaluaciones resumen: apertura (jugada N), última posición vs usuarios y posición final
+async function gameEvals(P) {
+  const oi = Math.min(P.length, openN * 2) - 1;
+  let ui = -1; P.forEach((p, i) => { if (p.src === 'base' || p.src === 'amp') ui = i; });
+  const out = { open: { n: Math.floor(oi / 2) + 1, ev: await evFor(P[oi]) } };
+  out.users = ui >= 0 ? { n: Math.floor(ui / 2) + 1, ev: await evFor(P[ui]) } : null;
+  out.final = { n: Math.ceil(P.length / 2), ev: await evFor(P[P.length - 1]) };
+  return out;
+}
+const evLine = e => [`Apertura (jugada ${e.open.n}): ${evShort(e.open.ev)}`, e.users ? `Última vs usuarios (jugada ${e.users.n}): ${evShort(e.users.ev)}` : 'Sin jugadas de usuarios', `Final (jugada ${e.final.n}): ${evShort(e.final.ev)}`].join('\n');
+function endDialog(title, body, buttons) {
+  dialog(title, body, buttons, null);
+  $('dlgE').style.whiteSpace = 'pre-line';
+  $('dlgE').textContent = 'Evaluaciones: calculando…';
+  const P = [...plies];
+  if (P.length) gameEvals(P).then(e => { if ($('dlg').classList.contains('show') && $('dlgT').textContent === title) $('dlgE').textContent = evLine(e); });
+  else $('dlgE').textContent = '';
+}
 function flagged() { clock.me = 0; clock.myStart = null; timeOut(true); }
 function timeOut(mine) {
   busy = true; sync(); render(); drawClock();
   recordGame(mine ? 'loss' : 'win', 'time');
   const t = mine ? 'Has perdido por tiempo' : 'Has ganado por tiempo';
   status(t + '.', mine);
-  dialog(t, mine ? 'Se te ha acabado el reloj.' : 'Al rival se le ha acabado el reloj.', [
+  endDialog(t, mine ? 'Se te ha acabado el reloj.' : 'Al rival se le ha acabado el reloj.', [
     ['Continuar sin reloj', () => {
       clock.on = false; drawClock(); busy = false; sync(); render();
       if (chess.turn() !== me[0]) opponentMove(gameId); else status('Tu turno (sin reloj).');
     }],
     ['Nueva partida', () => newGame()],
-  ], chess.fen());
+  ]);
 }
 function novelDialog(id) {
   novelAt = true;
-  dialog('Posición novedosa', 'No hay jugadas de usuarios registradas para esta posición en el rango elegido.', [
+  endDialog('Posición novedosa', 'No hay jugadas de usuarios registradas para esta posición en el rango elegido.', [
     ['Continuar vs Stockfish (modo mixto)', () => { novelAt = false; modeOverride = 'mixed'; phase = 'sf'; render(); if (id === gameId) { busy = true; opponentMove(id); } }],
     ['Nueva partida', () => newGame()],
     ['Cerrar', () => {}],
-  ], chess.fen());
+  ]);
+}
+function resign() {
+  dialog('¿Abandonar la partida?', 'Contará como derrota en el historial.', [
+    ['Abandonar', () => {
+      gameId++; if (forceDone) forceDone(); stopClock();
+      ended = true; busy = false; sync(); render();
+      recordGame('loss', 'resign');
+      status('Has abandonado.', true);
+      endDialog('Has perdido por abandono', 'Has abandonado la partida.', [['Nueva partida', () => newGame()], ['Cerrar', () => {}]]);
+    }],
+    ['Seguir jugando', () => {}],
+  ]);
 }
 // ---------- Historial de partidas (últimas 5) ----------
-const HOW = { mate: 'jaque mate', time: 'por tiempo', stalemate: 'ahogado', material: 'material insuficiente', repetition: 'triple repetición', fifty: 'regla de 50 jugadas', draw: 'tablas', open: 'sin terminar', novel: 'fin de la base de usuarios' };
+const HOW = { resign: 'por abandono', mate: 'jaque mate', time: 'por tiempo', stalemate: 'ahogado', material: 'material insuficiente', repetition: 'triple repetición', fifty: 'regla de 50 jugadas', draw: 'tablas', open: 'sin terminar', novel: 'fin de la base de usuarios' };
 const RES = { win: 'Victoria', loss: 'Derrota', draw: 'Tablas', open: 'Sin terminar' };
 function loadHist() { try { return JSON.parse(store.get('history') || '[]'); } catch { return []; } }
 const saveHist = h => store.set('history', JSON.stringify(h.slice(0, 5)));
@@ -894,7 +937,7 @@ async function evFor(ply) {
   if (!ply) return null;
   if (ply.ev && !ply.ev.nd) return ply.ev;
   let ev = await evaluate(ply.fen).catch(() => ({ nd: true }));
-  if (ev?.nd) ev = (await engineRun(ply.fen, null).catch(() => null))?.ev || null;
+  if (ev?.nd) { ev = (await engineRun(ply.fen, null).catch(() => null))?.ev || null; if (ev) { evCache.set(ply.fen, ev); ply.ev = ev; } }
   return ev;
 }
 function recordGame(res, how) {
@@ -943,13 +986,16 @@ function gameOverEnd() {
   else if (chess.isInsufficientMaterial()) how = 'material';
   else if (chess.isThreefoldRepetition()) how = 'repetition';
   else how = 'fifty';
-  status({ win: 'Has ganado', loss: 'Has perdido', draw: 'Tablas' }[res] + ' · ' + HOW[how] + '.');
+  const t = { win: 'Has ganado', loss: 'Has perdido', draw: 'Tablas' }[res] + (how === 'mate' ? ' por jaque mate' : ' · ' + HOW[how]);
+  status(t + '.', res === 'loss');
   recordGame(res, how);
+  endDialog(t, 'La partida ha terminado.', [['Nueva partida', () => newGame()], ['Cerrar', () => {}]]);
 }
 function newGame(color) {
   if (started && !recorded) recordGame('open', novelAt ? 'novel' : 'open');
-  if (color) { me = color; store.set('color', color); }
-  recorded = false; novelAt = false; turnStart = null;
+  if (color) { side = color; store.set('color', color); }
+  me = side;
+  recorded = false; novelAt = false; turnStart = null; ended = false;
   gameId++; started = true;
   chess = new Chess(); plies = []; busy = false; entry = []; redoStack = []; modeOverride = null; phase = initialPhase();
   if (forceDone) forceDone();
@@ -961,7 +1007,42 @@ function newGame(color) {
   if (me === 'black') opponentMove(gameId);
   else { status('Tu turno. Haz tu primera jugada.'); startMyClock(); }
 }
-function canUndo() { return !busy && plies.some((p, i) => (i % 2 === 0) === (me === 'white')); }
+
+// ---------- Guardar y retomar la partida en curso ----------
+function saveGame() {
+  if (!booted) return;
+  if (!saveOn || !started) { store.del('game'); return; }
+  const c = clock ? { base: clock.base, inc: clock.inc, me: clock.me - myElapsed(), op: clock.op, on: clock.on, myOn: clock.myOn } : null;
+  store.set('game', JSON.stringify({ me, plies, modeOverride, phase, recorded, novelAt, ended, clock: c }));
+}
+function restoreGame() {
+  if (!saveOn) return;
+  let g = null;
+  try { g = JSON.parse(store.get('game') || 'null'); } catch {}
+  if (!g || !g.plies) return;
+  try {
+    const c = new Chess();
+    for (const p of g.plies) c.move(p.san);
+    chess = c; plies = g.plies; me = g.me; modeOverride = g.modeOverride; phase = g.phase;
+    recorded = g.recorded; novelAt = g.novelAt; ended = g.ended; started = true;
+    if (g.clock) { clock = { ...g.clock, myStart: null, anim: null, paused: false }; } else clock = null;
+    plies.forEach(p => { if (p.ev === undefined || p.ev === null) queueEval(p); });
+    const last = chess.history({ verbose: true }).at(-1);
+    cg.set({ orientation: me });
+    sync(last ? [last.from, last.to] : undefined); render(); drawClock();
+    status(ended || chess.isGameOver() ? 'Partida terminada.' : 'Partida recuperada.');
+  } catch { store.del('game'); }
+}
+// Al volver a la partida: arranca tu reloj o deja que el rival juegue si le toca
+function resumeGame() {
+  if (busy || ended || chess.isGameOver() || $('dlg').classList.contains('show')) return;
+  if (chess.turn() === me[0]) { if (clock?.on && clock.myStart == null && clock.me > 0) startMyClock(); }
+  else if (novelAt) novelDialog(gameId);
+  else opponentMove(gameId);
+}
+addEventListener('pagehide', saveGame);
+document.addEventListener('visibilitychange', () => { if (document.hidden) saveGame(); });
+function canUndo() { return !busy && !ended && plies.some((p, i) => (i % 2 === 0) === (me === 'white')); }
 function updateHistBtns() {
   $('undo').disabled = !canUndo();
   $('redo').disabled = busy || !redoStack.length;
@@ -985,8 +1066,9 @@ function redo() {
   recomputePhase();
   const last = chess.history({ verbose: true }).at(-1);
   sync(last ? [last.from, last.to] : undefined); render();
-  if (chess.turn() !== me[0] && !chess.isGameOver()) opponentMove(gameId);
-  else status(chess.isGameOver() ? 'Partida terminada.' : 'Tu turno.');
+  if (chess.isGameOver()) { stopClock(); gameOverEnd(); }
+  else if (chess.turn() !== me[0]) opponentMove(gameId);
+  else status('Tu turno.');
 }
 
 // ---------- Modo a ciegas ----------
@@ -997,7 +1079,7 @@ function padMove() {
   return chess.moves({ verbose: true }).find(m => m.from === from && m.to === to && (!m.promotion || m.promotion === 'q')) || null;
 }
 let blindPre = null;       // pre-move a ciegas: {from, to}
-const preTurn = () => started && !chess.isGameOver() && chess.turn() !== me[0] && !$('dlg').classList.contains('show');
+const preTurn = () => started && !ended && !chess.isGameOver() && chess.turn() !== me[0] && !$('dlg').classList.contains('show');
 function renderPad() {
   const pre = !myTurn() && preTurn();
   const shown = blindPre ? [blindPre.from[0], blindPre.from[1], blindPre.to[0], blindPre.to[1]] : entry;
@@ -1179,11 +1261,19 @@ $('settings').addEventListener('click', e => { if (e.target === $('settings')) c
 $('loginBtn').addEventListener('click', login);
 $('logoutBtn').addEventListener('click', logout);
 $('homeBtn').addEventListener('click', () => { closeSettings(); refreshStart(); show('start'); });
-$('sW').addEventListener('click', () => { me = 'white'; store.set('color', me); if (started) started = false; refreshStart(); });
-$('sB').addEventListener('click', () => { me = 'black'; store.set('color', me); if (started) started = false; refreshStart(); });
-$('goBtn').addEventListener('click', () => { if (started) show('game'); else newGame(me); });
-$('nW').addEventListener('click', () => { closeSettings(); newGame('white'); });
-$('nB').addEventListener('click', () => { closeSettings(); newGame('black'); });
+function setSide(c) { side = c; store.set('color', c); paintSide(); refreshStart(); }
+function paintSide() {
+  $('nW').classList.toggle('on', side === 'white'); $('nB').classList.toggle('on', side === 'black');
+  $('saveTg').classList.toggle('on', saveOn); $('saveTg').textContent = saveOn ? 'Sí' : 'No';
+}
+$('sW').addEventListener('click', () => setSide('white'));
+$('sB').addEventListener('click', () => setSide('black'));
+$('goBtn').addEventListener('click', () => { if (started && side === me) { show('game'); resumeGame(); } else newGame(); });
+$('nW').addEventListener('click', () => setSide('white'));
+$('nB').addEventListener('click', () => setSide('black'));
+$('newBtn').addEventListener('click', () => { closeSettings(); newGame(); });
+$('resignBtn').addEventListener('click', () => { closeSettings(); resign(); });
+$('saveTg').addEventListener('click', () => { saveOn = !saveOn; store.set('saveGame', saveOn ? '1' : '0'); paintSide(); saveGame(); });
 $('mBoard').addEventListener('click', () => setBlind(false));
 $('mBlind').addEventListener('click', () => setBlind(true));
 $('tokUse').addEventListener('click', async () => {
@@ -1208,6 +1298,8 @@ $('kPlay').addEventListener('click', playPad);
 // ---------- Arranque ----------
 setBlind(blind);
 sync(); render();
+restoreGame();
+booted = true; saveGame();
 refreshStart();
 finishLogin().then(refreshStart);
 </script>
