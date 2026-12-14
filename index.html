@@ -360,7 +360,9 @@ input[type=range]{width:100%;accent-color:var(--acc);padding:0;min-height:32px;b
       <div id="padBtnOpts">
         <h3 style="margin-top:12px">Botones del modo a ciegas</h3>
         <div class="rowx"><span style="font-size:14px">Jugar</span><div class="seg" style="width:62%"><button data-pb="play" data-v="1">Mostrar pulsador</button><button data-pb="play" data-v="0">Ocultar</button></div></div>
+        <p class="note" id="pbPlayNote" style="margin:-2px 0 8px">Jugar mediante toque en la notación del movimiento.</p>
         <div class="rowx"><span style="font-size:14px">Borrar</span><div class="seg" style="width:62%"><button data-pb="del" data-v="1">Mostrar pulsador</button><button data-pb="del" data-v="0">Ocultar</button></div></div>
+        <p class="note" id="pbDelNote" style="margin:-2px 0 0">Borrar mediante toque en las coordenadas.</p>
       </div>
     </div>
     </div></section>
@@ -514,9 +516,9 @@ function openSettings() {
   $('clockSum').textContent = clockSummary();
   $('paneMain').hidden = false; $('paneRival').hidden = true; $('paneClock').hidden = true;
   $('accPlay').style.display = token() ? '' : 'none';
-  const secs = [...document.querySelectorAll('#paneMain .acc')];
-  const first = secs.find(x => x.style.display !== 'none');
-  secs.forEach(x => x.classList.toggle('open', x === first));
+  // Desde la partida: Partida actual · desde el paso previo: Juego · desde el inicio: todo plegado
+  const from = $('game').classList.contains('show') ? 'accPlay' : $('setup').classList.contains('show') ? 'accGame' : null;
+  document.querySelectorAll('#paneMain .acc').forEach(x => x.classList.toggle('open', x.id === from));
   $('paneMain').scrollTop = 0;
   $('settings').classList.add('show');
   pauseClock(true);
@@ -1394,6 +1396,7 @@ function renderRival() {
   let h = `<div><h3>Tipo de rival</h3>${seg('mode', [['users', 'Usuarios'], ['mixed', 'Mixto'], ['sf', 'Stockfish']])}
     <p class="note">${{ users: 'Solo jugadas de usuarios de Lichess. Al agotarse, termina la partida.', mixed: 'Usuarios mientras haya jugadas; después, Stockfish.', sf: 'Stockfish desde la primera jugada.' }[rival.mode]}</p></div>`;
   if (rival.mode === 'mixed') h += `<div class="rowx"><span style="font-size:14px">Volver a jugadas de usuarios si la posición reaparece en la base</span><button data-flip="back" class="${rival.back ? 'on' : ''}" style="min-width:64px">${rival.back ? 'Sí' : 'No'}</button></div>`;
+  if (needBook) h += `<div class="rowx"><span style="font-size:14px">Mínimo de partidas para seguir contra usuarios</span><select class="min" data-num="min">${[1, 5, 10, 20, 50, 100].map(n => `<option${rival.min === n ? ' selected' : ''}>${n}</option>`).join('')}</select></div>`;
   h += `<div class="rowx"><span style="font-size:14px">Selección múltiple de ritmos y niveles</span><button data-flip="multi" class="${rival.multi ? 'on' : ''}" style="min-width:64px">${rival.multi ? 'Sí' : 'No'}</button></div>`;
   h += `<div>${speedChips('speeds')}</div>`;
   h += `<div>${levelTable('ratings', 'Fuerza de juego')}<p class="note">Equivalencias aproximadas para ${SPEED_ES[mainSpeed()].toLowerCase()}. Las jugadas siempre salen de Lichess.${rival.upgraded ? '' : ' Stockfish básico juega a su fuerza normal, sin ajustar al nivel; activa «Actualizar Stockfish» para igualarlo.'}</p></div>`;
@@ -1412,7 +1415,6 @@ function renderRival() {
     const ex = expandedSet();
     h += `<p class="note">${rival.expand === 'none' ? (rival.mode === 'users' ? 'La partida termina.' : 'Pasa directamente a Stockfish.') : 'Se amplía a: ' + rangeText(ex)}</p></div>`;
     if (rival.expand === 'manual') h += `<div>${speedChips('exSpeeds')}</div><div>${levelTable('exRatings', 'Fuerza de juego ampliada')}</div>`;
-    h += `<div class="rowx"><h3>Mínimo de partidas para seguir con usuarios</h3><select class="min" data-num="min">${[1, 5, 10, 20, 50, 100].map(n => `<option${rival.min === n ? ' selected' : ''}>${n}</option>`).join('')}</select></div>`;
   }
   $('rivalBody').innerHTML = h;
 }
@@ -1553,7 +1555,14 @@ $('advBtn').addEventListener('click', openSettings);
 $('startBtn').addEventListener('click', () => newGame());
 $('nW').addEventListener('click', () => setSide('white'));
 $('nB').addEventListener('click', () => setSide('black'));
-$('newBtn').addEventListener('click', () => { closeSettings(); openSetup(); });
+$('newBtn').addEventListener('click', () => {
+  const inGame = $('game').classList.contains('show') && started;
+  closeSettings();
+  if (!inGame) { openSetup(); return; }
+  const unfinished = !ended && !chess.isGameOver() && plies.some(p => p.mine);
+  dialog('¿Empezar una nueva partida?', unfinished ? ['La partida actual quedará en el historial como sin terminar.', 'Se usará la configuración actual de Juego.'] : ['Se usará la configuración actual de Juego.'],
+    [['Nueva partida', () => newGame()], ['Cancelar', () => {}]]);
+});
 $('resignBtn').addEventListener('click', () => { closeSettings(); resign(); });
 $('saveTg').addEventListener('click', () => { saveOn = !saveOn; store.set('saveGame', saveOn ? '1' : '0'); paintSide(); saveGame(); });
 $('mBoard').addEventListener('click', () => setBlind(false));
@@ -1590,6 +1599,7 @@ function paintPadBtns() {
   document.body.classList.toggle('noPlay', !padBtns.play);
   document.body.classList.toggle('noDel', !padBtns.del);
   document.querySelectorAll('#padBtnOpts button').forEach(b => b.classList.toggle('on', padBtns[b.dataset.pb] === (b.dataset.v === '1')));
+  $('pbPlayNote').hidden = padBtns.play; $('pbDelNote').hidden = padBtns.del;
 }
 $('padBtnOpts').addEventListener('click', e => {
   const b = e.target.closest('button[data-pb]'); if (!b) return;
