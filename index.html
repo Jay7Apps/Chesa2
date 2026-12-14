@@ -286,6 +286,7 @@ body.reloj .clk{display:grid}
 .lv .hd{font-size:12px;color:var(--dim);min-height:0;padding:0 10px;border:0;background:none}
 .lv button.r.on{background:var(--sel);border-color:var(--acc);color:var(--ink)}
 .lv .r .ck{color:var(--acc);font-weight:700}
+.seg.pace button{font-size:13px;padding:8px 2px}
 .rowx{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px}
 .rowx h3{margin:0}
 .rowx button{min-height:34px;padding:4px 10px;font-size:13px}
@@ -326,7 +327,7 @@ input[type=range]{width:100%;accent-color:var(--acc);padding:0;min-height:32px;b
       <button class="rivalBtn" id="openRival"><span id="rivalSum"></span><span aria-hidden="true">›</span></button>
     </div>
     <div>
-      <h3>Reloj</h3>
+      <h3>Ritmo y reloj</h3>
       <button class="rivalBtn" id="openClock"><span id="clockSum"></span><span aria-hidden="true">›</span></button>
     </div>
     <div>
@@ -364,7 +365,7 @@ input[type=range]{width:100%;accent-color:var(--acc);padding:0;min-height:32px;b
     <div id="rivalBody" style="display:grid;gap:18px"></div>
   </div>
   <div class="sheet" id="paneClock" hidden>
-    <header><button class="icon back" id="backClock" aria-label="Volver">‹</button><h2 style="flex:1">Reloj</h2><button class="icon" id="closeSet3" aria-label="Cerrar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button></header>
+    <header><button class="icon back" id="backClock" aria-label="Volver">‹</button><h2 style="flex:1">Ritmo y reloj</h2><button class="icon" id="closeSet3" aria-label="Cerrar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button></header>
     <div id="clockBody" style="display:grid;gap:14px"></div>
   </div>
 </section>
@@ -1035,7 +1036,7 @@ function waitOrForce(ms) {
 function dialog(title, body, buttons, evalFen) {
   cancelPremoves();
   $('dlgT').textContent = title;
-  $('dlgB').textContent = body;
+  $('dlgB').innerHTML = (Array.isArray(body) ? body : [body]).map(t => `<span style="display:block;margin-bottom:6px">${esc(t)}</span>`).join('');
   $('dlgE').innerHTML = evalFen ? '<h3>Evaluación</h3><div class="el"><span>Posición actual</span><b id="dlgEv0"><span class="dots">…</span></b></div>' : '';
   $('dlgBtns').innerHTML = buttons.map((b, i) => `<button data-i="${i}" class="${i === 0 ? 'main' : ''}">${esc(b[0])}</button>`).join('');
   $('dlgBtns').onclick = e => { const b = e.target.closest('button'); if (!b) return; $('dlg').classList.remove('show'); buttons[+b.dataset.i][1](); };
@@ -1395,15 +1396,18 @@ function renderRival() {
 }
 // Ritmo de reloj más bajo para el ritmo de juego elegido (categorías de Lichess)
 const TC_LOW = { bullet: '1+0', blitz: '3+0', rapid: '10+0', classical: '30+0' };
-const clockSummary = () => rival.clock ? `${rival.tc} · ${rival.myClock ? 'tu reloj corre' : 'tu reloj no corre'}` : 'Sin reloj';
+const clockSummary = () => rival.clock ? `${SPEED_ES[mainSpeed()]} ${rival.tc} · ${rival.myClock ? 'tu reloj corre' : 'tu reloj no corre'}` : `${SPEED_ES[mainSpeed()]} · sin reloj`;
 function renderClock() {
   const opt = (key, list, fmtf) => `<select class="min" data-${typeof list[0] === 'string' ? 'str' : 'num'}="${key}">${list.map(v => `<option value="${v}"${rival[key] === v ? ' selected' : ''}>${fmtf ? fmtf(v) : v}</option>`).join('')}</select>`;
-  let h = `<div class="rowx"><span style="font-size:14px">Jugar con reloj</span><button data-flip="clock" class="${rival.clock ? 'on' : ''}" style="min-width:64px">${rival.clock ? 'Sí' : 'No'}</button></div>`;
+  // Mismo selector de ritmo que el paso previo de Nueva partida
+  const pace = rival.clock ? mainSpeed() : 'none';
+  let h = `<div><h3>Ritmo</h3><div class="seg pace">${[['none', 'Sin reloj'], ['bullet', 'Bala'], ['blitz', 'Blitz'], ['rapid', 'Rápida'], ['classical', 'Clásica']].map(([v, t]) => `<button data-pace="${v}" class="${pace === v ? 'on' : ''}">${t}</button>`).join('')}</div>`
+    + (rival.clock ? `<div class="chips" style="margin-top:8px">${TC_BY[mainSpeed()].map(t => `<button data-tcv="${t}" class="${rival.tc === t ? 'on' : ''}">${t}</button>`).join('')}</div>` : `<p class="note">Sin reloj. Las jugadas de usuarios salen de partidas a ritmo ${SPEED_ES[mainSpeed()].toLowerCase()}.</p>`)
+    + `</div>`;
   if (rival.clock) {
-    h += `<div class="rowx"><span style="font-size:14px">Ritmo del reloj</span>${opt('tc', ['1+0', '2+1', '3+0', '3+2', '5+0', '5+3', '10+0', '10+5', '15+10', '30+0', '30+20'])}</div>
-      <div class="rowx"><span style="font-size:14px">Mi reloj también corre</span><button data-flip="myClock" class="${rival.myClock ? 'on' : ''}" style="min-width:64px">${rival.myClock ? 'Sí' : 'No'}</button></div>
+    h += `<div class="rowx"><span style="font-size:14px">Mi reloj también corre</span><button data-flip="myClock" class="${rival.myClock ? 'on' : ''}" style="min-width:64px">${rival.myClock ? 'Sí' : 'No'}</button></div>
       <div class="rowx"><span style="font-size:14px">Parar mi reloj al abrir las opciones</span><button data-flip="pauseClock" class="${rival.pauseClock ? 'on' : ''}" style="min-width:64px">${rival.pauseClock ? 'Sí' : 'No'}</button></div>
-      <div class="rowx"><span style="font-size:14px">Espera del rival (escala)</span>${opt('scale', [1, 0.5, 0.25], v => v === 1 ? 'Tiempo real' : 'Acelerada x ' + String(v).replace('.', ','))}</div>
+      <div class="rowx"><span style="font-size:14px">Espera del rival (escala)</span>${opt('scale', [1, 0.75, 0.5, 0.25], v => v === 1 ? 'Tiempo real' : Math.round(v * 100) + '%')}</div>
       <div class="rowx"><span style="font-size:14px">Espera máxima</span>${opt('maxWait', [3, 5, 10, 15, 30, 60, 0], v => v ? v + ' s' : 'Sin límite')}</div>
       <div class="rowx"><span style="font-size:14px">Espera mínima</span>${opt('minWait', [0, 0.25, 0.5], v => v ? String(v).replace('.', ',') + ' s' : 'Al toque')}</div>
       <p class="note">El rival «piensa» cada jugada un tiempo simulado, que se descuenta entero de su reloj. La escala, la espera máxima y la mínima solo cambian lo que tú esperas de verdad. Si cambias o quitas el reloj desde una partida en curso, se aplica al momento manteniendo la proporción de tiempo de cada jugador. Fuera de la partida, los cambios valen para la siguiente.</p>`;
@@ -1425,17 +1429,17 @@ function clockSync() {
     clock.on = false; clock.anim = null;
     if (forceDone) forceDone();
     drawClock(); saveGame();
-    dialog('Reloj quitado', 'La partida sigue sin reloj. Los tiempos de los dos jugadores quedan guardados: si vuelves a elegir un ritmo con reloj, se ajustarán manteniendo la misma proporción.', [['Entendido', () => {}]]);
+    dialog('Reloj quitado', ['La partida sigue sin reloj.', `Tiempos guardados (${clockTC(clock)}): tú ${fmtT(clock.me)} · rival ${fmtT(clock.op)}.`, 'Si vuelves a elegir un ritmo con reloj, se ajustarán manteniendo la misma proporción.'], [['Entendido', () => {}]]);
     return;
   }
   const { base, inc } = parseTC(cur.tc);
   const fMe = clock ? clamp(clock.me / clock.base, 0, 1) : 1;
   const fOp = clock ? clamp(clock.op / clock.base, 0, 1) : 1;
-  const before = clock ? `${clock.on ? 'Antes' : 'Tiempos guardados'}: tú ${fmtT(clock.me)} · rival ${fmtT(clock.op)} (${clockTC(clock)}).` : 'La partida no tenía reloj: cada jugador empieza con el tiempo completo.';
+  const before = clock ? `${clock.on ? 'Antes' : 'Tiempos guardados'} (${clockTC(clock)}): tú ${fmtT(clock.me)} · rival ${fmtT(clock.op)}.` : 'La partida no tenía reloj: cada jugador empieza con el tiempo completo.';
   clock = { base, inc, me: fMe * base, op: fOp * base, on: true, myOn: rival.myClock, myStart: null, anim: null, paused: false };
   if (!busy && chess.turn() === me[0]) startMyClock();
   drawClock(); saveGame();
-  dialog('Reloj cambiado a ' + cur.tc, `Se mantiene la proporción de tiempo de cada jugador. ${before} Ahora: tú ${fmtT(clock.me)} · rival ${fmtT(clock.op)}.`, [['Entendido', () => {}]]);
+  dialog('Reloj cambiado a ' + cur.tc, ['Se mantiene la proporción de tiempo de cada jugador.', before, `Ahora (${cur.tc}): tú ${fmtT(clock.me)} · rival ${fmtT(clock.op)}.`], [['Entendido', () => {}]]);
 }
 const clockTC = c => `${Math.round(c.base / 60000)}+${Math.round(c.inc / 1000)}`;
 function rivalChanged() {
@@ -1448,6 +1452,12 @@ function rivalChanged() {
 const panelClick = e => {
   const b = e.target.closest('button'); if (!b) return;
   const d = b.dataset;
+  if (d.pace) {
+    if (d.pace === 'none') rival.clock = false;
+    else { rival.speeds = [d.pace]; rival.clock = true; if (!TC_BY[d.pace].includes(rival.tc)) rival.tc = TC_LOW[d.pace]; }
+    rivalChanged(); clockSync(); return;
+  }
+  if (d.tcv) { rival.tc = d.tcv; rivalChanged(); clockSync(); return; }
   if (d.set) { rival[d.set] = d.val; rivalChanged(); }
   else if (d.flip) {
     rival[d.flip] = !rival[d.flip];
