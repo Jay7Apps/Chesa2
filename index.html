@@ -193,6 +193,11 @@ td.n{color:var(--dim);width:2.6em;text-align:right}
 .ev.nd{color:var(--dim);background:none;border:1px dashed var(--line)}
 .clk{grid-area:clk;display:none;grid-template-columns:1fr auto 1fr;align-items:center;gap:8px}
 body.reloj .clk{display:grid}
+.clk .inf{display:none}
+/* A ciegas sin reloj: se mantiene el hueco de los relojes con un ∞ casi imperceptible */
+body.ciega:not(.reloj) .clk{display:flex;justify-content:center;align-items:center;min-height:40px}
+body.ciega:not(.reloj) .clk>:not(.inf){display:none}
+body.ciega:not(.reloj) .clk .inf{display:block;font-size:30px;line-height:1;color:color-mix(in srgb,var(--ink) 12%,var(--bg))}
 .clk .c{display:flex;justify-content:space-between;align-items:baseline;gap:6px;background:var(--panel);border-radius:6px;padding:4px 10px;min-height:40px;align-items:center}
 .clk .c small{color:var(--dim);font-size:13px}
 .clk .c b{font-size:22px;font-variant-numeric:tabular-nums;font-weight:700}
@@ -229,7 +234,7 @@ body.reloj .clk{display:grid}
     body.noPlay .pa.ready{background:var(--acc);border-color:var(--acc);color:var(--onacc)}
     body.noPlay .pa.ready #padMsg{color:var(--onacc)}
     body.noDel .pb.off{opacity:.55;cursor:default}
-    .pa .pv{width:52px;height:52px;border-radius:6px;background:var(--chip)}
+    .pa .pv{width:52px;height:52px;border-radius:6px;background:var(--sqL,#f0d9b5);box-shadow:inset 0 0 0 1px rgba(0,0,0,.15)}
     .sanbox{flex:1;display:grid;line-height:1.1}
     #sanPrev{font-size:28px;font-weight:700}
     #padMsg{font-size:13px;color:var(--warn);min-height:15px}
@@ -253,7 +258,7 @@ body.reloj .clk{display:grid}
     </div>
   </div>
 
-  <div class="clk"><div class="c" id="cOp"><small>Rival</small><b id="tOp">0:00</b></div><button id="forceBtn" hidden>Mover ya</button><div class="c" id="cMe"><small>Tú</small><b id="tMe">0:00</b></div></div>
+  <div class="clk"><div class="c" id="cOp"><small>Rival</small><b id="tOp">0:00</b></div><button id="forceBtn" hidden>Mover ya</button><div class="c" id="cMe"><small>Tú</small><b id="tMe">0:00</b></div><span class="inf" aria-label="Sin reloj">∞</span></div>
   <div id="status"></div>
   <div class="moves" id="movesBox"><table><tbody id="list"></tbody></table></div>
 </section>
@@ -287,6 +292,12 @@ body.reloj .clk{display:grid}
 .lv button.r.on{background:var(--sel);border-color:var(--acc);color:var(--ink)}
 .lv .r .ck{color:var(--acc);font-weight:700}
 .seg.pace button{font-size:13px;padding:8px 2px}
+.acc{border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.accH{width:100%;display:flex;justify-content:space-between;align-items:center;background:var(--panel2);border:0;border-radius:0;font-weight:600;font-size:16px;min-height:48px;padding:8px 14px}
+.accH .chev{color:var(--dim);font-size:22px;transition:transform .15s}
+.acc.open .accH .chev{transform:rotate(90deg)}
+.accB{display:grid;gap:16px;padding:12px 12px 14px}
+.acc:not(.open) .accB{display:none}
 .rowx{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px}
 .rowx h3{margin:0}
 .rowx button{min-height:34px;padding:4px 10px;font-size:13px}
@@ -305,8 +316,8 @@ input[type=range]{width:100%;accent-color:var(--acc);padding:0;min-height:32px;b
 <section id="settings" class="screen">
   <div class="sheet" id="paneMain">
     <header><h2>Opciones</h2><button class="icon" id="closeSet" aria-label="Cerrar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button></header>
+    <section class="acc" id="accPlay"><button class="accH">Partida actual<span class="chev" aria-hidden="true">›</span></button><div class="accB">
     <div id="setPlay">
-      <h3>Partida actual</h3>
       <div class="two"><button id="undo" class="ib"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg>Deshacer</button><button id="redo" class="ib"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 14 5-5-5-5"/><path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13"/></svg>Rehacer</button></div>
       <button id="sfBtn" style="width:100%;margin-top:8px" disabled>Analizar n/d con Stockfish</button>
     </div>
@@ -314,6 +325,8 @@ input[type=range]{width:100%;accent-color:var(--acc);padding:0;min-height:32px;b
       <div class="two"><button id="newBtn" class="main">Nueva partida</button><button id="resignBtn">Abandonar</button></div>
       <div class="rowx" style="margin-top:10px"><span style="font-size:14px">Guardar la partida en curso al cerrar la app</span><button id="saveTg" style="min-width:64px"></button></div>
     </div>
+    </div></section>
+    <section class="acc" id="accGame"><button class="accH">Juego<span class="chev" aria-hidden="true">›</span></button><div class="accB">
     <div>
       <h3>Modo de juego</h3>
       <div class="two"><button id="mBoard" class="on">Tablero</button><button id="mBlind">A ciegas</button></div>
@@ -335,8 +348,10 @@ input[type=range]{width:100%;accent-color:var(--acc);padding:0;min-height:32px;b
       <div class="chips" id="showChips"><button data-show="pct">Frecuencia</button><button data-show="ev">Evaluación</button><button data-show="time">Tiempo</button></div>
       <div class="rowx" style="margin-top:10px"><span style="font-size:14px">Evaluar la apertura tras la jugada</span><select class="min" id="openN"><option>6</option><option>8</option><option>10</option><option>12</option><option>15</option><option>20</option></select></div>
     </div>
+    </div></section>
+    <section class="acc" id="accLook"><button class="accH">Apariencia<span class="chev" aria-hidden="true">›</span></button><div class="accB">
     <div>
-      <h3>Apariencia</h3>
+      <h3>Interfaz</h3>
       <div class="seg" id="themeSeg"><button data-theme="verde">Verde-Oscuro</button><button data-theme="claro">Clásico-Claro</button><button data-theme="oscuro">Clásico-Oscuro</button></div>
       <h3 style="margin-top:12px">Tablero</h3>
       <div class="seg" id="boardSeg"></div>
@@ -348,8 +363,9 @@ input[type=range]{width:100%;accent-color:var(--acc);padding:0;min-height:32px;b
         <div class="rowx"><span style="font-size:14px">Borrar</span><div class="seg" style="width:62%"><button data-pb="del" data-v="1">Mostrar pulsador</button><button data-pb="del" data-v="0">Ocultar</button></div></div>
       </div>
     </div>
+    </div></section>
+    <section class="acc" id="accAcc"><button class="accH">Cuenta de Lichess<span class="chev" aria-hidden="true">›</span></button><div class="accB">
     <div>
-      <h3>Cuenta de Lichess</h3>
       <p id="setWho" style="margin:0 0 8px"></p>
       <div class="two"><button id="logoutBtn">Cerrar sesión</button><button id="homeBtn">Volver al inicio</button></div>
       <details style="margin-top:10px">
@@ -359,6 +375,7 @@ input[type=range]{width:100%;accent-color:var(--acc);padding:0;min-height:32px;b
         <button id="tokUse">Usar este token</button>
       </details>
     </div>
+    </div></section>
   </div>
   <div class="sheet" id="paneRival" hidden>
     <header><button class="icon back" id="backRival" aria-label="Volver">‹</button><h2 style="flex:1">Rival</h2><button class="icon" id="closeSet2" aria-label="Cerrar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button></header>
@@ -430,7 +447,7 @@ const CC = {
 };
 CC.classical = CC.rapid;
 const DEF = { mode: 'mixed', back: true, speeds: ['rapid'], ratings: [2000], link: true, point: 'mid', sfManual: 1700,
-  upgraded: false, multi: false, clock: false, tc: '10+5', myClock: true, pauseClock: true, scale: 1, maxWait: 15, minWait: 0.5, expand: 'some', exSpeeds: ['rapid', 'classical'], exRatings: [1800, 2000, 2200], min: 10 };
+  upgraded: false, multi: false, clock: false, tc: '10+5', myClock: true, pauseClock: true, scale: 1, maxWait: 15, minWait: 0.5, forceMode: 'button', expand: 'some', exSpeeds: ['rapid', 'classical'], exRatings: [1800, 2000, 2200], min: 10 };
 let rival = { ...DEF };
 try { rival = { ...DEF, ...JSON.parse(store.get('rival') || '{}') }; } catch {}
 if (!store.get('rival') && store.get('speed')) { rival.speeds = [store.get('speed')]; rival.ratings = [+store.get('rating') || 2000]; }
@@ -496,6 +513,11 @@ function openSettings() {
   $('rivalSum').textContent = rivalSummary();
   $('clockSum').textContent = clockSummary();
   $('paneMain').hidden = false; $('paneRival').hidden = true; $('paneClock').hidden = true;
+  $('accPlay').style.display = token() ? '' : 'none';
+  const secs = [...document.querySelectorAll('#paneMain .acc')];
+  const first = secs.find(x => x.style.display !== 'none');
+  secs.forEach(x => x.classList.toggle('open', x === first));
+  $('paneMain').scrollTop = 0;
   $('settings').classList.add('show');
   pauseClock(true);
 }
@@ -1028,7 +1050,7 @@ function waitOrForce(ms) {
     const done = () => { clearTimeout(t); forceDone = null; $('forceBtn').hidden = true; res(); };
     const t = setTimeout(done, ms);
     forceDone = done;
-    $('forceBtn').hidden = ms < 300;
+    $('forceBtn').hidden = ms < 300 || rival.forceMode === 'dbl';
   });
 }
 
@@ -1410,6 +1432,7 @@ function renderClock() {
       <div class="rowx"><span style="font-size:14px">Espera del rival (escala)</span>${opt('scale', [1, 0.75, 0.5, 0.25], v => v === 1 ? 'Tiempo real' : Math.round(v * 100) + '%')}</div>
       <div class="rowx"><span style="font-size:14px">Espera máxima</span>${opt('maxWait', [3, 5, 10, 15, 30, 60, 0], v => v ? v + ' s' : 'Sin límite')}</div>
       <div class="rowx"><span style="font-size:14px">Espera mínima</span>${opt('minWait', [0, 0.25, 0.5], v => v ? String(v).replace('.', ',') + ' s' : 'Al toque')}</div>
+      <div><h3>Forzar movimiento rival</h3><div class="seg"><button data-set="forceMode" data-val="button" class="${rival.forceMode === 'button' ? 'on' : ''}">Botón «Mover ya»</button><button data-set="forceMode" data-val="dbl" class="${rival.forceMode === 'dbl' ? 'on' : ''}">Doble toque en su reloj</button></div></div>
       <p class="note">El rival «piensa» cada jugada un tiempo simulado, que se descuenta entero de su reloj. La escala, la espera máxima y la mínima solo cambian lo que tú esperas de verdad. Si cambias o quitas el reloj desde una partida en curso, se aplica al momento manteniendo la proporción de tiempo de cada jugador. Fuera de la partida, los cambios valen para la siguiente.</p>`;
   }
   $('clockBody').innerHTML = h;
@@ -1495,6 +1518,7 @@ $('closeSet2').addEventListener('click', () => closeSettings());
 // ---------- Eventos ----------
 document.querySelectorAll('[data-open-settings]').forEach(b => b.addEventListener('click', openSettings));
 $('closeSet').addEventListener('click', closeSettings);
+$('paneMain').addEventListener('click', e => { const h = e.target.closest('.accH'); if (h) h.parentElement.classList.toggle('open'); });
 $('settings').addEventListener('click', e => { if (e.target === $('settings')) closeSettings(); });
 $('loginBtn').addEventListener('click', login);
 $('logoutBtn').addEventListener('click', () => {
@@ -1547,6 +1571,12 @@ paintShow();
 $('openN').value = String(openN);
 $('openN').addEventListener('change', () => { openN = +$('openN').value; store.set('openN', String(openN)); });
 $('forceBtn').addEventListener('click', () => forceDone && forceDone());
+// Doble toque sobre el reloj del rival: fuerza su jugada
+let lastTapOp = 0;
+$('cOp').addEventListener('pointerup', () => {
+  const t = performance.now();
+  if (t - lastTapOp < 400 && forceDone) { forceDone(); lastTapOp = 0; } else lastTapOp = t;
+});
 $('redo').addEventListener('click', redo);
 $('sfBtn').addEventListener('click', analyzeND);
 $('keys').addEventListener('click', e => { const b = e.target.closest('button[data-k]'); if (b) press(b.dataset.k); });
@@ -1613,6 +1643,7 @@ function setBoard(k) {
   if (!BOARDS[k]) k = 'clasico';
   store.set('board', k);
   const { l, d } = BOARDS[k];
+  document.documentElement.style.setProperty('--sqL', l);
   let css = '';
   if (k !== 'clasico') {
     let rects = '';
