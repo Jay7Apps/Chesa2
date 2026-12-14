@@ -108,6 +108,24 @@ a{color:var(--amp)}
 #setup .sheet{max-height:100%;gap:14px}
 #setup .seg button{font-size:14px;padding:8px 2px}
 #setup .note{margin-top:6px}
+#setup .sheet{gap:10px}
+#setupBody{gap:8px!important}
+.sitem{display:grid;gap:8px}
+.srow{display:grid;grid-template-columns:auto minmax(0,1fr) 1em;align-items:center;gap:10px;width:100%;min-height:44px;padding:6px 12px;text-align:left;background:var(--panel2)}
+#setup .sheet{padding:10px 12px 12px}
+#setup header h2{font-size:19px}
+#setup .tcs{margin-top:6px}
+#setup .tcs button{min-height:36px}
+#setup .tcs .eq{align-self:center;margin-left:auto;font-size:12px;color:var(--dim)}
+#setup .note{font-size:12px;margin-top:4px}
+#setup .adv{min-height:40px;padding:6px}
+#setup .start{min-height:50px}
+.srow .lab{color:var(--dim);font-size:14px}
+.srow .val{text-align:right;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.srow .chev{color:var(--dim);text-align:center}
+.sitem.open .srow{border-color:var(--acc)}
+.sopt{padding:0 2px 4px}
+.sopt .seg button{min-height:40px;font-size:13px}
 #themeSeg button{font-size:13px;line-height:1.15;white-space:normal;padding:6px 4px}
 #boardSeg button{display:grid;justify-items:center;gap:4px;font-size:13px;padding:6px 2px}
 #boardSeg .sw{width:30px;height:30px;border-radius:4px;border:1px solid var(--line)}
@@ -475,26 +493,37 @@ function refreshStart() {
 
 // ---------- Paso previo: configurar la nueva partida ----------
 const TC_BY = { bullet: ['1+0', '2+1'], blitz: ['3+0', '3+2', '5+0', '5+3'], rapid: ['10+0', '10+5', '15+10'], classical: ['30+0', '30+20'] };
+let openRow = null;   // fila desplegada en el paso previo
 function renderSetup() {
   const seg = (k, cur, opts) => `<div class="seg">${opts.map(([v, t]) => `<button data-k="${k}" data-v="${v}" class="${cur === v ? 'on' : ''}">${t}</button>`).join('')}</div>`;
-  const pace = rival.clock ? mainSpeed() : 'none';
-  let h = `<div><h3>Modo de juego</h3>${seg('mode', blind ? 'blind' : 'board', [['board', 'Tablero'], ['blind', 'A ciegas']])}</div>
-    <div><h3>Color</h3>${seg('side', side, [['white', 'Blancas'], ['black', 'Negras'], ['random', 'Aleatorio']])}</div>
-    <div><h3>Oponente</h3>${seg('opp', rival.mode, [['users', 'Usuarios'], ['mixed', 'Mixto'], ['sf', 'Stockfish']])}</div>
-    <div><h3>Nivel del rival</h3>${seg('lvl', rival.ratings.length === 1 ? LEVEL[rival.ratings[0]] : '', LEVELS.map(l => [l, l]))}
-      ${rival.ratings.length === 1
-        ? `<div class="tcs">${BUCKETS.filter(b => LEVEL[b] === LEVEL[rival.ratings[0]]).map(b => `<button data-k="rt" data-v="${b}" class="${rival.ratings[0] === b ? 'on' : ''}">${bLabel(b)}</button>`).join('')}</div><p class="note">Lichess ${bLabel(rival.ratings[0])} · Chess.com ${ccLabel(rival.ratings[0])}</p>`
-        : `<p class="note">Varios niveles elegidos en Opciones avanzadas: ${rangeText({ ratings: rival.ratings, speeds: rival.speeds }).split(' · ')[0]}.</p>`}</div>
-    <div><h3>Ritmo de juego</h3>${seg('pace', pace, [['none', 'Sin reloj'], ['bullet', 'Bala'], ['blitz', 'Blitz'], ['rapid', 'Rápida'], ['classical', 'Clásica']])}`;
-  if (rival.clock) h += `<div class="tcs">${TC_BY[mainSpeed()].map(t => `<button data-k="tc" data-v="${t}" class="${rival.tc === t ? 'on' : ''}">${t}</button>`).join('')}</div>`;
-  else h += `<p class="note">Sin reloj. Las jugadas de usuarios salen de partidas a ritmo ${SPEED_ES[mainSpeed()].toLowerCase()}.</p>`;
-  h += `</div>`;
-  $('setupBody').innerHTML = h;
+  const chips = (k, cur, list, lab = x => x) => `<div class="tcs">${list.map(v => `<button data-k="${k}" data-v="${v}" class="${cur === v ? 'on' : ''}">${lab(v)}</button>`).join('')}</div>`;
+  const one = rival.ratings.length === 1 ? rival.ratings[0] : null;
+  const rows = [
+    ['mode', 'Modo', blind ? 'A ciegas' : 'Tablero',
+      () => seg('mode', blind ? 'blind' : 'board', [['board', 'Tablero'], ['blind', 'A ciegas']])],
+    ['side', 'Color', SIDE_ES[side],
+      () => seg('side', side, [['white', 'Blancas'], ['black', 'Negras'], ['random', 'Aleatorio']])],
+    ['opp', 'Oponente', { users: 'Usuarios', mixed: 'Mixto', sf: 'Stockfish' }[rival.mode],
+      () => seg('opp', rival.mode, [['users', 'Usuarios'], ['mixed', 'Mixto'], ['sf', 'Stockfish']])],
+    ['lvl', 'Nivel', one != null ? `${LEVEL[one]} · ${bLabel(one)}` : 'Varios niveles',
+      () => seg('lvl', one != null ? LEVEL[one] : '', LEVELS.map(l => [l, l]))
+        + (one != null ? chips('rt', String(one), BUCKETS.filter(b => LEVEL[b] === LEVEL[one]).map(String), v => bLabel(+v)) : '')],
+    ['pace', 'Ritmo', rival.clock ? `${SPEED_ES[mainSpeed()]} · ${rival.tc}` : 'Sin reloj',
+      () => seg('pace', rival.clock ? mainSpeed() : 'none', [['none', 'Sin reloj'], ['bullet', 'Bala'], ['blitz', 'Blitz'], ['rapid', 'Rápida'], ['classical', 'Clásica']])
+        + (rival.clock ? chips('tc', rival.tc, TC_BY[mainSpeed()]) : '')],
+  ];
+  $('setupBody').innerHTML = rows.map(([id, lab, val, opts]) => `<div class="sitem${openRow === id ? ' open' : ''}">
+      <button class="srow" data-row="${id}"><span class="lab">${lab}</span><span class="val">${esc(val)}</span><span class="chev" aria-hidden="true">${openRow === id ? '⌃' : '›'}</span></button>
+      ${openRow === id ? `<div class="sopt">${opts()}</div>` : ''}</div>`).join('');
 }
 function setupChanged() { saveRival(); refreshStart(); renderSetup(); }
 $('setupBody').addEventListener('click', e => {
+  const r = e.target.closest('button[data-row]');
+  if (r) { openRow = openRow === r.dataset.row ? null : r.dataset.row; renderSetup(); return; }
   const b = e.target.closest('button[data-k]'); if (!b) return;
   const { k, v } = b.dataset;
+  // al elegir, la fila se pliega (nivel y ritmo esperan a que elijas el tramo o el reloj)
+  if (['mode', 'side', 'opp', 'rt', 'tc'].includes(k) || (k === 'pace' && v === 'none')) openRow = null;
   if (k === 'mode') setBlind(v === 'blind');
   else if (k === 'side') setSide(v);
   else if (k === 'opp') rival.mode = v;
@@ -506,7 +535,7 @@ $('setupBody').addEventListener('click', e => {
   } else if (k === 'tc') rival.tc = v;
   setupChanged();
 });
-function openSetup() { renderSetup(); show('setup'); }
+function openSetup() { openRow = null; renderSetup(); show('setup'); }
 
 // ---------- Inicio de sesión con Lichess (OAuth PKCE) ----------
 const b64url = buf => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
