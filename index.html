@@ -371,6 +371,13 @@ input[type=range]{width:100%;accent-color:var(--acc);padding:0;min-height:32px;b
     <div>
       <p id="setWho" style="margin:0 0 8px"></p>
       <button id="logoutBtn" style="width:100%">Cerrar sesión</button>
+      <div style="margin-top:14px"><h3>Ahorro de peticiones a Lichess</h3>
+        <div class="seg" id="saverSeg"><button data-sv="off">Desactivado</button><button data-sv="auto">Automático (bala)</button><button data-sv="always">Siempre</button></div>
+        <p class="note">Con el ahorro: tras salir de la base ya no se vuelve a ella en esa partida, el rango se amplía de un salto y la evaluación de cada jugada no se pide durante la partida (al terminar se calculan las del resumen, y las demás con «Analizar con Stockfish», sin consultar a Lichess).</p>
+      </div>
+      <div class="rowx" style="margin-top:12px"><span style="font-size:14px">Recordar posiciones consultadas (recomendado)</span><button id="memTg" style="min-width:64px"></button></div>
+      <p class="note" id="memInfo" style="margin:0"></p>
+      <button id="memClear" style="width:100%;margin-top:8px">Vaciar memoria</button>
       <details style="margin-top:10px">
         <summary>Usar un token manual</summary>
         <div style="margin-top:6px">Por si el inicio de sesión no funciona en tu dispositivo. Créalo en <a href="https://lichess.org/account/oauth/token" target="_blank" rel="noopener">lichess.org/account/oauth/token</a> sin marcar permisos.</div>
@@ -535,6 +542,7 @@ function openSettings() {
   $('logoutBtn').style.display = token() ? '' : 'none';
   $('rivalSum').textContent = rivalSummary();
   $('clockSum').textContent = clockSummary();
+  paintSaver();
   $('paneMain').hidden = false; $('paneRival').hidden = true; $('paneClock').hidden = true;
   $('accPlay').style.display = token() ? '' : 'none';
   // Desde la partida: Partida actual · desde el paso previo: Juego · desde el inicio: todo plegado
@@ -704,6 +712,7 @@ const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;'
 function fmtEv(ev) {
   if (ev === undefined) return '<span class="ev pending">…</span>';
   if (ev === null) return '';
+  if (ev.later) return '';
   if (ev.nd) return '<span class="ev nd">n/d</span>';
   let t;
   if ('mate' in ev) t = ev.mate === 0 ? '#' : '#' + ev.mate;
@@ -733,7 +742,7 @@ function render() {
   $('list2').innerHTML = rows.join('');
   if (!$('movesOv').hidden) $('ovList').scrollTop = $('ovList').scrollHeight;
   $('movesBox').scrollTop = $('movesBox').scrollHeight;
-  $('sfBtn').disabled = sfRunning || !plies.some(p => p.ev && p.ev.nd);
+  $('sfBtn').disabled = sfRunning || !plies.some(p => p.ev && (p.ev.nd || p.ev.later));
   $('sfBtn').textContent = sfRunning ? 'Analizando…' : 'Analizar n/d con Stockfish';
   updateHistBtns();
   $('sub').textContent = phase === 'sf' ? 'vs Stockfish' : 'vs usuarios';
@@ -741,27 +750,80 @@ function render() {
 }
 
 // ---------- Explorador de Lichess ----------
+// ---------- Ahorro de peticiones y memoria de posiciones ----------
+// Ahorro: 'off' | 'auto' (solo en bala) | 'always'
+let saver = store.get('saver') || 'auto';
+const saverActive = () => saver === 'always' || (saver === 'auto' && mainSpeed() === 'bullet');
+// Memoria: recordar en el móvil las posiciones consultadas (IndexedDB), con tope y caducidad
+let memOn = store.get('memOn') !== '0';
+const MEM_MAX = 10000, MEM_DAYS = 90;
+let rateUntil = 0;            // si Lichess pide esperar, hasta cuándo no se le consulta
+const idb = (() => {
+  let dbp = null;
+  const open = () => dbp || (dbp = new Promise((res, rej) => {
+    try {
+      const r = indexedDB.open('axedrez', 1);
+      r.onupgradeneeded = () => r.result.createObjectStore('pos').createIndex('u', 'u');
+      r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error);
+    } catch (e) { rej(e); }
+  }));
+  const req = async (mode, fn) => { const db = await open(); return new Promise((res, rej) => { const q = fn(db.transaction('pos', mode).objectStore('pos')); q.onsuccess = () => res(q.result); q.onerror = () => rej(q.error); }); };
+  return {
+    get: k => req('readonly', os => os.get(k)),
+    put: (k, v) => req('readwrite', os => os.put(v, k)),
+    clear: () => req('readwrite', os => os.clear()),
+    async stats() {
+      const db = await open();
+      return new Promise(res => { let n = 0, b = 0; const c = db.transaction('pos').objectStore('pos').openCursor();
+        c.onsuccess = () => { const cur = c.result; if (cur) { n++; b += cur.value.b || 0; cur.continue(); } else res({ n, b }); };
+        c.onerror = () => res({ n, b }); });
+    },
+    async trim(max) {   // borra las que llevan más tiempo sin usarse
+      const db = await open(); const os = db.transaction('pos', 'readwrite').objectStore('pos'); const cnt = os.count();
+      cnt.onsuccess = () => { let extra = cnt.result - max; if (extra <= 0) return; const c = os.index('u').openCursor();
+        c.onsuccess = () => { const cur = c.result; if (cur && extra-- > 0) { cur.delete(); cur.continue(); } }; };
+    },
+  };
+})();
+let memPuts = 0;
 async function explore(fen, set) {
   const key = [fen, set.speeds.join(','), set.ratings.join(',')].join('|');
   if (cache.has(key)) return cache.get(key);
+  if (memOn) {
+    try {
+      const v = await idb.get(key), now = Date.now();
+      if (v && now - v.t < MEM_DAYS * 864e5) {
+        cache.set(key, v.d);
+        if (now - v.u > 864e5) idb.put(key, { ...v, u: now }).catch(() => {});
+        return v.d;
+      }
+    } catch {}
+  }
   if (!token()) throw new Error('token');
+  if (Date.now() < rateUntil) throw new Error('limite');
   const url = 'https://explorer.lichess.ovh/lichess?variant=standard&moves=30&topGames=0&recentGames=0'
     + '&speeds=' + set.speeds.join(',') + '&ratings=' + set.ratings.join(',') + '&fen=' + encodeURIComponent(fen);
   const r = await fetch(url, { headers: { Authorization: 'Bearer ' + token() } });
   if (r.status === 401) throw new Error('token');
-  if (r.status === 429) throw new Error('limite');
+  if (r.status === 429) { rateUntil = Date.now() + 60000; throw new Error('limite'); }
   if (!r.ok) throw new Error('http ' + r.status);
   const d = await r.json();
   const moves = d.moves.map(m => ({ san: m.san, n: m.white + m.draws + m.black }));
   const res = { moves, total: moves.reduce((a, m) => a + m.n, 0) };
   cache.set(key, res);
+  if (memOn) {
+    const now = Date.now();
+    idb.put(key, { d: res, t: now, u: now, b: key.length + JSON.stringify(res).length }).catch(() => {});
+    if (++memPuts % 50 === 0) idb.trim(MEM_MAX).catch(() => {});
+  }
   return res;
 }
 // Jugadas de usuarios para una posición: rango inicial y, si no basta, rango ampliado
 async function bookData(fen) {
   const d = await explore(fen, primarySet());
   if (d.total >= rival.min) return { d, src: 'base' };
-  for (const set of expansionSteps()) {
+  const ex = expandedSet();
+  for (const set of saverActive() ? (ex ? [ex] : []) : expansionSteps()) {
     const d2 = await explore(fen, set);
     if (d2.total >= rival.min) return { d: d2, src: 'amp', set };
   }
@@ -863,13 +925,14 @@ async function evaluate(fen) {
   return ev;
 }
 let evQueue = Promise.resolve();
-function queueEval(ply) {
+function queueEval(ply, now) {
+  if (!now && saverActive()) { ply.ev = { later: true }; return; }   // con ahorro, se evalúa al terminar
   evQueue = evQueue.then(() => evaluate(ply.fen)).then(ev => { ply.ev = ev; if (plies.includes(ply)) render(); })
     .catch(() => { ply.ev = { nd: true }; });
 }
 async function analyzeND() {
   if (sfRunning) return;
-  const todo = plies.filter(p => p.ev && p.ev.nd);
+  const todo = plies.filter(p => p.ev && (p.ev.nd || p.ev.later));
   if (!todo.length) return;
   sfRunning = true;
   todo.forEach(p => p.ev = undefined);
@@ -903,16 +966,19 @@ async function onUserMove(from, to) {
   clockAfterMyMove();
   plies.push(ply); queueEval(ply);
   busy = true; sync([from, to]); render();
-  if (curMode() !== 'sf') {
+  if (curMode() !== 'sf' && !(saverActive() && phase === 'sf')) {
     try {
       const b = await bookData(fenBefore);
       if (id !== gameId) return;
       if (b) { ply.pct = pctOf(b.d, mv.san); ply.src = b.src; }
       render();
     } catch (e) {
+      if (e.message === 'limite' && curMode() === 'mixed') { /* sin % esta vez; la partida sigue */ }
+      else {
       busy = false; sync([from, to]);
       if (chess.isGameOver()) { stopClock(); gameOverEnd(); return; }   // la partida acabó con tu jugada
       explain(e); return;
+      }
     }
   }
   await opponentMove(id);
@@ -924,9 +990,14 @@ async function opponentMove(id) {
   const fen = chess.fen();
   const mode = curMode();
   let book = null;
-  const useBook = mode === 'users' || (mode === 'mixed' && (phase === 'users' || rival.back));
+  // Con ahorro, tras salir de la base ya no se vuelve a consultar en esta partida
+  const useBook = mode === 'users' || (mode === 'mixed' && (phase === 'users' || (rival.back && !saverActive())));
+  let waitNote = '';
   try { if (useBook) book = await bookData(fen); }
-  catch (e) { if (id === gameId) { busy = false; sync(); render(); explain(e); } return; }
+  catch (e) {
+    if (e.message === 'limite' && mode === 'mixed') { book = null; waitNote = ' · Lichess pidió esperar: juega Stockfish un momento'; }
+    else { if (id === gameId) { busy = false; sync(); render(); explain(e); } return; }
+  }
   if (id !== gameId) return;
 
   let move, ply, msg, info;
@@ -989,10 +1060,10 @@ async function opponentMove(id) {
 
   const mv = chess.move(move);
   Object.assign(ply, { san: mv.san, ev: undefined, fen: chess.fen() });
-  phase = ply.src === 'sf' ? 'sf' : 'users';
+  phase = ply.src === 'sf' && !waitNote ? 'sf' : ply.src === 'sf' ? phase : 'users';
   plies.push(ply); queueEval(ply);
   busy = false; sync([mv.from, mv.to]); render();
-  status(msg(mv.san));
+  status(msg(mv.san) + waitNote);
   if (chess.isGameOver()) { stopClock(); gameOverEnd(); }
   else { startMyClock(); if (blind) playBlindPre(); else cg.playPremove(); }
 }
@@ -1165,7 +1236,7 @@ function loadHist() { try { return JSON.parse(store.get('history') || '[]'); } c
 const saveHist = h => store.set('history', JSON.stringify(h.slice(0, 5)));
 async function evFor(ply) {
   if (!ply) return null;
-  if (ply.ev && !ply.ev.nd) return ply.ev;
+  if (ply.ev && !ply.ev.nd && !ply.ev.later) return ply.ev;
   let ev = await evaluate(ply.fen).catch(() => ({ nd: true }));
   if (ev?.nd) { ev = (await engineRun(ply.fen, null).catch(() => null))?.ev || null; if (ev) { evCache.set(ply.fen, ev); ply.ev = ev; } }
   return ev;
@@ -1546,6 +1617,22 @@ $('closeSet').addEventListener('click', closeSettings);
 $('paneMain').addEventListener('click', e => { const h = e.target.closest('.accH'); if (h) h.parentElement.classList.toggle('open'); });
 $('settings').addEventListener('click', e => { if (e.target === $('settings')) closeSettings(); });
 $('loginBtn').addEventListener('click', login);
+function paintSaver() {
+  document.querySelectorAll('#saverSeg button').forEach(b => b.classList.toggle('on', b.dataset.sv === saver));
+  $('memTg').classList.toggle('on', memOn); $('memTg').textContent = memOn ? 'Sí' : 'No';
+  $('memInfo').textContent = 'Calculando memoria…';
+  idb.stats().then(({ n, b }) => { $('memInfo').textContent = `${n.toLocaleString('es')} posiciones guardadas · ${b < 1048576 ? Math.max(1, Math.round(b / 1024)) + ' KB' : (b / 1048576).toLocaleString('es', { maximumFractionDigits: 1 }) + ' MB'} (máximo ${MEM_MAX.toLocaleString('es')}; caducan a los ${MEM_DAYS} días).`; })
+    .catch(() => { $('memInfo').textContent = 'Este navegador no permite guardar la memoria.'; });
+}
+$('saverSeg').addEventListener('click', e => {
+  const b = e.target.closest('button[data-sv]'); if (!b) return;
+  saver = b.dataset.sv; store.set('saver', saver);
+  if (saver !== 'off') { memOn = true; store.set('memOn', '1'); }   // con ahorro, la memoria se activa
+  paintSaver();
+});
+$('memTg').addEventListener('click', () => { memOn = !memOn; store.set('memOn', memOn ? '1' : '0'); paintSaver(); });
+$('memClear').addEventListener('click', () => dialog('¿Vaciar la memoria?', ['Se borrarán las posiciones guardadas en este dispositivo.', 'Se volverán a consultar a Lichess cuando aparezcan.'],
+  [['Vaciar', () => { idb.clear().catch(() => {}); cache.clear(); paintSaver(); }], ['Cancelar', () => {}]]));
 $('logoutBtn').addEventListener('click', () => {
   closeSettings();
   dialog('¿Cerrar sesión?', 'Tendrás que volver a iniciar sesión con Lichess para seguir jugando.', [['Cerrar sesión', logout], ['Cancelar', () => {}]]);
