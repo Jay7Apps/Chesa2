@@ -41,6 +41,16 @@ a{color:var(--amp)}
 .pv piece{position:static;display:block;width:100%;height:100%;transform:none}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 
+/* ---------- espera por límite de Lichess ---------- */
+#rateBox{display:grid;gap:6px}
+#rateBox[hidden]{display:none}
+.rateRow{display:flex;align-items:center;gap:8px}
+.rateRow .prog{flex:1;margin:0}
+.rateRow .prog i{transition:width .2s linear}
+#rateTxt{font-size:13px;color:var(--dim);font-variant-numeric:tabular-nums;min-width:36px;text-align:right}
+.rateBtns{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.rateBtns[hidden]{display:none}
+.rateBtns button{min-height:38px;font-size:14px;padding:4px 6px}
 /* ---------- análisis, revisión y estadísticas ---------- */
 .cl{font-weight:700;margin-left:3px;font-size:.9em}
 .prog{height:8px;border-radius:4px;background:var(--panel2);overflow:hidden;margin:8px 0 4px}
@@ -64,9 +74,15 @@ table.sum tr.acc td{font-weight:600;font-size:15px}
 .rvH h2{font-size:16px!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .rvH span{font-size:12px;color:var(--dim)}
 
-.rvNav{display:grid;grid-template-columns:44px 44px 1fr 44px 44px;gap:6px;align-items:center}
-.rvNav button{min-height:42px;font-size:20px;padding:0}
-#rvInfo{text-align:center;font-size:14px}
+.rvNav{display:grid;grid-template-columns:44px 44px minmax(0,1fr) 44px 44px;gap:6px;align-items:center;height:42px}
+.rvNav>button{min-height:42px;height:42px;font-size:20px;padding:0}
+.rvMid{display:grid;place-items:center;min-width:0;height:42px}
+#rvInfo{text-align:center;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+#rvTrain{height:40px;min-height:0;padding:0 10px;font-size:14px;white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis}
+#rvTrain[hidden],#rvInfo[hidden]{display:none}
+/* clasificación sobre la pieza */
+.clsBadge{position:absolute;width:6.4%;aspect-ratio:1;z-index:4;pointer-events:none;filter:drop-shadow(0 1px 1px rgba(0,0,0,.5))}
+.clsBadge svg{width:100%;height:100%;display:block}
 .rvMoves{max-height:150px;overflow-y:auto;border:1px solid var(--line);border-radius:8px}
 #rvList td{padding:3px 6px}
 #rvList td.cur{background:var(--sel)}
@@ -187,8 +203,7 @@ table.sum tr.acc td{font-weight:600;font-size:15px}
   <div class="sheet rvSheet">
     <header><button class="icon back" id="rvClose" aria-label="Volver">‹</button><div class="rvH"><h2 id="rvTitle"></h2><span id="rvSub"></span></div><button class="icon" id="rvPgn" aria-label="Exportar PGN" title="Exportar PGN"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg></button></header>
     <div class="board cgWrap"><div id="cg2" style="width:100%;height:100%"></div></div>
-    <div class="rvNav"><button id="rvStart">«</button><button id="rvBack">‹</button><span id="rvInfo"></span><button id="rvFwd">›</button><button id="rvEnd">»</button></div>
-    <button class="main" id="rvTrain" hidden>Entrenar esta posición ›</button>
+    <div class="rvNav"><button id="rvStart" aria-label="Inicio">«</button><button id="rvEnd" aria-label="Final">»</button><div class="rvMid"><button class="main" id="rvTrain" hidden>Entrenar</button><span id="rvInfo"></span></div><button id="rvBack" aria-label="Anterior">‹</button><button id="rvFwd" aria-label="Siguiente">›</button></div>
     <div class="rvMoves"><table id="rvList"></table></div>
     <button id="rvAnalyze">Analizar partida</button>
     <div id="rvSum"></div>
@@ -243,7 +258,8 @@ body:not(.ciega) #movesBox{cursor:pointer}
 .board .cg-wrap coords.ranks coord{transform:none;padding-top:2px}
 .board .cg-wrap coords.files{left:0;bottom:0;width:100%;height:auto;text-transform:none;text-align:left}
 .board .cg-wrap coords.files coord{padding:0 0 2px 3px}
-#status{grid-area:status;font-size:14px;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-height:20px;padding:0 2px}
+#statusBox{grid-area:status;min-width:0;display:grid;gap:6px}
+#status{font-size:14px;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-height:20px;padding:0 2px}
 #status.warn{color:var(--warn)}
 .moves{grid-area:moves;background:var(--panel2);border-radius:6px;overflow-y:auto;-webkit-overflow-scrolling:touch}
 table{width:100%;border-collapse:collapse;font-size:15px}
@@ -334,7 +350,12 @@ td.cur span.san{background:var(--sel);border-radius:3px;padding:0 3px}
   </div>
 
   <div class="clk"><div class="c" id="cOp"><small>Rival</small><b id="tOp">0:00</b></div><button id="forceBtn" hidden>Mover ya</button><div class="c" id="cMe"><small>Tú</small><b id="tMe">0:00</b></div><span class="inf" aria-label="Sin reloj">∞</span></div>
-  <div id="status"></div>
+  <div id="statusBox"><div id="status"></div>
+    <div id="rateBox" hidden>
+      <div class="rateRow"><div class="prog"><i id="rateBar"></i></div><span id="rateTxt">60 s</span></div>
+      <div class="rateBtns" id="rateBtns"><button id="rateWaitBtn">Esperar a los usuarios</button><button id="rateSfBtn">Jugar ya con Stockfish</button></div>
+    </div>
+  </div>
   <div class="moves" id="movesBox"><table><tbody id="list"></tbody></table></div>
   <div class="navbar" id="navbar">
     <button class="icon" id="navMenu" aria-label="Opciones"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg></button>
@@ -418,6 +439,7 @@ input[type=range]{width:100%;accent-color:var(--acc);padding:0;min-height:32px;b
     <section class="acc" id="accGame"><button class="accH">Juego<span class="chev" aria-hidden="true">›</span></button><div class="accB">
     <div>
       <h3>Mostrar datos de cada jugada</h3>
+      <div class="rowx" style="margin-bottom:10px"><span style="font-size:14px">Clasificación sobre la pieza (tras analizar)</span><button id="badgeTg" style="min-width:64px"></button></div>
       <div class="chips" id="showChips"><button data-show="pct">Frecuencia</button><button data-show="ev">Evaluación</button><button data-show="cls">Clasificación</button><button data-show="time">Tiempo</button></div>
       <div class="rowx" style="margin-top:10px"><span style="font-size:14px">Evaluar la apertura tras la jugada</span><select class="min" id="openN"><option>6</option><option>8</option><option>10</option><option>12</option><option>15</option><option>20</option></select></div>
     </div>
@@ -907,6 +929,7 @@ function render() {
   }
   paintNav();
   if (!$('movesOv').hidden) $('ovList').scrollTop = $('ovList').scrollHeight;
+  paintGameBadge();
   if (viewIdx == null || viewIdx === 0) $('movesBox').scrollTop = $('movesBox').scrollHeight;
   else { const r = Math.floor((viewIdx - 1 + nOff) / 2), row = $('list').rows[r]; if (row) $('movesBox').scrollTop = Math.max(0, (r - 1) * row.offsetHeight); }   // la jugada vista y la anterior
   $('sfBtn').disabled = sfRunning || !plies.some(p => p.ev && (p.ev.nd || p.ev.later));
@@ -1120,6 +1143,29 @@ async function analyzeND() {
   render();
 }
 
+// ---------- Espera cuando Lichess pide parar un minuto ----------
+// Muestra la barra y dos botones; al acabar la espera devuelve 'retry' (se vuelve a consultar sola).
+// 'sf': Stockfish juega por el rival hasta que acabe la espera · null: la partida cambió
+let sfDuringRate = false;
+function rateWait(id) {
+  return new Promise(resolve => {
+    $('rateBox').hidden = false; $('rateBtns').hidden = false;
+    status('Lichess pide esperar un minuto (límite de peticiones).', true);
+    let iv = null;
+    const done = v => { clearInterval(iv); $('rateBox').hidden = true; resolve(v); };
+    const tick = () => {
+      if (id !== gameId) { done(null); return; }
+      const left = Math.max(0, rateUntil - Date.now());
+      $('rateBar').style.width = Math.min(100, left / 600) + '%';
+      $('rateTxt').textContent = Math.ceil(left / 1000) + ' s';
+      if (left <= 0) done('retry');
+    };
+    $('rateWaitBtn').onclick = () => { $('rateBtns').hidden = true; status('Esperando a Lichess para seguir contra usuarios…', true); };
+    $('rateSfBtn').onclick = () => { sfDuringRate = true; done('sf'); };
+    iv = setInterval(tick, 200); tick();
+  });
+}
+
 // ---------- Partida ----------
 function explain(e) {
   if (e.message === 'token') expired();
@@ -1145,7 +1191,7 @@ async function onUserMove(from, to) {
       if (b) { ply.pct = pctOf(b.d, mv.san); ply.src = b.src; }
       render();
     } catch (e) {
-      if (e.message === 'limite' && curMode() === 'mixed') { /* sin % esta vez; la partida sigue */ }
+      if (e.message === 'limite') { /* sin % esta vez; la espera se gestiona en el turno del rival */ }
       else {
       busy = false; sync([from, to]);
       if (chess.isGameOver()) { stopClock(); gameOverEnd(); return; }   // la partida acabó con tu jugada
@@ -1158,19 +1204,28 @@ async function onUserMove(from, to) {
 async function opponentMove(id) {
   if (chess.isGameOver()) { busy = false; sync(); render(); stopClock(); gameOverEnd(); return; }
   busy = true; sync(); render(); status('El rival piensa…');
-  const t0 = performance.now();
+  let t0 = performance.now();
   const fen = chess.fen();
   const mode = curMode();
   let book = null;
+  // ¿Stockfish sustituye a la base mientras dura la espera de Lichess?
+  if (sfDuringRate && Date.now() >= rateUntil) sfDuringRate = false;
+  let waitNote = sfDuringRate ? ' · juega Stockfish mientras Lichess pide esperar' : '';
   // Con ahorro, tras salir de la base ya no se vuelve a consultar en esta partida
-  const useBook = mode === 'users' || (mode === 'mixed' && (phase === 'users' || (rival.back && !saverActive())));
-  let waitNote = '';
-  try { if (useBook) book = await bookData(fen); }
-  catch (e) {
-    if (e.message === 'limite' && mode === 'mixed') { book = null; waitNote = ' · Lichess pidió esperar: juega Stockfish un momento'; }
-    else { if (id === gameId) { busy = false; sync(); render(); explain(e); } return; }
+  const useBook = !sfDuringRate && (mode === 'users' || (mode === 'mixed' && (phase === 'users' || (rival.back && !saverActive()))));
+  if (useBook) for (;;) {
+    try { book = await bookData(fen); break; }
+    catch (e) {
+      if (id !== gameId) return;
+      if (e.message !== 'limite') { busy = false; sync(); render(); explain(e); return; }
+      const r = await rateWait(id);
+      if (r === null || id !== gameId) return;
+      if (r === 'sf') { book = null; waitNote = ' · juega Stockfish mientras Lichess pide esperar'; break; }
+      status('El rival piensa…');   // acabó la espera: se vuelve a consultar
+    }
   }
   if (id !== gameId) return;
+  t0 = performance.now();
 
   let move, ply, msg, info;
   if (book) {
@@ -1183,7 +1238,7 @@ async function opponentMove(id) {
     const second = d.moves.filter(m => m !== pick).reduce((a, m) => Math.max(a, m.n), 0) / d.total * 100;
     info = { book: true, pct, second, total: d.total };
     msg = san => vis.pct ? `Tu turno · ${san}: ${fmt(pct)} de ${d.total.toLocaleString('es')} partidas${book.src === 'amp' ? ` (rango ampliado: ${rangeText(book.set)})` : ''}` : `Tu turno · ${san}`;
-  } else if (mode === 'users') {
+  } else if (mode === 'users' && !waitNote) {
     busy = false; sync(); render(); stopClock();
     status('Posición novedosa: sin jugadas de usuarios en este rango.', true);
     novelDialog(id);
@@ -1205,7 +1260,7 @@ async function opponentMove(id) {
     info = { book: false };
     const fb = rival.upgraded && eng?.kind !== '18';
     const switched = phase !== 'sf';
-    msg = san => (switched && mode === 'mixed' ? 'Se acabaron las jugadas de usuarios: ahora juega Stockfish · ' : 'Tu turno · ') + `Stockfish ${elo && !fb ? '(≈' + elo + ') ' : ''}jugó ${san}` + (fb ? ' · no se encontró Stockfish 18, se usa el básico' : '');
+    msg = san => (switched && mode === 'mixed' && !waitNote ? 'Se acabaron las jugadas de usuarios: ahora juega Stockfish · ' : 'Tu turno · ') + `Stockfish ${elo && !fb ? '(≈' + elo + ') ' : ''}jugó ${san}` + (fb ? ' · no se encontró Stockfish 18, se usa el básico' : '');
   }
 
   // Tiempo de reflexión: con reloj, simulado; sin reloj, una pausa breve
@@ -1235,7 +1290,7 @@ async function opponentMove(id) {
   phase = ply.src === 'sf' && !waitNote ? 'sf' : ply.src === 'sf' ? phase : 'users';
   plies.push(ply); queueEval(ply);
   busy = false; sync([mv.from, mv.to]); render();
-  status(msg(mv.san) + waitNote);
+  status(waitNote && ply.src === 'sf' ? `Tu turno · SF jugó ${mv.san} (espera de Lichess)` : msg(mv.san) + waitNote);
   if (chess.isGameOver()) { stopClock(); gameOverEnd(); }
   else { startMyClock(); if (blind) playBlindPre(); else cg.playPremove(); }
 }
@@ -1700,6 +1755,30 @@ async function openReview(id) {
   $('rvSub').textContent = `${d.getDate()}/${d.getMonth() + 1}/${d.getFullYear()} · ${rec.color === 'white' ? 'blancas' : 'negras'} · ${rec.res === 'open' && rec.how === 'novel' ? 'Fin de la base' : RES[rec.res]}${rec.training ? ' · entrenamiento' : ''}`;
   renderReview();
 }
+function scrollInside(box, el) {
+  const r = el.getBoundingClientRect(), b = box.getBoundingClientRect();
+  if (r.top < b.top) box.scrollTop -= b.top - r.top;
+  else if (r.bottom > b.bottom) box.scrollTop += r.bottom - b.bottom;
+}
+// Símbolo de la clasificación arriba a la izquierda de la pieza que acaba de mover
+let clsBadge = store.get('clsBadge') !== '0';
+function paintBadge(boardEl, orient, p, fenBefore) {
+  if (!boardEl) return;
+  let el = boardEl.querySelector(':scope > .clsBadge');
+  if (!clsBadge || !p || !p.cls) { if (el) el.remove(); return; }
+  let to;
+  try { to = new Chess(fenBefore).move(p.san).to; } catch { if (el) el.remove(); return; }
+  if (!el) { el = document.createElement('div'); el.className = 'clsBadge'; boardEl.appendChild(el); }
+  const f = to.charCodeAt(0) - 97, r = +to[1] - 1;
+  const col = orient === 'white' ? f : 7 - f, row = orient === 'white' ? 7 - r : r;
+  el.style.left = (col * 12.5 + 0.5) + '%'; el.style.top = (row * 12.5 + 0.5) + '%';
+  const c = CLS[p.cls], fill = c.c.startsWith('var') ? '#8a8a8a' : c.c, t = c.s;
+  el.innerHTML = `<svg viewBox="0 0 20 20"><circle cx="10" cy="10" r="9.5" fill="${fill}" stroke="#fff" stroke-width="1"/><text x="10" y="10.5" text-anchor="middle" dominant-baseline="central" font-family="system-ui,sans-serif" font-weight="800" font-size="${t.length > 1 ? 9.5 : 12}" fill="#fff">${esc(t)}</text></svg>`;
+}
+function paintGameBadge() {
+  const i = viewIdx == null ? plies.length : viewIdx;
+  paintBadge($('boardBox'), me, i > 0 ? plies[i - 1] : null, i > 1 ? plies[i - 2].fen : startFen);
+}
 function rvFen(i) { return i === 0 ? (rv.startFen || START_FEN) : rv.plies[i - 1].fen; }
 function renderReview() {
   const c = new Chess(rvFen(rvIdx)), h = rvIdx > 0 ? new Chess(rvFen(rvIdx - 1)).move(rv.plies[rvIdx - 1].san) : null;
@@ -1707,11 +1786,14 @@ function renderReview() {
   const cellR = p => p ? `<span class="san">${esc(p.san)}</span>${p.cls ? `<span class="cl" style="color:${CLS[p.cls].c}">${CLS[p.cls].s}</span>` : ''}${fmtEv(p.ev)}` : '';
   const { rows, off } = notationRows(rv.plies, rv.startFen || START_FEN, cellR);
   $('rvList').innerHTML = rows.join('');
-  if (rvIdx > 0) { const r = Math.floor((rvIdx - 1 + off) / 2), cc = (rvIdx - 1 + off) % 2 + 1; const td = $('rvList').rows[r]?.cells[cc]; if (td) { td.classList.add('cur'); td.scrollIntoView({ block: 'nearest' }); } }
+  if (rvIdx > 0) { const r = Math.floor((rvIdx - 1 + off) / 2), cc = (rvIdx - 1 + off) % 2 + 1; const td = $('rvList').rows[r]?.cells[cc]; if (td) { td.classList.add('cur'); scrollInside($('rvList').closest('.rvMoves'), td); } }
   $('rvBack').disabled = rvIdx === 0; $('rvFwd').disabled = rvIdx === rv.plies.length;
   const p = rvIdx > 0 ? rv.plies[rvIdx - 1] : null;
-  $('rvInfo').innerHTML = p && p.cls ? `<b style="color:${CLS[p.cls].c}">${CLS[p.cls].s} ${CLS[p.cls].name}</b>${p.mine ? '' : ' (rival)'}` : '';
+  $('rvInfo').innerHTML = p && p.cls ? `<b style="color:${CLS[p.cls].c}">${CLS[p.cls].name}</b>${p.mine ? '' : ' · rival'}` : '';
   $('rvTrain').hidden = !(p && p.mine && BAD.includes(p.cls));
+  $('rvInfo').hidden = !$('rvTrain').hidden;
+  $('rvStart').disabled = rvIdx === 0; $('rvEnd').disabled = rvIdx === rv.plies.length;
+  paintBadge(document.querySelector('.rvSheet .board'), rv.color, p, rvIdx > 1 ? rv.plies[rvIdx - 2].fen : rv.startFen || START_FEN);
   $('rvAnalyze').hidden = !!rv.an;
   $('rvSum').innerHTML = rv.an ? `<p class="note">Tus opciones: ${rv.an.from} % → ${rv.an.to} % (${rv.an.pm > 0 ? '+' : ''}${rv.an.pm})${rv.an.rivalAr ? ` · rival ~${rv.an.rivalAr}` : ''}</p>` + summaryTable(rv.an) : '<p class="note">Partida sin analizar.</p>';
 }
@@ -2239,6 +2321,9 @@ $('rvAnalyze').addEventListener('click', analyzeReview);
 $('rvTrain').addEventListener('click', () => trainFrom(rvFen(rvIdx - 1), rv.opening));
 $('rvPgn').addEventListener('click', () => rv && download('axedrez-partida.pgn', pgnOf(rv), 'application/x-chess-pgn'));
 $('deepTg').addEventListener('click', () => { deepAnalysis = !deepAnalysis; store.set('deepAnalysis', deepAnalysis ? '1' : '0'); paintDeep(); });
+$('badgeTg').addEventListener('click', () => { clsBadge = !clsBadge; store.set('clsBadge', clsBadge ? '1' : '0'); paintBadgeTg(); render(); if (rv && $('review').classList.contains('show')) renderReview(); });
+function paintBadgeTg() { $('badgeTg').classList.toggle('on', clsBadge); $('badgeTg').textContent = clsBadge ? 'Sí' : 'No'; }
+paintBadgeTg();
 function paintDeep() { $('deepTg').classList.toggle('on', deepAnalysis); $('deepTg').textContent = deepAnalysis ? 'Sí' : 'No'; }
 paintDeep();
 $('contBtn').addEventListener('click', () => { show('game'); resumeGame(); });
