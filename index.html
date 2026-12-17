@@ -40,6 +40,47 @@ a{color:var(--amp)}
 .pv{display:inline-block;width:52px;height:52px;flex:none}
 .pv piece{position:static;display:block;width:100%;height:100%;transform:none}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+/* ---------- análisis, revisión y estadísticas ---------- */
+.cl{font-weight:700;margin-left:3px;font-size:.9em}
+.prog{height:8px;border-radius:4px;background:var(--panel2);overflow:hidden;margin:8px 0 4px}
+.prog i{display:block;height:100%;width:0;background:var(--acc);transition:width .3s}
+table.sum{font-size:14px;font-variant-numeric:tabular-nums}
+table.sum th{font-weight:500;color:var(--dim);font-size:12px;text-align:right;padding:2px 4px}
+table.sum th:first-child{text-align:left}
+table.sum td{padding:4px;border-bottom:1px solid var(--line);text-align:right}
+table.sum td:first-child{text-align:left}
+table.sum tr.acc td{font-weight:600;font-size:15px}
+#dlgE table.sum{margin-bottom:6px}
+#dlg .sheet,#dlg>div{max-height:90vh;overflow-y:auto}
+.hbRow{display:flex;justify-content:space-between;gap:8px}
+.hr.tap{cursor:pointer}
+.hr .l0{font-size:13px;color:var(--ink);font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#review,#stats{place-items:center}
+.rvSheet,.stSheet{--px:12px!important;padding:0 12px 14px!important;gap:10px!important;width:min(100%,520px)!important;grid-template-columns:minmax(0,1fr)}
+.rvSheet header,.stSheet header{display:grid!important;grid-template-columns:44px minmax(0,1fr) 44px;gap:4px}
+.stSheet header h2{text-align:center}
+.rvH{display:grid;text-align:center;min-width:0}
+.rvH h2{font-size:16px!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rvH span{font-size:12px;color:var(--dim)}
+
+.rvNav{display:grid;grid-template-columns:44px 44px 1fr 44px 44px;gap:6px;align-items:center}
+.rvNav button{min-height:42px;font-size:20px;padding:0}
+#rvInfo{text-align:center;font-size:14px}
+.rvMoves{max-height:150px;overflow-y:auto;border:1px solid var(--line);border-radius:8px}
+#rvList td{padding:3px 6px}
+#rvList td.cur{background:var(--sel)}
+.stbox{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.kp{background:var(--panel2);border-radius:10px;padding:10px 6px;display:grid;text-align:center}
+.kp b{font-size:22px}.kp span{font-size:12px;color:var(--dim)}
+.xp{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.xp span{font-size:13px;color:var(--dim)}
+.tr.up{color:var(--win)}.tr.down{color:var(--loss)}
+.erow{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid var(--line);font-size:14px}
+.erow button{min-height:36px;padding:4px 12px}
+.ach{display:flex;flex-wrap:wrap;gap:6px}
+.ach span{font-size:13px;padding:5px 9px;border-radius:14px;background:var(--panel2);color:var(--dim)}
+.ach span.ok{color:var(--ink);background:var(--sel)}
 </style>
 </head>
 <body>
@@ -94,7 +135,7 @@ a{color:var(--amp)}
       <p class="who" id="who"></p>
       <button class="main go" id="newGameBtn">Nueva partida</button>
       <button class="go" id="contBtn">Continuar partida</button>
-      <button class="histBtn" id="histBtn">Últimas partidas ›</button>
+      <div class="hbRow"><button class="histBtn" id="histBtn">Últimas partidas ›</button><button class="histBtn" id="statsBtn">Estadísticas ›</button></div>
       <div id="hist" hidden></div>
     </div>
     <p class="msg" id="startMsg"></p>
@@ -142,6 +183,24 @@ a{color:var(--amp)}
 #setup .adv{background:none;border:1px dashed var(--line);color:var(--ink)}
 #setup .start{min-height:54px;font-size:18px;font-weight:600}
 </style>
+<section id="review" class="screen">
+  <div class="sheet rvSheet">
+    <header><button class="icon back" id="rvClose" aria-label="Volver">‹</button><div class="rvH"><h2 id="rvTitle"></h2><span id="rvSub"></span></div><button class="icon" id="rvPgn" aria-label="Exportar PGN" title="Exportar PGN"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg></button></header>
+    <div class="board cgWrap"><div id="cg2" style="width:100%;height:100%"></div></div>
+    <div class="rvNav"><button id="rvStart">«</button><button id="rvBack">‹</button><span id="rvInfo"></span><button id="rvFwd">›</button><button id="rvEnd">»</button></div>
+    <button class="main" id="rvTrain" hidden>Entrenar esta posición ›</button>
+    <div class="rvMoves"><table id="rvList"></table></div>
+    <button id="rvAnalyze">Analizar partida</button>
+    <div id="rvSum"></div>
+  </div>
+</section>
+<section id="stats" class="screen">
+  <div class="sheet stSheet">
+    <header><button class="icon back" id="stClose" aria-label="Volver">‹</button><h2>Estadísticas</h2><span style="width:44px"></span></header>
+    <div id="statsBody" style="display:grid;gap:18px"></div>
+    <input type="file" id="bkFile" accept=".json,application/json" hidden>
+  </div>
+</section>
 <section id="setup" class="screen">
   <div class="sheet">
     <header><button class="icon back" id="backSetup" aria-label="Volver">‹</button><h2>Nueva partida</h2><span></span></header>
@@ -171,6 +230,7 @@ body:not(.ciega) #movesBox td{height:31px;box-sizing:border-box}
 .board{width:min(100cqw,100cqh);height:min(100cqw,100cqh)}
 .board{position:relative}
 .board .cg-wrap{width:100%;height:100%}
+.rvSheet .board.cgWrap{width:100%;height:auto;aspect-ratio:1;container-type:inline-size}
 #movesOv{position:absolute;inset:0;z-index:6;background:var(--panel2);border:1px solid var(--line);border-radius:6px;display:flex;flex-direction:column}
 #movesOv[hidden]{display:none}
 #movesOv .ovHead{display:flex;align-items:center;justify-content:space-between;padding:2px 4px 2px 12px;border-bottom:1px solid var(--line)}
@@ -358,8 +418,13 @@ input[type=range]{width:100%;accent-color:var(--acc);padding:0;min-height:32px;b
     <section class="acc" id="accGame"><button class="accH">Juego<span class="chev" aria-hidden="true">›</span></button><div class="accB">
     <div>
       <h3>Mostrar datos de cada jugada</h3>
-      <div class="chips" id="showChips"><button data-show="pct">Frecuencia</button><button data-show="ev">Evaluación</button><button data-show="time">Tiempo</button></div>
+      <div class="chips" id="showChips"><button data-show="pct">Frecuencia</button><button data-show="ev">Evaluación</button><button data-show="cls">Clasificación</button><button data-show="time">Tiempo</button></div>
       <div class="rowx" style="margin-top:10px"><span style="font-size:14px">Evaluar la apertura tras la jugada</span><select class="min" id="openN"><option>6</option><option>8</option><option>10</option><option>12</option><option>15</option><option>20</option></select></div>
+    </div>
+    <div>
+      <h3>Análisis de partidas</h3>
+      <div class="rowx"><span style="font-size:14px">Análisis profundo (más lento y preciso)</span><button id="deepTg" style="min-width:64px"></button></div>
+      <p class="note">Si la nube de Lichess no tiene una posición, Stockfish la analiza en tu móvil: ~1 s por posición, o ~2,5 s con análisis profundo. Con el ahorro de peticiones activo, todo se analiza en el móvil y no se consulta el libro de maestros.</p>
     </div>
     </div></section>
     <section class="acc" id="accLook"><button class="accH">Apariencia<span class="chev" aria-hidden="true">›</span></button><div class="accB">
@@ -464,12 +529,14 @@ let blind = !!store.get('blind');
 let sfRunning = false;
 let redoStack = [];       // grupos de jugadas deshechas
 let phase = 'users';      // 'users' | 'sf'
-let vis = { pct: true, ev: true, time: true };
+let vis = { pct: true, ev: true, time: true, cls: true };
 try { vis = { ...vis, ...JSON.parse(store.get('show') || '{}') }; } catch {}
 let openN = +(store.get('openN') || 10);
 let recorded = false, novelAt = false, turnStart = null, ended = false;
 let saveOn = store.get('saveGame') !== '0';
 let booted = false;
+const START_FEN = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
+let startFen = START_FEN, training = null;   // training: { fen } si la partida es un entrenamiento
 let modeOverride = null;  // 'mixed' si se continúa contra Stockfish desde una posición novedosa
 const curMode = () => modeOverride || rival.mode;
 const cache = new Map(), evCache = new Map();
@@ -562,8 +629,9 @@ function rivalSummary() {
 
 // ---------- Pantallas ----------
 function show(id) {
-  for (const s of ['start', 'game', 'setup']) $(s).classList.toggle('show', s === id);
+  for (const s of ['start', 'game', 'setup', 'review', 'stats']) $(s).classList.toggle('show', s === id);
   if (id === 'game') requestAnimationFrame(() => cg.redrawAll());
+  if (id === 'stats') renderStats();
 }
 // Abre un panel concreto (Rival o Ritmo y reloj) desde el paso previo o la sección Nueva partida
 function openPanel(k) {
@@ -755,7 +823,7 @@ const myTurn = () => !busy && !ended && !chess.isGameOver() && chess.turn() === 
 let viewIdx = null;
 function showView() {
   if (viewIdx == null) { sync(lastMoveOf(chess)); render(); return; }
-  const c = new Chess(); let lm;
+  const c = new Chess(startFen); let lm;
   for (let i = 0; i < viewIdx; i++) { const m = c.move(plies[i].san); lm = [m.from, m.to]; }
   cg.cancelPremove();
   cg.set({ fen: c.fen(), lastMove: lm, check: c.inCheck() ? (c.turn() === 'w' ? 'white' : 'black') : false, turnColor: c.turn() === 'w' ? 'white' : 'black', movable: { color: undefined, dests: new Map() } });
@@ -773,8 +841,8 @@ function paintNav() {
   $('navBack').disabled = !plies.length || viewIdx === 0;
   $('navFwd').disabled = viewIdx == null;
   const over = started && (ended || chess.isGameOver() || clock?.on && (clock.me <= 0 || clock.op <= 0));
-  $('navAnalyze').hidden = !over;
-  $('navAnalyze').disabled = sfRunning || !plies.some(p => p.ev && (p.ev.nd || p.ev.later));
+  $('navAnalyze').hidden = !(over || novelAt) || !plies.length;
+  $('navAnalyze').disabled = analyzing;
 }
 function sync(last) {
   viewIdx = null;
@@ -817,23 +885,30 @@ function cell(p) {
     }
   }
   const tm = vis.time && p.time != null ? `<span class="pct">${fmtS(p.time)}</span>` : '';
-  return `<span class="san">${esc(p.san)}</span>${info}${vis.ev ? fmtEv(p.ev) : ''}${tm}`;
+  const cl = vis.cls && p.cls ? `<span class="cl" style="color:${CLS[p.cls].c}">${CLS[p.cls].s}</span>` : '';
+  return `<span class="san">${esc(p.san)}</span>${cl}${info}${vis.ev ? fmtEv(p.ev) : ''}${tm}`;
+}
+// Filas de notación: [nº, blancas, negras], teniendo en cuenta si se empieza con negras
+function notationRows(P, fen, cellFn) {
+  const f = fen.split(' '), off = f[1] === 'b' ? 1 : 0, n0 = +f[5] || 1;
+  const D = off ? [null, ...P] : P, rows = [];
+  for (let i = 0; i < D.length; i += 2)
+    rows.push(`<tr><td class="n">${n0 + i / 2}.</td><td data-k="${i - off}">${D[i] ? cellFn(D[i]) : (i === 0 && off ? '…' : '')}</td><td data-k="${i + 1 - off}">${cellFn(D[i + 1])}</td></tr>`);
+  return { rows, off };
 }
 function render() {
-  const rows = [];
-  for (let i = 0; i < plies.length; i += 2)
-    rows.push(`<tr><td class="n">${i / 2 + 1}.</td><td>${cell(plies[i])}</td><td>${cell(plies[i + 1])}</td></tr>`);
+  const { rows, off: nOff } = notationRows(plies, startFen, cell);
   $('list').innerHTML = rows.join('');
   $('list2').innerHTML = rows.join('');
   // jugada que se está viendo al navegar
   if (viewIdx != null && viewIdx > 0) {
-    const r = Math.floor((viewIdx - 1) / 2), c = (viewIdx - 1) % 2 + 1;
+    const r = Math.floor((viewIdx - 1 + nOff) / 2), c = (viewIdx - 1 + nOff) % 2 + 1;
     for (const id of ['list', 'list2']) $(id).rows[r]?.cells[c]?.classList.add('cur');
   }
   paintNav();
   if (!$('movesOv').hidden) $('ovList').scrollTop = $('ovList').scrollHeight;
   if (viewIdx == null || viewIdx === 0) $('movesBox').scrollTop = $('movesBox').scrollHeight;
-  else { const r = Math.floor((viewIdx - 1) / 2), row = $('list').rows[r]; if (row) $('movesBox').scrollTop = Math.max(0, (r - 1) * row.offsetHeight); }   // la jugada vista y la anterior
+  else { const r = Math.floor((viewIdx - 1 + nOff) / 2), row = $('list').rows[r]; if (row) $('movesBox').scrollTop = Math.max(0, (r - 1) * row.offsetHeight); }   // la jugada vista y la anterior
   $('sfBtn').disabled = sfRunning || !plies.some(p => p.ev && (p.ev.nd || p.ev.later));
   $('sfBtn').textContent = sfRunning ? 'Analizando…' : 'Analizar n/d con Stockfish';
   updateHistBtns();
@@ -854,13 +929,17 @@ const idb = (() => {
   let dbp = null;
   const open = () => dbp || (dbp = new Promise((res, rej) => {
     try {
-      const r = indexedDB.open('axedrez', 1);
-      r.onupgradeneeded = () => r.result.createObjectStore('pos').createIndex('u', 'u');
+      const r = indexedDB.open('axedrez', 2);
+      r.onupgradeneeded = e => {
+        if (e.oldVersion < 1) r.result.createObjectStore('pos').createIndex('u', 'u');
+        if (e.oldVersion < 2) r.result.createObjectStore('games', { keyPath: 'id' });
+      };
       r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error);
     } catch (e) { rej(e); }
   }));
   const req = async (mode, fn) => { const db = await open(); return new Promise((res, rej) => { const q = fn(db.transaction('pos', mode).objectStore('pos')); q.onsuccess = () => res(q.result); q.onerror = () => rej(q.error); }); };
   return {
+    open,
     get: k => req('readonly', os => os.get(k)),
     put: (k, v) => req('readwrite', os => os.put(v, k)),
     clear: () => req('readwrite', os => os.clear()),
@@ -878,6 +957,7 @@ const idb = (() => {
   };
 })();
 let memPuts = 0;
+let currentRecId = null, lastAn = null;   // partida guardada en curso · último análisis de la partida actual
 async function explore(fen, set) {
   const key = [fen, set.speeds.join(','), set.ratings.join(',')].join('|');
   if (cache.has(key)) return cache.get(key);
@@ -900,7 +980,7 @@ async function explore(fen, set) {
   if (r.status === 429) { rateUntil = Date.now() + 60000; throw new Error('limite'); }
   if (!r.ok) throw new Error('http ' + r.status);
   const d = await r.json();
-  const moves = d.moves.map(m => ({ san: m.san, n: m.white + m.draws + m.black }));
+  const moves = d.moves.map(m => ({ san: m.san, n: m.white + m.draws + m.black, ar: m.averageRating || null }));
   const res = { moves, total: moves.reduce((a, m) => a + m.n, 0) };
   cache.set(key, res);
   if (memOn) {
@@ -1099,7 +1179,7 @@ async function opponentMove(id) {
     for (const m of d.moves) { if ((r -= m.n) < 0) { pick = m; break; } }
     const pct = (pick.n / d.total) * 100;
     move = pick.san;
-    ply = { pct, src: book.src };
+    ply = { pct, src: book.src, ar: pick.ar };
     const second = d.moves.filter(m => m !== pick).reduce((a, m) => Math.max(a, m.n), 0) / d.total * 100;
     info = { book: true, pct, second, total: d.total };
     msg = san => vis.pct ? `Tu turno · ${san}: ${fmt(pct)} de ${d.total.toLocaleString('es')} partidas${book.src === 'amp' ? ` (rango ampliado: ${rangeText(book.set)})` : ''}` : `Tu turno · ${san}`;
@@ -1272,7 +1352,7 @@ function evalTargets(P) {
   return { oi, ui };
 }
 function endDialog(title, body, buttons) {
-  buttons = [...buttons.filter(b => b[0] !== 'Cerrar'), ['Analizar partida', () => analyzeND()]];
+  buttons = [...buttons.filter(b => b[0] !== 'Cerrar'), lastAn ? ['Ver resumen del análisis', showLastSummary] : ['Analizar partida', () => analyzeCurrent()]];
   dialog(title, body, buttons, null, true);
   const P = [...plies];
   if (!P.length) { $('dlgE').innerHTML = ''; return; }
@@ -1305,9 +1385,9 @@ function timeOut(mine) {
   ]);
 }
 function novelDialog(id) {
-  novelAt = true;
+  novelAt = true; paintNav();
   endDialog('Posición novedosa', 'No hay jugadas de usuarios registradas para esta posición en el rango elegido.', [
-    ['Continuar vs Stockfish (modo mixto)', () => { novelAt = false; modeOverride = 'mixed'; phase = 'sf'; render(); if (id === gameId) { busy = true; opponentMove(id); } }],
+    ['Continuar vs Stockfish (modo mixto)', () => { novelAt = false; recorded = false; paintNav(); modeOverride = 'mixed'; phase = 'sf'; render(); if (id === gameId) { busy = true; opponentMove(id); } }],
     ['Nueva partida', () => newGame()],
     ['Cerrar', () => {}],
   ]);
@@ -1341,11 +1421,17 @@ function recordGame(res, how) {
   recorded = true;
   const P = [...plies];
   const { oi, ui } = evalTargets(P);
-  const rec = { id: Date.now() + '' + Math.random().toString(36).slice(2, 6), date: Date.now(), color: me, blind, res, how,
+  const rec = { id: currentRecId || Date.now() + '' + Math.random().toString(36).slice(2, 6), date: Date.now(), color: me, blind, res, how,
     moves: Math.ceil(P.length / 2), rival: rivalSummary(),
     open: { n: Math.floor(oi / 2) + 1, ev: null }, users: ui >= 0 ? { n: Math.floor(ui / 2) + 1, ev: null } : null,
     final: how === 'time' ? { n: Math.ceil(P.length / 2), ev: null } : null };
-  saveHist([rec, ...loadHist()]); refreshStart();
+  saveHist([rec, ...loadHist().filter(r => r.id !== rec.id)]);
+  // partida completa (para revisar, analizar y estadísticas)
+  currentRecId = rec.id;
+  const full = { ...rec, startFen, training, plies: P.map(p => ({ ...p })) };
+  if (lastAn && lastAn.n === P.length) applyAnalysis(full, lastAn.an);
+  (async () => { full.opening = training?.opening || await openingOf(startFen, P); await games.put(full); games.trim(); refreshStart(); })();
+  refreshStart();
   (async () => {
     rec.open.ev = await evFor(P[oi]);
     if (rec.users) rec.users.ev = await evFor(P[ui]);
@@ -1354,18 +1440,401 @@ function recordGame(res, how) {
   })();
 }
 const evShort = ev => !ev ? '…' : 'mate' in ev ? (ev.mate === 0 ? '#' : '#' + ev.mate) : (ev.cp > 0 ? '+' : '') + (ev.cp / 100).toFixed(1);
-function renderHist() {
-  const h = loadHist();
+async function renderHist() {
+  await migrateHistory();
+  const h = (await games.all()).slice(0, 20);
   if (!h.length) { $('hist').innerHTML = '<h3>Últimas partidas</h3><p class="empty">Aún no hay partidas.</p>'; return; }
   $('hist').innerHTML = '<h3>Últimas partidas</h3>' + h.map(r => {
+    if (!r.open) r.open = { n: 0, ev: null };
     const d = new Date(r.date);
     const res = r.res === 'open' && r.how === 'novel' ? 'Fin de la base' : RES[r.res];
     const how = r.res === 'open' || r.how === 'draw' ? '' : ' · ' + HOW[r.how];
     const parts = [`Apertura j${r.open.n} ${evShort(r.open.ev)}`];
     if (r.users) parts.push(`Usuarios j${r.users.n} ${evShort(r.users.ev)}`);
     if (r.final) parts.push(`Final ${evShort(r.final.ev)}`);
-    return `<div class="hr"><div class="l1"><b class="${r.res}">${res}${how}</b><span>${r.color === 'white' ? 'blancas' : 'negras'} · ${r.moves} jug.${r.blind ? ' · a ciegas' : ''} · ${d.getDate()}/${d.getMonth() + 1}</span></div><div class="l2">${parts.join(' · ')}</div></div>`;
+    const name = r.opening ? `<div class="l0">${esc(r.opening.name)}</div>` : '';
+    const an = r.an ? `<div class="l2">Opciones ${r.an.pm > 0 ? '+' : ''}${r.an.pm} · precisión ${r.an.acc.me != null ? r.an.acc.me + ' %' : '—'}</div>` : '';
+    return `<div class="hr${r.plies ? ' tap' : ''}" data-id="${r.id}">${name}<div class="l1"><b class="${r.res}">${res}${how}</b><span>${r.color === 'white' ? 'blancas' : 'negras'} · ${r.moves} jug.${r.blind ? ' · a ciegas' : ''}${r.training ? ' · entreno' : ''} · ${d.getDate()}/${d.getMonth() + 1}</span></div>${an || `<div class="l2">${parts.join(' · ')}</div>`}</div>`;
   }).join('');
+  $('hist').querySelectorAll('.hr.tap').forEach(el => el.onclick = () => openReview(el.dataset.id));
+}
+
+// =====================================================================
+// ---------- Partidas guardadas (IndexedDB 'games') ----------
+// =====================================================================
+const KEEP_DETAIL = 500;     // partidas con todas sus jugadas; las más antiguas guardan solo el resumen
+const games = {
+  async all() { try { const db = await idb.open(); return await new Promise(res => { const q = db.transaction('games').objectStore('games').getAll(); q.onsuccess = () => res((q.result || []).sort((a, b) => b.date - a.date)); q.onerror = () => res([]); }); } catch { return []; } },
+  async get(id) { try { const db = await idb.open(); return await new Promise(res => { const q = db.transaction('games').objectStore('games').get(id); q.onsuccess = () => res(q.result); q.onerror = () => res(null); }); } catch { return null; } },
+  async put(rec) { try { const db = await idb.open(); await new Promise(res => { const q = db.transaction('games', 'readwrite').objectStore('games').put(rec); q.onsuccess = q.onerror = () => res(); }); } catch {} },
+  async trim() {
+    const all = await games.all();
+    for (const r of all.slice(KEEP_DETAIL)) if (r.plies) { delete r.plies; r.slim = true; await games.put(r); }
+  },
+};
+// Paso de las partidas antiguas (solo resumen) al nuevo almacén
+async function migrateHistory() {
+  if (store.get('histMigrated')) return;
+  for (const r of loadHist()) if (!(await games.get(r.id))) await games.put({ ...r, slim: true });
+  store.set('histMigrated', '1');
+}
+
+// ---------- Nombres de aperturas (archivo aperturas.json, dominio público) ----------
+let OPENINGS = null;
+setTimeout(() => loadOpenings(), 3000);
+async function loadOpenings() {
+  if (OPENINGS) return OPENINGS;
+  try { const r = await fetch('aperturas.json'); OPENINGS = r.ok ? await r.json() : {}; } catch { OPENINGS = {}; }
+  return OPENINGS;
+}
+const epd = fen => fen.split(' ').slice(0, 3).join(' ');
+async function openingOf(fen0, P) {
+  const O = await loadOpenings();
+  let found = O[epd(fen0)] || null;
+  for (const p of P) { const v = O[epd(p.fen)]; if (v) found = v; }
+  if (!found) return null;
+  const [eco, name] = found.split('|');
+  return { eco, name, family: name.split(':')[0] };
+}
+
+// =====================================================================
+// ---------- Análisis de la partida ----------
+// =====================================================================
+const CLS = {
+  forzada:     { name: 'Forzada',            s: '□',  c: 'var(--dim)' },
+  unica:       { name: 'Única',              s: '!',  c: '#3aa0d8' },
+  teoria:      { name: 'Teoría',             s: 'T',  c: '#a07c4c' },
+  mejor:       { name: 'Mejor',              s: '★',  c: '#6aa84f' },
+  buena:       { name: 'Buena',              s: '✓',  c: '#8fb26b' },
+  imprecision: { name: 'Imprecisión',        s: '?!', c: '#e0b040' },
+  error:       { name: 'Error',              s: '?',  c: '#e08040' },
+  grave:       { name: 'Error grave',        s: '??', c: '#d9443a' },
+  perdida:     { name: 'Oportunidad perdida', s: '✗', c: '#c060c0' },
+};
+const BAD = ['imprecision', 'error', 'grave', 'perdida'];
+let deepAnalysis = store.get('deepAnalysis') === '1';
+// Probabilidad de ganar (0–100) para las blancas a partir de la evaluación (fórmula pública de Lichess)
+function winW(ev, fen) {
+  if (!ev) return 50;
+  if ('mate' in ev) {
+    if (ev.mate === 0) return fen.split(' ')[1] === 'w' ? 0 : 100;   // jaque mate: pierde el que tiene el turno
+    return ev.mate > 0 ? 100 : 0;
+  }
+  return 50 + 50 * (2 / (1 + Math.exp(-0.00368208 * ev.cp)) - 1);
+}
+const toCp = v => v.mate != null ? { mate: v.mate } : { cp: v.cp };
+// Evaluación con las dos mejores jugadas (nube de Lichess si hay; si no, Stockfish en el móvil)
+async function evalMulti(fen, useCloud) {
+  const c = new Chess(fen);
+  if (c.isCheckmate()) return { best: { ev: { mate: 0 } }, second: null };
+  if (c.isDraw()) return { best: { ev: { cp: 0 } }, second: null };
+  if (useCloud && token() && Date.now() >= rateUntil) {
+    try {
+      const r = await fetch(LICHESS + '/api/cloud-eval?multiPv=2&fen=' + encodeURIComponent(fen), { headers: { Authorization: 'Bearer ' + token() } });
+      if (r.status === 429) rateUntil = Date.now() + 60000;
+      if (r.ok) {
+        const pvs = (await r.json()).pvs || [];
+        if (pvs[0]) return { best: { ev: toCp(pvs[0]), uci: pvs[0].moves.split(' ')[0] }, second: pvs[1] ? { ev: toCp(pvs[1]) } : null };
+      }
+    } catch {}
+  }
+  return engineMulti(fen, 2, deepAnalysis ? 2500 : 1000);
+}
+function engineMulti(fen, mpv, ms) {
+  const job = engQ.then(async () => {
+    const e = await loadEngine();
+    if (!e) return { best: null, second: null };
+    return new Promise(resolve => {
+      const black = fen.split(' ')[1] === 'b', lines = {};
+      e.h = line => {
+        const m = line.match(/^info .*?multipv (\d+).*?score (cp|mate) (-?\d+)(.*?) pv (\S+)/);
+        if (m && !/bound/.test(m[4])) { let v = +m[3]; if (black) v = -v; lines[m[1]] = { ev: m[2] === 'cp' ? { cp: v } : { mate: v }, uci: m[5] }; }
+        if (line.startsWith('bestmove')) { e.h = null; e.w.postMessage('setoption name MultiPV value 1'); resolve({ best: lines['1'] || null, second: lines['2'] || null }); }
+      };
+      strength(e, null);
+      e.w.postMessage('setoption name MultiPV value ' + mpv);
+      e.w.postMessage('position fen ' + fen);
+      e.w.postMessage('go movetime ' + ms);
+    });
+  });
+  engQ = job.catch(() => {});
+  return job;
+}
+// Libro de maestros de Lichess: ¿la jugada es teoría?
+const mastersCache = new Map();
+async function inMasters(fen, san) {
+  if (!token() || Date.now() < rateUntil) return false;
+  let d = mastersCache.get(fen);
+  if (!d && memOn) { try { const v = await idb.get('M|' + fen); if (v) d = v.d; } catch {} }
+  if (!d) {
+    try {
+      const r = await fetch('https://explorer.lichess.ovh/masters?moves=30&topGames=0&fen=' + encodeURIComponent(fen), { headers: { Authorization: 'Bearer ' + token() } });
+      if (r.status === 429) { rateUntil = Date.now() + 60000; return false; }
+      if (!r.ok) return false;
+      const j = await r.json();
+      d = j.moves.map(m => ({ san: m.san, n: m.white + m.draws + m.black }));
+      if (memOn) idb.put('M|' + fen, { d, t: Date.now(), u: Date.now(), b: fen.length + JSON.stringify(d).length }).catch(() => {});
+    } catch { return false; }
+  }
+  mastersCache.set(fen, d);
+  return d.some(m => m.san === san && m.n >= 3);
+}
+// Analiza una lista de jugadas desde una posición. onProgress(hecho, total)
+async function analyzeLine(fen0, P, color, onProgress) {
+  const n = P.length, fens = [fen0, ...P.map(p => p.fen)], E = [];
+  const cloud = !saverActive();
+  for (let k = 0; k <= n; k++) { E[k] = await evalMulti(fens[k], cloud); onProgress?.(k + 1, n + 1); }
+  let theory = !saverActive();
+  const out = [], acc = { me: [], op: [] }, counts = { me: {}, op: {} };
+  for (let k = 0; k < n; k++) {
+    const fen = fens[k], mover = fen.split(' ')[1] === 'w' ? 'white' : 'black', sign = w => mover === 'white' ? w : 100 - w;
+    const before = sign(winW(E[k].best?.ev, fen)), after = sign(winW(E[k + 1].best?.ev, fens[k + 1]));
+    const second = E[k].second ? sign(winW(E[k].second.ev, fen)) : null;
+    const loss = Math.max(0, before - after);
+    const c = new Chess(fen), legal = c.moves().length, mv = c.move(P[k].san), uci = mv.from + mv.to + (mv.promotion || '');
+    let cls;
+    if (theory) theory = await inMasters(fen, P[k].san);
+    if (legal === 1) cls = 'forzada';
+    else if (theory && loss < 10) cls = 'teoria';
+    else if (E[k].best?.uci === uci) cls = second != null && before - second >= 15 ? 'unica' : 'mejor';
+    else if (loss < 3) cls = 'mejor';
+    else if (loss < 10) cls = 'buena';
+    else if (before >= 70 && after < 60 && loss >= 20) cls = 'perdida';
+    else cls = loss >= 30 ? 'grave' : loss >= 20 ? 'error' : 'imprecision';
+    const who = mover === color ? 'me' : 'op';
+    if (cls !== 'forzada') acc[who].push(Math.max(0, Math.min(100, 103.1668 * Math.exp(-0.04354 * loss) - 3.1669)));
+    counts[who][cls] = (counts[who][cls] || 0) + 1;
+    out.push({ cls, ev: E[k + 1].best?.ev || null, loss: Math.round(loss) });
+  }
+  const mean = a => a.length ? Math.round(a.reduce((x, y) => x + y, 0) / a.length) : null;
+  // Opciones al salir de la base de usuarios (o tras la jugada N si no hubo base)
+  // salida: tu jugada que responde a la última jugada del rival sacada de la base
+  let exit = -1; P.forEach((p, i) => { if (p.src === 'base' || p.src === 'amp') exit = i; });
+  if (exit < 0) exit = Math.min(n, openN * 2) - 1;
+  else if (exit + 1 < n && P[exit + 1].mine) exit++;
+  const meW = (ev, fen) => color === 'white' ? winW(ev, fen) : 100 - winW(ev, fen);
+  const from = Math.round(meW(E[0].best?.ev, fen0)), to = exit >= 0 ? Math.round(meW(E[exit + 1].best?.ev, fens[exit + 1])) : from;
+  const ars = P.filter(p => !p.mine && p.ar).map(p => p.ar);
+  return { per: out, acc: { me: mean(acc.me), op: mean(acc.op) }, counts, from, to, pm: to - from, exitMove: exit >= 0 ? Math.floor((exit + (fen0.split(' ')[1] === 'b' ? 1 : 0)) / 2) + (+fen0.split(' ')[5] || 1) : null,
+    rivalAr: ars.length ? Math.round(ars.reduce((x, y) => x + y, 0) / ars.length / 50) * 50 : null, deep: deepAnalysis, at: Date.now() };
+}
+// Aplica el análisis a una partida guardada
+function applyAnalysis(rec, an) {
+  rec.plies.forEach((p, i) => { p.cls = an.per[i].cls; if (an.per[i].ev) p.ev = an.per[i].ev; });
+  const { per, ...rest } = an;
+  rec.an = rest;
+  if (rec.training) rec.trainOk = !BAD.includes(rec.plies.find(p => p.mine)?.cls);
+}
+// Analizar la partida actual (botón de la barra y de la ventana de fin)
+let analyzing = false;
+async function analyzeCurrent() {
+  if (analyzing || !plies.length) return;
+  analyzing = true;
+  if (!recorded && novelAt) recordGame('open', 'novel');
+  const id = currentRecId;
+  const total = plies.length + 1;
+  dialog('Analizando la partida', ['Stockfish está evaluando cada posición' + (saverActive() ? ' en tu móvil.' : ' (primero se consulta la nube de Lichess).'), 'Posición 0 de ' + total], [[ended || chess.isGameOver() ? 'Ocultar (sigue analizando)' : 'Seguir jugando sin esperar', () => {}]]);
+  $('dlgE').innerHTML = '<div class="prog"><i id="progBar"></i></div>';
+  let an;
+  try {
+    an = await analyzeLine(startFen, plies, me, (k, t) => {
+      const b = $('progBar'); if (b) b.style.width = Math.round(100 * k / t) + '%';
+      const sp = $('dlgB').children[1]; if (sp && $('dlgT').textContent === 'Analizando la partida') sp.textContent = `Posición ${k} de ${t}`;
+    });
+  } catch { analyzing = false; return; }
+  plies.forEach((p, i) => { p.cls = an.per[i].cls; if (an.per[i].ev) p.ev = an.per[i].ev; });
+  lastAn = { n: plies.length, an };
+  render(); saveGame(); paintNav();
+  let rec = id ? await games.get(id) : null;
+  if (rec && rec.plies) { applyAnalysis(rec, an); await games.put(rec); }
+  analyzing = false; paintNav();
+  if ($('dlg').classList.contains('show') && $('dlgT').textContent === 'Analizando la partida') $('dlg').classList.remove('show');
+  showSummary(rec || { an: { ...an, per: undefined }, color: me, opening: await openingOf(startFen, plies) });
+  refreshStart();
+}
+// Ventana con el resumen del análisis
+async function showLastSummary() {
+  const rec = currentRecId ? await games.get(currentRecId) : null;
+  showSummary(rec && rec.an ? rec : { an: lastAn.an, color: me, opening: await openingOf(startFen, plies), training, trainOk: training ? !BAD.includes(plies.find(p => p.mine)?.cls) : undefined });
+}
+async function showSummary(rec) {
+  const an = rec.an, all = await games.all();
+  const fam = rec.opening?.family;
+  const prev = all.filter(r => r.id !== rec.id && r.an && !r.training && r.opening?.family === fam && fam);
+  const avg = prev.length ? Math.round(prev.reduce((a, r) => a + r.an.pm, 0) / prev.length) : null;
+  const sign = v => (v > 0 ? '+' : '') + v;
+  const body = rec.training ? [] : [
+    `Tus opciones de ganar: ${an.from} % → ${an.to} % (${sign(an.pm)})`,
+    `Es la probabilidad estimada por Stockfish al empezar y tras tu última jugada frente a la base de usuarios${an.exitMove ? ' (jugada ' + an.exitMove + ')' : ''}.`,
+  ];
+  if (avg != null && !rec.training) body.push(`Tu media en ${fam}: ${sign(avg)} · esta partida, ${an.pm - avg >= 0 ? sign(an.pm - avg) + ' mejor que tu media' : sign(an.pm - avg) + ' por debajo de tu media'}.`);
+  if (an.rivalAr && !rec.training) body.push(`Tu rival jugó como un ~${an.rivalAr} (rating medio real de sus jugadas de la base).`);
+  if (rec.training) body.unshift(rec.trainOk ? 'Entrenamiento superado.' : 'Entrenamiento: esa jugada aún no es la buena. ¡Vuelve a intentarlo!');
+  dialog(rec.opening ? rec.opening.name : 'Resumen de la partida', body, [
+    ...(rec.id ? [['Ver la partida', () => openReview(rec.id)]] : []),
+    ['Nueva partida', () => newGame()],
+  ], null, true);
+  $('dlgE').innerHTML = summaryTable(an);
+}
+function summaryTable(an) {
+  const rows = Object.entries(CLS).map(([k, c]) => `<tr><td><span class="cl" style="color:${c.c}">${c.s}</span> ${c.name}</td><td>${an.counts.me[k] || 0}</td><td>${an.counts.op[k] || 0}</td></tr>`).join('');
+  return `<h3>Resumen de jugadas</h3><table class="sum"><thead><tr><th></th><th>Tú</th><th>Rival</th></tr></thead><tbody>
+    <tr class="acc"><td>Precisión</td><td>${an.acc.me != null ? an.acc.me + ' %' : '—'}</td><td>${an.acc.op != null ? an.acc.op + ' %' : '—'}</td></tr>${rows}</tbody></table>`;
+}
+
+// =====================================================================
+// ---------- Revisión de partidas guardadas ----------
+// =====================================================================
+let rv = null, rvIdx = 0, cg2 = null;
+async function openReview(id) {
+  const rec = await games.get(id);
+  if (!rec) return;
+  if (!rec.plies) { dialog('Partida sin detalle', 'De las partidas más antiguas solo se guarda el resumen.', [['Entendido', () => {}]]); return; }
+  rv = rec; rvIdx = rec.plies.length;
+  show('review');
+  if (!cg2) cg2 = Chessground($('cg2'), { viewOnly: true, coordinates: true, animation: { duration: 150 } });
+  cg2.set({ orientation: rec.color });
+  requestAnimationFrame(() => cg2.redrawAll());
+  $('rvTitle').textContent = rec.opening ? rec.opening.name : 'Partida';
+  const d = new Date(rec.date);
+  $('rvSub').textContent = `${d.getDate()}/${d.getMonth() + 1}/${d.getFullYear()} · ${rec.color === 'white' ? 'blancas' : 'negras'} · ${rec.res === 'open' && rec.how === 'novel' ? 'Fin de la base' : RES[rec.res]}${rec.training ? ' · entrenamiento' : ''}`;
+  renderReview();
+}
+function rvFen(i) { return i === 0 ? (rv.startFen || START_FEN) : rv.plies[i - 1].fen; }
+function renderReview() {
+  const c = new Chess(rvFen(rvIdx)), h = rvIdx > 0 ? new Chess(rvFen(rvIdx - 1)).move(rv.plies[rvIdx - 1].san) : null;
+  cg2.set({ fen: rvFen(rvIdx), lastMove: h ? [h.from, h.to] : undefined, check: c.inCheck() ? (c.turn() === 'w' ? 'white' : 'black') : false });
+  const cellR = p => p ? `<span class="san">${esc(p.san)}</span>${p.cls ? `<span class="cl" style="color:${CLS[p.cls].c}">${CLS[p.cls].s}</span>` : ''}${fmtEv(p.ev)}` : '';
+  const { rows, off } = notationRows(rv.plies, rv.startFen || START_FEN, cellR);
+  $('rvList').innerHTML = rows.join('');
+  if (rvIdx > 0) { const r = Math.floor((rvIdx - 1 + off) / 2), cc = (rvIdx - 1 + off) % 2 + 1; const td = $('rvList').rows[r]?.cells[cc]; if (td) { td.classList.add('cur'); td.scrollIntoView({ block: 'nearest' }); } }
+  $('rvBack').disabled = rvIdx === 0; $('rvFwd').disabled = rvIdx === rv.plies.length;
+  const p = rvIdx > 0 ? rv.plies[rvIdx - 1] : null;
+  $('rvInfo').innerHTML = p && p.cls ? `<b style="color:${CLS[p.cls].c}">${CLS[p.cls].s} ${CLS[p.cls].name}</b>${p.mine ? '' : ' (rival)'}` : '';
+  $('rvTrain').hidden = !(p && p.mine && BAD.includes(p.cls));
+  $('rvAnalyze').hidden = !!rv.an;
+  $('rvSum').innerHTML = rv.an ? `<p class="note">Tus opciones: ${rv.an.from} % → ${rv.an.to} % (${rv.an.pm > 0 ? '+' : ''}${rv.an.pm})${rv.an.rivalAr ? ` · rival ~${rv.an.rivalAr}` : ''}</p>` + summaryTable(rv.an) : '<p class="note">Partida sin analizar.</p>';
+}
+async function analyzeReview() {
+  if (analyzing || !rv) return;
+  analyzing = true;
+  $('rvAnalyze').disabled = true; $('rvAnalyze').textContent = 'Analizando… 0 %';
+  const an = await analyzeLine(rv.startFen || START_FEN, rv.plies, rv.color, (k, t) => { $('rvAnalyze').textContent = `Analizando… ${Math.round(100 * k / t)} %`; });
+  applyAnalysis(rv, an); await games.put(rv);
+  analyzing = false; $('rvAnalyze').disabled = false; $('rvAnalyze').textContent = 'Analizar partida';
+  renderReview(); refreshStart();
+}
+function trainFrom(fen, opening) {
+  dialog('Entrenar esta posición', ['Empezará una partida desde la posición anterior a tu jugada, con tu configuración de rival.', 'Busca una jugada mejor que la de entonces.'],
+    [['Entrenar', () => newGame(null, { fen, opening })], ['Cancelar', () => {}]]);
+}
+
+// =====================================================================
+// ---------- PGN y copias de seguridad ----------
+// =====================================================================
+function pgnOf(rec) {
+  if (!rec.plies) return '';
+  const d = new Date(rec.date), fen0 = rec.startFen || START_FEN;
+  const result = rec.res === 'win' ? (rec.color === 'white' ? '1-0' : '0-1') : rec.res === 'loss' ? (rec.color === 'white' ? '0-1' : '1-0') : rec.res === 'draw' ? '1/2-1/2' : '*';
+  const tag = (k, v) => `[${k} "${String(v).replace(/"/g, "'")}"]`;
+  const head = [tag('Event', rec.training ? 'Axedrez · entrenamiento' : 'Axedrez'), tag('Date', `${d.getFullYear()}.${String(d.getMonth() + 1).padStart(2, '0')}.${String(d.getDate()).padStart(2, '0')}`),
+    tag('White', rec.color === 'white' ? 'Tú' : 'Rival'), tag('Black', rec.color === 'black' ? 'Tú' : 'Rival'), tag('Result', result)];
+  if (rec.opening) head.push(tag('Opening', rec.opening.name), tag('ECO', rec.opening.eco));
+  if (fen0 !== START_FEN) head.push(tag('SetUp', '1'), tag('FEN', fen0));
+  const f = fen0.split(' '); let n = +f[5] || 1, white = f[1] === 'w', out = [];
+  if (!white) out.push(n + '...');
+  for (const p of rec.plies) { if (white) out.push(n + '.'); out.push(p.san + (p.cls && ['imprecision', 'error', 'grave'].includes(p.cls) ? { imprecision: '?!', error: '?', grave: '??' }[p.cls] : '')); if (!white) n++; white = !white; }
+  out.push(result);
+  return head.join('\n') + '\n\n' + out.join(' ') + '\n';
+}
+function download(name, text, type) {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([text], { type }));
+  a.download = name; document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+}
+async function exportBackup() {
+  const prefs = {}; for (const k of ['rival', 'color', 'blind', 'show', 'openN', 'theme', 'board', 'pieceShape', 'pieceColors', 'padBtns', 'saver', 'memOn', 'saveGame', 'deepAnalysis']) { const v = store.get(k); if (v != null) prefs[k] = v; }
+  const d = new Date();
+  download(`axedrez-copia-${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}.json`, JSON.stringify({ app: 'Axedrez', v: 1, date: Date.now(), prefs, games: await games.all() }), 'application/json');
+}
+async function importBackup(file) {
+  try {
+    const j = JSON.parse(await file.text());
+    if (j.app !== 'Axedrez' || !Array.isArray(j.games)) throw 0;
+    for (const g of j.games) if (!(await games.get(g.id))) await games.put(g);
+    dialog('Copia importada', [`${j.games.length} partidas leídas.`, 'Las que ya tenías no se han duplicado.'], [['Entendido', () => {}]]);
+    renderStats(); refreshStart();
+  } catch { dialog('No se pudo importar', 'El archivo no es una copia de seguridad de Axedrez.', [['Entendido', () => {}]]); }
+}
+
+// =====================================================================
+// ---------- Experiencia, dominio, logros y estadísticas ----------
+// =====================================================================
+const xpOf = r => 10 + (r.an ? 5 : 0) + (r.an && r.an.pm >= 0 ? 5 : 0) + (r.an && !(r.an.counts.me.grave) ? 5 : 0) + (r.trainOk ? 15 : 0);
+const levelOf = xp => { let l = 1, need = 100, acc = 0; while (xp >= acc + need) { acc += need; l++; need = Math.round(need * 1.25); } return { l, cur: xp - acc, need }; };
+function mastery(list) {
+  const an = list.filter(r => r.an), acc = an.length ? an.reduce((a, r) => a + (r.an.acc.me || 0), 0) / an.length : 0;
+  if (list.length >= 30 && acc >= 88) return 'Maestro';
+  if (list.length >= 15 && acc >= 80) return 'Experto';
+  if (list.length >= 5 && acc >= 70) return 'Practicante';
+  return 'Aprendiz';
+}
+function streak(all) {
+  const days = new Set(all.map(r => new Date(r.date).toDateString()));
+  let n = 0; const d = new Date();
+  if (!days.has(d.toDateString())) d.setDate(d.getDate() - 1);
+  while (days.has(d.toDateString())) { n++; d.setDate(d.getDate() - 1); }
+  return n;
+}
+function achievements(all) {
+  const an = all.filter(r => r.an && !r.training), fams = new Set(all.map(r => r.opening?.family).filter(Boolean));
+  const chrono = [...an].sort((a, b) => a.date - b.date); let run = 0, best = 0;
+  const avgSoFar = []; chrono.forEach(r => { const prev = avgSoFar.filter(x => x.f === r.opening?.family); const m = prev.length ? prev.reduce((a, x) => a + x.pm, 0) / prev.length : null; run = m != null && r.an.pm > m ? run + 1 : 0; best = Math.max(best, run); avgSoFar.push({ f: r.opening?.family, pm: r.an.pm }); });
+  let days = 0; { const ds = [...new Set(all.map(r => new Date(r.date).toDateString()))].map(s => new Date(s)).sort((a, b) => a - b); let c = 0; ds.forEach((d, i) => { c = i && (d - ds[i - 1]) / 864e5 === 1 ? c + 1 : 1; days = Math.max(days, c); }); }
+  return [
+    ['Primera partida', all.length >= 1], ['Primer análisis', an.length >= 1], ['10 partidas', all.length >= 10], ['50 partidas', all.length >= 50], ['200 partidas', all.length >= 200],
+    ['Sin errores graves', an.some(r => !r.an.counts.me.grave && !r.an.counts.me.perdida)], ['Precisión de 90 % o más', an.some(r => r.an.acc.me >= 90)],
+    ['Salir de la apertura con ventaja (+5)', an.some(r => r.an.pm >= 5)], ['Superar tu media 3 veces seguidas', best >= 3],
+    ['Racha de 3 días', days >= 3], ['Racha de 7 días', days >= 7], ['10 aperturas distintas', fams.size >= 10],
+    ['Primer entrenamiento superado', all.some(r => r.trainOk)], ['Jugada única encontrada', an.some(r => r.an.counts.me.unica)],
+  ];
+}
+async function renderStats() {
+  const all = await games.all(), an = all.filter(r => r.an && !r.training);
+  const xp = all.reduce((a, r) => a + xpOf(r), 0), lv = levelOf(xp);
+  const accAvg = an.length ? Math.round(an.reduce((a, r) => a + (r.an.acc.me || 0), 0) / an.length) : null;
+  const byFam = {}; all.forEach(r => { const f = r.opening?.family; if (f && !r.training) (byFam[f] = byFam[f] || []).push(r); });
+  const famRows = Object.entries(byFam).map(([f, list]) => {
+    const a = list.filter(r => r.an).sort((x, y) => y.date - x.date);
+    const pm = a.length ? Math.round(a.reduce((s, r) => s + r.an.pm, 0) / a.length) : null;
+    const last = a.slice(0, 5), prevA = a.slice(5, 15);
+    const trend = last.length && prevA.length ? (last.reduce((s, r) => s + r.an.pm, 0) / last.length) - (prevA.reduce((s, r) => s + r.an.pm, 0) / prevA.length) : null;
+    return { f, n: list.length, pm, trend, m: mastery(list) };
+  }).sort((a, b) => b.n - a.n);
+  // Posiciones donde más fallas
+  const errs = {};
+  all.forEach(r => (r.plies || []).forEach((p, i) => { if (p.mine && BAD.includes(p.cls)) { const fen = i === 0 ? (r.startFen || START_FEN) : r.plies[i - 1].fen; const k = epd(fen); (errs[k] = errs[k] || { fen, san: p.san, n: 0, f: r.opening?.family, o: r.opening }).n++; } }));
+  const errList = Object.values(errs).sort((a, b) => b.n - a.n).slice(0, 5);
+  const sg = v => v == null ? '—' : (v > 0 ? '+' : '') + v;
+  const ach = achievements(all);
+  let h = `<div class="stbox"><div class="kp"><b>${all.length}</b><span>partidas</span></div><div class="kp"><b>${accAvg ?? '—'}${accAvg != null ? ' %' : ''}</b><span>precisión media</span></div><div class="kp"><b>${streak(all)}</b><span>días de racha</span></div></div>
+    <div><h3>Experiencia</h3><div class="xp"><b>Nivel ${lv.l}</b><span>${xp} XP · ${lv.need - lv.cur} para el siguiente</span></div><div class="prog"><i style="width:${Math.round(100 * lv.cur / lv.need)}%"></i></div>
+    <p class="note">Ganas experiencia por jugar (10), analizar (5), salir de la apertura sin perder opciones (5), no cometer errores graves (5) y superar entrenamientos (15).</p></div>`;
+  h += `<div><h3>Tus aperturas</h3>${famRows.length ? `<table class="sum"><thead><tr><th>Apertura</th><th>Partidas</th><th>± medio</th><th>Dominio</th></tr></thead><tbody>${famRows.map(r => `<tr><td>${esc(r.f)}${r.trend != null ? ` <span class="tr ${r.trend >= 0 ? 'up' : 'down'}">${r.trend >= 0 ? '▲' : '▼'}</span>` : ''}</td><td>${r.n}</td><td>${sg(r.pm)}</td><td>${r.m}</td></tr>`).join('')}</tbody></table>` : '<p class="note">Juega unas partidas para ver tus aperturas.</p>'}
+    <p class="note">± medio: cuánto cambian de media tus opciones de ganar entre el inicio y tu última jugada frente a la base (sin contar entrenamientos). ▲▼: tendencia de tus 5 últimas partidas analizadas.</p></div>`;
+  const worst = famRows.filter(r => r.pm != null && r.n >= 2).sort((a, b) => a.pm - b.pm).slice(0, 3);
+  h += `<div><h3>Puntos a mejorar</h3>${worst.length ? worst.map(r => `<p class="note">${esc(r.f)}: ${sg(r.pm)} de media en ${r.n} partidas.</p>`).join('') : ''}
+    ${errList.length ? errList.map((e, i) => `<div class="erow"><span>${e.n}× <b>${esc(e.san)}</b>${e.f ? ' · ' + esc(e.f) : ''}</span><button data-train="${i}">Entrenar</button></div>`).join('') : '<p class="note">Analiza tus partidas para descubrir dónde sueles fallar.</p>'}</div>`;
+  h += `<div><h3>Logros</h3><div class="ach">${ach.map(([t, ok]) => `<span class="${ok ? 'ok' : ''}">${ok ? '✓' : '○'} ${t}</span>`).join('')}</div></div>
+    <div><h3>Copia de seguridad</h3><div class="two"><button id="bkExport">Exportar copia</button><button id="bkImport">Importar copia</button></div>
+    <button id="pgnAll" style="width:100%;margin-top:8px">Exportar todas las partidas (PGN)</button>
+    <p class="note">La copia incluye tus partidas, estadísticas y preferencias. Guárdala en Archivos o iCloud para no perderla si se borran los datos del navegador.</p></div>`;
+  $('statsBody').innerHTML = h;
+  $('statsBody').querySelectorAll('button[data-train]').forEach(b => b.onclick = () => trainFrom(errList[+b.dataset.train].fen, errList[+b.dataset.train].o));
+  $('bkExport').onclick = exportBackup;
+  $('bkImport').onclick = () => $('bkFile').click();
+  $('pgnAll').onclick = async () => download('axedrez-partidas.pgn', (await games.all()).filter(r => r.plies).map(pgnOf).join('\n'), 'application/x-chess-pgn');
 }
 
 function initialPhase() { return curMode() === 'sf' ? 'sf' : 'users'; }
@@ -1385,21 +1854,23 @@ function gameOverEnd() {
   recordGame(res, how);
   endDialog(t, 'La partida ha terminado.', [['Nueva partida', () => newGame()], ['Cerrar', () => {}]]);
 }
-function newGame(color) {
+function newGame(color, opts = {}) {
   if (started && !recorded) recordGame('open', novelAt ? 'novel' : 'open');
   if (color) { side = color; store.set('color', color); }
-  me = side === 'random' ? (Math.random() < 0.5 ? 'white' : 'black') : side;
-  recorded = false; novelAt = false; turnStart = null; ended = false;
+  startFen = opts.fen || START_FEN;
+  training = opts.fen ? { fen: opts.fen, opening: opts.opening || null } : null;
+  me = opts.fen ? (startFen.split(' ')[1] === 'w' ? 'white' : 'black') : side === 'random' ? (Math.random() < 0.5 ? 'white' : 'black') : side;
+  recorded = false; novelAt = false; turnStart = null; ended = false; currentRecId = null; lastAn = null;
   gameId++; started = true;
-  chess = new Chess(); plies = []; busy = false; entry = []; redoStack = []; modeOverride = null; phase = initialPhase();
+  chess = new Chess(startFen); plies = []; busy = false; entry = []; redoStack = []; modeOverride = null; phase = initialPhase();
   if (forceDone) forceDone();
   cancelPremoves();
   initClock();
   cg.set({ orientation: me, lastMove: undefined });
   sync(); render();
   show('game');
-  if (me === 'black') opponentMove(gameId);
-  else { status('Tu turno. Haz tu primera jugada.'); startMyClock(); }
+  if (chess.turn() !== me[0]) opponentMove(gameId);
+  else { status(training ? 'Entrenamiento: encuentra la mejor jugada.' : 'Tu turno. Haz tu primera jugada.'); startMyClock(); }
 }
 
 // ---------- Guardar y retomar la partida en curso ----------
@@ -1407,7 +1878,7 @@ function saveGame() {
   if (!booted) return;
   if (!saveOn || !started) { store.del('game'); return; }
   const c = clock ? { base: clock.base, inc: clock.inc, me: clock.me - myElapsed(), op: clock.op, on: clock.on, myOn: clock.myOn } : null;
-  store.set('game', JSON.stringify({ me, plies, modeOverride, phase, recorded, novelAt, ended, clock: c }));
+  store.set('game', JSON.stringify({ me, plies, modeOverride, phase, recorded, novelAt, ended, clock: c, startFen, training }));
 }
 function restoreGame() {
   if (!saveOn) return;
@@ -1415,7 +1886,8 @@ function restoreGame() {
   try { g = JSON.parse(store.get('game') || 'null'); } catch {}
   if (!g || !g.plies) return;
   try {
-    const c = new Chess();
+    startFen = g.startFen || START_FEN; training = g.training || null;
+    const c = new Chess(startFen);
     for (const p of g.plies) c.move(p.san);
     chess = c; plies = g.plies; me = g.me; modeOverride = g.modeOverride; phase = g.phase;
     recorded = g.recorded; novelAt = g.novelAt; ended = g.ended; started = true;
@@ -1436,7 +1908,7 @@ function resumeGame() {
 }
 addEventListener('pagehide', saveGame);
 document.addEventListener('visibilitychange', () => { if (document.hidden) saveGame(); });
-function canUndo() { return !busy && !ended && plies.some((p, i) => (i % 2 === 0) === (me === 'white')); }
+function canUndo() { return !busy && !ended && plies.some(p => p.mine); }
 function updateHistBtns() {
   $('undo').disabled = !canUndo();
   $('redo').disabled = busy || !redoStack.length;
@@ -1754,6 +2226,21 @@ $('histBtn').addEventListener('click', () => {
   $('start').classList.toggle('histOpen', open);
   $('histBtn').textContent = open ? 'Ocultar últimas partidas' : 'Últimas partidas ›';
 });
+$('statsBtn').addEventListener('click', () => show('stats'));
+$('stClose').addEventListener('click', () => { show('start'); refreshStart(); });
+$('bkFile').addEventListener('change', e => { const f = e.target.files[0]; if (f) importBackup(f); e.target.value = ''; });
+$('rvClose').addEventListener('click', () => { show('start'); refreshStart(); });
+$('rvBack').addEventListener('click', () => { rvIdx = Math.max(0, rvIdx - 1); renderReview(); });
+$('rvFwd').addEventListener('click', () => { rvIdx = Math.min(rv.plies.length, rvIdx + 1); renderReview(); });
+$('rvStart').addEventListener('click', () => { rvIdx = 0; renderReview(); });
+$('rvEnd').addEventListener('click', () => { rvIdx = rv.plies.length; renderReview(); });
+$('rvList').addEventListener('click', e => { const td = e.target.closest('td[data-k]'); if (!td || +td.dataset.k < 0 || !rv.plies[+td.dataset.k]) return; rvIdx = +td.dataset.k + 1; renderReview(); });
+$('rvAnalyze').addEventListener('click', analyzeReview);
+$('rvTrain').addEventListener('click', () => trainFrom(rvFen(rvIdx - 1), rv.opening));
+$('rvPgn').addEventListener('click', () => rv && download('axedrez-partida.pgn', pgnOf(rv), 'application/x-chess-pgn'));
+$('deepTg').addEventListener('click', () => { deepAnalysis = !deepAnalysis; store.set('deepAnalysis', deepAnalysis ? '1' : '0'); paintDeep(); });
+function paintDeep() { $('deepTg').classList.toggle('on', deepAnalysis); $('deepTg').textContent = deepAnalysis ? 'Sí' : 'No'; }
+paintDeep();
 $('contBtn').addEventListener('click', () => { show('game'); resumeGame(); });
 $('backSetup').addEventListener('click', () => { show('start'); refreshStart(); });
 $('advBtn').addEventListener('click', () => openSettings('adv'));
@@ -1797,7 +2284,7 @@ $('navMenu').addEventListener('click', e => { e.stopPropagation(); $('popResign'
 document.addEventListener('click', e => { if (!e.target.closest('#navPop')) $('navPop').hidden = true; });
 $('popResign').addEventListener('click', () => { $('navPop').hidden = true; resign(); });
 $('popSettings').addEventListener('click', () => { $('navPop').hidden = true; openSettings(); });
-$('navAnalyze').addEventListener('click', () => analyzeND());
+$('navAnalyze').addEventListener('click', () => lastAn && lastAn.n === plies.length ? showLastSummary() : analyzeCurrent());
 // Doble toque sobre el reloj del rival: fuerza su jugada
 let lastTapOp = 0;
 $('cOp').addEventListener('pointerup', () => {
