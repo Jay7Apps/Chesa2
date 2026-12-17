@@ -127,6 +127,8 @@ a{color:var(--amp)}
 .sitem.open .srow{border-color:var(--acc)}
 .sopt{padding:0 2px 4px}
 .sopt .seg button{min-height:40px;font-size:13px}
+.sopt .cfg{display:block;margin:8px 0 0 auto;background:none;border:0;color:var(--amp);font-size:14px;min-height:34px;padding:4px 2px}
+#optNewBody{display:grid;gap:8px}
 #themeSeg button{font-size:13px;line-height:1.15;white-space:normal;padding:6px 4px}
 #boardSeg button{display:grid;justify-items:center;gap:4px;font-size:13px;padding:6px 2px}
 #boardSeg .sw{width:30px;height:30px;border-radius:4px;border:1px solid var(--line)}
@@ -151,11 +153,14 @@ a{color:var(--amp)}
 
 <!-- ============ Partida ============ -->
 <style>
-#game{grid-template-columns:minmax(0,1fr);grid-template-rows:48px auto auto auto minmax(0,1fr);grid-template-areas:"top" "clk" "stage" "status" "moves";gap:6px;padding-left:env(safe-area-inset-left);padding-right:env(safe-area-inset-right)}
-#game>.top,#status,.moves,.clk{margin-inline:8px}
+#game{grid-template-columns:minmax(0,1fr);grid-template-rows:48px auto auto auto auto auto minmax(0,1fr);grid-template-areas:"top" "clk" "stage" "status" "moves" "bar" ".";gap:6px;padding-left:env(safe-area-inset-left);padding-right:env(safe-area-inset-right)}
+#game>.top,#status,.moves,.clk,.navbar{margin-inline:8px}
+body:not(.ciega) #movesBox{max-height:62px;position:relative}
+body:not(.ciega) #movesBox td{height:31px;box-sizing:border-box}
 .stage{height:min(100vw,100dvh - 190px)}
 @media (min-aspect-ratio:1/1) and (min-width:700px){
-  #game{grid-template-columns:minmax(0,1fr) 340px;grid-template-rows:48px auto auto minmax(0,1fr);grid-template-areas:"top top" "stage clk" "stage status" "stage moves";column-gap:14px;padding-left:calc(env(safe-area-inset-left) + 8px)}
+  body:not(.ciega) #movesBox{max-height:none}
+  #game{grid-template-columns:minmax(0,1fr) 340px;grid-template-rows:48px auto auto minmax(0,1fr) auto;grid-template-areas:"top top" "stage clk" "stage status" "stage moves" "stage bar";column-gap:14px;padding-left:calc(env(safe-area-inset-left) + 8px)}
   .stage{height:auto!important}
 }
 .top{grid-area:top;display:flex;align-items:center;gap:8px;background:var(--panel);border-radius:6px;padding:0 4px 0 10px}
@@ -203,13 +208,24 @@ body.ciega:not(.reloj) .clk .inf{display:block;font-size:30px;line-height:1;colo
 .clk .c.run{background:var(--sel)}
 .clk .c.low b{color:var(--loss)}
 .clk .c.off b{color:var(--dim);font-weight:400}
+.navbar{grid-area:bar;display:flex;align-items:center;gap:6px;position:relative;background:var(--panel);border-radius:6px;padding:0 4px;min-height:48px}
+.navbar .sp{flex:1}
+.navbar .icon:disabled{opacity:.3}
+.navbar svg{width:24px;height:24px}
+#navAnalyze{display:flex;align-items:center;gap:6px;min-height:38px;padding:4px 12px;font-size:15px;margin-left:auto;margin-right:auto}
+#navAnalyze[hidden]{display:none}
+#navAnalyze svg{width:20px;height:20px}
+body.ciega .navbar{display:none}
+#navPop{position:absolute;left:4px;bottom:calc(100% + 6px);z-index:8;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:6px;display:grid;gap:6px;min-width:170px;box-shadow:0 6px 18px rgba(0,0,0,.35)}
+#navPop[hidden]{display:none}
+td.cur span.san{background:var(--sel);border-radius:3px;padding:0 3px}
 #forceBtn{min-height:40px;padding:4px 10px;font-size:14px;white-space:nowrap}
 #forceBtn[hidden]{visibility:hidden;display:block}
 
 </style>
 <section id="game" class="screen">
   <div class="top">
-    <div class="ttl"><b id="ttl">Tablero</b><small id="sub">vs usuarios</small></div>
+    <div class="ttl"><b id="ttl">Con tablero</b><small id="sub">vs usuarios</small></div>
     <button class="icon" data-open-settings aria-label="Opciones"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
   </div>
 
@@ -260,6 +276,14 @@ body.ciega:not(.reloj) .clk .inf{display:block;font-size:30px;line-height:1;colo
   <div class="clk"><div class="c" id="cOp"><small>Rival</small><b id="tOp">0:00</b></div><button id="forceBtn" hidden>Mover ya</button><div class="c" id="cMe"><small>Tú</small><b id="tMe">0:00</b></div><span class="inf" aria-label="Sin reloj">∞</span></div>
   <div id="status"></div>
   <div class="moves" id="movesBox"><table><tbody id="list"></tbody></table></div>
+  <div class="navbar" id="navbar">
+    <button class="icon" id="navMenu" aria-label="Opciones"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg></button>
+    <button id="navAnalyze" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 19h16M7 16V9M12 16V5M17 16v-4"/></svg>Analizar</button>
+    <span class="sp"></span>
+    <button class="icon" id="navBack" aria-label="Jugada anterior"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button>
+    <button class="icon" id="navFwd" aria-label="Jugada siguiente"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></button>
+    <div id="navPop" hidden><button id="popResign">Abandonar</button><button id="popSettings">Ajustes</button></div>
+  </div>
 </section>
 
 <!-- ============ Opciones ============ -->
@@ -297,6 +321,8 @@ body.ciega:not(.reloj) .clk .inf{display:block;font-size:30px;line-height:1;colo
 .acc.open .accH .chev{transform:rotate(90deg)}
 .accB{display:grid;gap:16px;padding:12px 12px 14px}
 .acc:not(.open) .accB{display:none}
+.acc.dis{opacity:.45}
+.acc.dis .accH{cursor:default}
 .rowx{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px}
 .rowx h3{margin:0}
 .rowx button{min-height:34px;padding:4px 10px;font-size:13px}
@@ -325,23 +351,11 @@ input[type=range]{width:100%;accent-color:var(--acc);padding:0;min-height:32px;b
       <div class="rowx" style="margin-top:10px"><span style="font-size:14px">Guardar la partida en curso al cerrar la app</span><button id="saveTg" style="min-width:64px"></button></div>
     </div>
     </div></section>
+    <section class="acc" id="accNew"><button class="accH">Nueva partida<span class="chev" aria-hidden="true">›</span></button><div class="accB">
+      <div id="optNewBody"></div>
+      <button class="main" id="optStart" style="width:100%">Empezar</button>
+    </div></section>
     <section class="acc" id="accGame"><button class="accH">Juego<span class="chev" aria-hidden="true">›</span></button><div class="accB">
-    <div>
-      <h3>Modo de juego</h3>
-      <div class="two"><button id="mBoard" class="on">Tablero</button><button id="mBlind">A ciegas</button></div>
-    </div>
-    <div id="setSide">
-      <h3>Bando</h3>
-      <div class="seg"><button id="nW">Blancas</button><button id="nB">Negras</button><button id="nR">Aleatorio</button></div>
-    </div>
-    <div>
-      <h3>Rival</h3>
-      <button class="rivalBtn" id="openRival"><span id="rivalSum"></span><span aria-hidden="true">›</span></button>
-    </div>
-    <div>
-      <h3>Ritmo y reloj</h3>
-      <button class="rivalBtn" id="openClock"><span id="clockSum"></span><span aria-hidden="true">›</span></button>
-    </div>
     <div>
       <h3>Mostrar datos de cada jugada</h3>
       <div class="chips" id="showChips"><button data-show="pct">Frecuencia</button><button data-show="ev">Evaluación</button><button data-show="time">Tiempo</button></div>
@@ -387,6 +401,24 @@ input[type=range]{width:100%;accent-color:var(--acc);padding:0;min-height:32px;b
     </div>
     </div></section>
     <button id="homeBtn" style="width:100%">Volver al inicio</button>
+    <div hidden id="legacyOpts">
+    <div>
+      <h3>Modo de juego</h3>
+      <div class="two"><button id="mBoard" class="on">Tablero</button><button id="mBlind">A ciegas</button></div>
+    </div>
+    <div id="setSide">
+      <h3>Bando</h3>
+      <div class="seg"><button id="nW">Blancas</button><button id="nB">Negras</button><button id="nR">Aleatorio</button></div>
+    </div>
+    <div>
+      <h3>Rival</h3>
+      <button class="rivalBtn" id="openRival"><span id="rivalSum"></span><span aria-hidden="true">›</span></button>
+    </div>
+    <div>
+      <h3>Ritmo y reloj</h3>
+      <button class="rivalBtn" id="openClock"><span id="clockSum"></span><span aria-hidden="true">›</span></button>
+    </div>
+    </div>
   </div>
   <div class="sheet" id="paneRival" hidden>
     <header><button class="icon back" id="backRival" aria-label="Volver">‹</button><h2 style="flex:1">Rival</h2><button class="icon" id="closeSet2" aria-label="Cerrar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button></header>
@@ -400,7 +432,7 @@ input[type=range]{width:100%;accent-color:var(--acc);padding:0;min-height:32px;b
 
 <section id="dlg" class="screen" style="background:rgba(0,0,0,.7);place-items:center;z-index:20">
   <div class="sheet" style="gap:12px;padding-top:16px">
-    <h2 id="dlgT"></h2>
+    <div style="display:flex;align-items:flex-start;gap:8px"><h2 id="dlgT" style="flex:1"></h2><button class="icon" id="dlgX" aria-label="Cerrar" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
     <p id="dlgB" style="margin:0"></p>
     <div id="dlgE"></div>
     <div id="dlgBtns" style="display:grid;gap:8px"></div>
@@ -458,7 +490,7 @@ const CC = {
 };
 CC.classical = CC.rapid;
 const DEF = { mode: 'mixed', back: true, speeds: ['rapid'], ratings: [2000], link: true, point: 'mid', sfManual: 1700,
-  upgraded: false, multi: false, clock: false, tc: '10+5', myClock: true, pauseClock: true, scale: 1, maxWait: 15, minWait: 0.5, forceMode: 'button', expand: 'some', exSpeeds: ['rapid', 'classical'], exRatings: [1800, 2000, 2200], min: 10 };
+  upgraded: false, multi: false, clock: false, tc: '10+5', myClock: true, pauseClock: true, scale: 1, maxWait: 15, minWait: 0.5, forceMode: 'button', linkPace: true, pace: null, expand: 'some', exSpeeds: ['rapid', 'classical'], exRatings: [1800, 2000, 2200], min: 10 };
 let rival = { ...DEF };
 try { rival = { ...DEF, ...JSON.parse(store.get('rival') || '{}') }; } catch {}
 if (!store.get('rival') && store.get('speed')) { rival.speeds = [store.get('speed')]; rival.ratings = [+store.get('rating') || 2000]; }
@@ -470,6 +502,8 @@ const lo = b => b === 0 ? 600 : b;
 const hi = b => b === 2500 ? 2800 : BUCKETS[BUCKETS.indexOf(b) + 1] - 1;
 const r50 = x => Math.round(x / 50) * 50;
 const mainSpeed = () => ['rapid', 'blitz', 'bullet', 'classical'].find(s => rival.speeds.includes(s)) || 'rapid';
+// Ritmo de la partida (reloj): el del rival si están vinculados, o uno propio si no
+const gamePace = () => rival.linkPace || !rival.pace ? mainSpeed() : rival.pace;
 function toCC(x) {
   const t = CC[mainSpeed()];
   let i = 0; while (i < t.length - 2 && x > t[i + 1][0]) i++;
@@ -531,7 +565,15 @@ function show(id) {
   for (const s of ['start', 'game', 'setup']) $(s).classList.toggle('show', s === id);
   if (id === 'game') requestAnimationFrame(() => cg.redrawAll());
 }
-function openSettings() {
+// Abre un panel concreto (Rival o Ritmo y reloj) desde el paso previo o la sección Nueva partida
+function openPanel(k) {
+  if (!$('settings').classList.contains('show')) openSettings();
+  if (k === 'rival') { renderRival(); $('paneMain').hidden = true; $('paneClock').hidden = true; $('paneRival').hidden = false; $('paneRival').scrollTop = 0; }
+  else { renderClock(); $('paneMain').hidden = true; $('paneRival').hidden = true; $('paneClock').hidden = false; $('paneClock').scrollTop = 0; }
+}
+let settingsCtx = null;
+function openSettings(ctx) {
+  settingsCtx = typeof ctx === 'string' ? ctx : null;
   $('setGame').style.display = token() ? '' : 'none';
   $('setSide').style.display = token() ? '' : 'none';
   paintSide();
@@ -546,8 +588,12 @@ function openSettings() {
   $('paneMain').hidden = false; $('paneRival').hidden = true; $('paneClock').hidden = true;
   $('accPlay').style.display = token() ? '' : 'none';
   // Desde la partida: Partida actual · desde el paso previo: Juego · desde el inicio: todo plegado
-  const from = $('game').classList.contains('show') ? 'accPlay' : $('setup').classList.contains('show') ? 'accGame' : null;
-  document.querySelectorAll('#paneMain .acc').forEach(x => x.classList.toggle('open', x.id === from));
+  // Desde la partida: Partida actual · desde Opciones avanzadas del paso previo: Juego (Partida actual y Nueva partida deshabilitadas) · desde el inicio: todo plegado
+  const adv = settingsCtx === 'adv';
+  const from = adv ? 'accGame' : $('game').classList.contains('show') ? 'accPlay' : null;
+  document.querySelectorAll('#paneMain .acc').forEach(x => { x.classList.toggle('open', x.id === from); x.classList.toggle('dis', adv && (x.id === 'accPlay' || x.id === 'accNew')); });
+  if (adv) $('accPlay').style.display = '';
+  renderSetup();
   $('paneMain').scrollTop = 0;
   $('settings').classList.add('show');
   pauseClock(true);
@@ -557,7 +603,7 @@ function startMsg(t) { $('startMsg').textContent = t || ''; }
 const SIDE_ES = { white: 'Blancas', black: 'Negras', random: 'Aleatorio' };
 const canContinue = () => started && !ended && !chess.isGameOver();
 function configText() {
-  const pace = rival.clock ? `${SPEED_ES[mainSpeed()]} ${rival.tc}` : `${SPEED_ES[mainSpeed()]} · sin reloj`;
+  const pace = rival.clock ? `${SPEED_ES[mainSpeed()]} ${rival.tc}` : `${SPEED_ES[gamePace()]} · sin reloj`;
   const opp = { users: 'Usuarios', mixed: 'Mixto', sf: 'Stockfish' }[rival.mode];
   const lv = rival.ratings.length === 1 ? `${LEVEL[rival.ratings[0]]} (${bLabel(rival.ratings[0])})` : rangeText({ ratings: rival.ratings, speeds: rival.speeds }).split(' · ')[0];
   const sf = rival.mode === 'users' ? '' : ' · ' + (rival.upgraded ? 'SF ≈' + sfElo() : 'SF básico');
@@ -580,26 +626,40 @@ function renderSetup() {
   const seg = (k, cur, opts) => `<div class="seg">${opts.map(([v, t]) => `<button data-k="${k}" data-v="${v}" class="${cur === v ? 'on' : ''}">${t}</button>`).join('')}</div>`;
   const chips = (k, cur, list, lab = x => x) => `<div class="tcs">${list.map(v => `<button data-k="${k}" data-v="${v}" class="${cur === v ? 'on' : ''}">${lab(v)}</button>`).join('')}</div>`;
   const one = rival.ratings.length === 1 ? rival.ratings[0] : null;
+  const cfg = k => `<button class="cfg" data-cfg="${k}">Configuración ›</button>`;
   const rows = [
-    ['mode', 'Modo', blind ? 'A ciegas' : 'Tablero',
-      () => seg('mode', blind ? 'blind' : 'board', [['board', 'Tablero'], ['blind', 'A ciegas']])],
+    ['mode', 'Modo', blind ? 'A ciegas' : 'Con tablero',
+      () => seg('mode', blind ? 'blind' : 'board', [['board', 'Con tablero'], ['blind', 'A ciegas']])],
     ['side', 'Color', SIDE_ES[side],
       () => seg('side', side, [['white', 'Blancas'], ['black', 'Negras'], ['random', 'Aleatorio']])],
     ['opp', 'Oponente', { users: 'Usuarios', mixed: 'Mixto', sf: 'Stockfish' }[rival.mode],
-      () => seg('opp', rival.mode, [['users', 'Usuarios'], ['mixed', 'Mixto'], ['sf', 'Stockfish']])],
+      () => seg('opp', rival.mode, [['users', 'Usuarios'], ['mixed', 'Mixto'], ['sf', 'Stockfish']]) + cfg('rival')],
     ['lvl', 'Nivel', one != null ? `${LEVEL[one]} · ${bLabel(one)}` : 'Varios niveles',
       () => seg('lvl', one != null ? LEVEL[one] : '', LEVELS.map(l => [l, l]))
-        + (one != null ? chips('rt', String(one), BUCKETS.filter(b => LEVEL[b] === LEVEL[one]).map(String), v => bLabel(+v)) : '')],
-    ['pace', 'Ritmo', rival.clock ? `${SPEED_ES[mainSpeed()]} · ${rival.tc}` : 'Sin reloj',
-      () => seg('pace', rival.clock ? mainSpeed() : 'none', [['none', 'Sin reloj'], ['bullet', 'Bala'], ['blitz', 'Blitz'], ['rapid', 'Rápida'], ['classical', 'Clásica']])
-        + (rival.clock ? chips('tc', rival.tc, TC_BY[mainSpeed()]) : '')],
+        + (one != null ? chips('rt', String(one), BUCKETS.filter(b => LEVEL[b] === LEVEL[one]).map(String), v => bLabel(+v)) : '') + cfg('rival')],
+    ['pace', 'Ritmo', rival.clock ? `${SPEED_ES[gamePace()]} · ${rival.tc}` : 'Sin reloj',
+      () => seg('pace', rival.clock ? gamePace() : 'none', [['none', 'Sin reloj'], ['bullet', 'Bala'], ['blitz', 'Blitz'], ['rapid', 'Rápida'], ['classical', 'Clásica']])
+        + (rival.clock ? chips('tc', rival.tc, TC_BY[gamePace()]) : '') + cfg('clock')],
   ];
-  $('setupBody').innerHTML = rows.map(([id, lab, val, opts]) => `<div class="sitem${openRow === id ? ' open' : ''}">
+  const html = rows.map(([id, lab, val, opts]) => `<div class="sitem${openRow === id ? ' open' : ''}">
       <button class="srow" data-row="${id}"><span class="lab">${lab}</span><span class="val">${esc(val)}</span><span class="chev" aria-hidden="true">${openRow === id ? '⌃' : '›'}</span></button>
       ${openRow === id ? `<div class="sopt">${opts()}</div>` : ''}</div>`).join('');
+  $('setupBody').innerHTML = html;
+  $('optNewBody').innerHTML = html;
 }
-function setupChanged() { saveRival(); refreshStart(); renderSetup(); }
-$('setupBody').addEventListener('click', e => {
+function setPace(v) {
+  if (v === 'none') { rival.clock = false; return; }
+  if (rival.linkPace) rival.speeds = [v]; else rival.pace = v;
+  rival.clock = true;
+  if (!TC_BY[v].includes(rival.tc)) rival.tc = TC_LOW[v];
+}
+// El reloj elegido siempre pertenece al ritmo de la partida (corrige "Blitz 10+0")
+function fixTc() { const p = gamePace(); if (!TC_BY[p].includes(rival.tc)) rival.tc = TC_LOW[p]; }
+function setupChanged() {
+  fixTc(); saveRival(); refreshStart(); renderSetup(); }
+const setupClick = e => {
+  const c = e.target.closest('button[data-cfg]');
+  if (c) { openPanel(c.dataset.cfg); return; }
   const r = e.target.closest('button[data-row]');
   if (r) { openRow = openRow === r.dataset.row ? null : r.dataset.row; renderSetup(); return; }
   const b = e.target.closest('button[data-k]'); if (!b) return;
@@ -611,12 +671,11 @@ $('setupBody').addEventListener('click', e => {
   else if (k === 'opp') rival.mode = v;
   else if (k === 'lvl') { if (rival.ratings.length !== 1 || LEVEL[rival.ratings[0]] !== v) rival.ratings = [BUCKETS.find(b => LEVEL[b] === v)]; }
   else if (k === 'rt') rival.ratings = [+v];
-  else if (k === 'pace') {
-    if (v === 'none') rival.clock = false;
-    else { rival.speeds = [v]; rival.clock = true; if (!TC_BY[v].includes(rival.tc)) rival.tc = TC_LOW[v]; }
-  } else if (k === 'tc') rival.tc = v;
+  else if (k === 'pace') setPace(v);
+  else if (k === 'tc') rival.tc = v;
   setupChanged();
-});
+};
+for (const id of ['setupBody', 'optNewBody']) $(id).addEventListener('click', setupClick);
 function openSetup() { openRow = null; renderSetup(); show('setup'); }
 
 // ---------- Inicio de sesión con Lichess (OAuth PKCE) ----------
@@ -692,7 +751,33 @@ function dests() {
   return m;
 }
 const myTurn = () => !busy && !ended && !chess.isGameOver() && chess.turn() === me[0];
+// Navegación por la partida (modo con tablero): viewIdx = nº de jugadas mostradas; null = posición actual
+let viewIdx = null;
+function showView() {
+  if (viewIdx == null) { sync(lastMoveOf(chess)); render(); return; }
+  const c = new Chess(); let lm;
+  for (let i = 0; i < viewIdx; i++) { const m = c.move(plies[i].san); lm = [m.from, m.to]; }
+  cg.cancelPremove();
+  cg.set({ fen: c.fen(), lastMove: lm, check: c.inCheck() ? (c.turn() === 'w' ? 'white' : 'black') : false, turnColor: c.turn() === 'w' ? 'white' : 'black', movable: { color: undefined, dests: new Map() } });
+  render();
+}
+const lastMoveOf = c => { const h = c.history({ verbose: true }).at(-1); return h ? [h.from, h.to] : undefined; };
+function navStep(d) {
+  if (!plies.length) return;
+  let v = viewIdx == null ? plies.length : viewIdx;
+  v = Math.max(0, Math.min(plies.length, v + d));
+  viewIdx = v === plies.length ? null : v;
+  showView();
+}
+function paintNav() {
+  $('navBack').disabled = !plies.length || viewIdx === 0;
+  $('navFwd').disabled = viewIdx == null;
+  const over = started && (ended || chess.isGameOver() || clock?.on && (clock.me <= 0 || clock.op <= 0));
+  $('navAnalyze').hidden = !over;
+  $('navAnalyze').disabled = sfRunning || !plies.some(p => p.ev && (p.ev.nd || p.ev.later));
+}
 function sync(last) {
+  viewIdx = null;
   const turn = chess.turn() === 'w' ? 'white' : 'black';
   const mine = myTurn();
   if (mine && turnStart == null) turnStart = performance.now();
@@ -740,8 +825,15 @@ function render() {
     rows.push(`<tr><td class="n">${i / 2 + 1}.</td><td>${cell(plies[i])}</td><td>${cell(plies[i + 1])}</td></tr>`);
   $('list').innerHTML = rows.join('');
   $('list2').innerHTML = rows.join('');
+  // jugada que se está viendo al navegar
+  if (viewIdx != null && viewIdx > 0) {
+    const r = Math.floor((viewIdx - 1) / 2), c = (viewIdx - 1) % 2 + 1;
+    for (const id of ['list', 'list2']) $(id).rows[r]?.cells[c]?.classList.add('cur');
+  }
+  paintNav();
   if (!$('movesOv').hidden) $('ovList').scrollTop = $('ovList').scrollHeight;
-  $('movesBox').scrollTop = $('movesBox').scrollHeight;
+  if (viewIdx == null || viewIdx === 0) $('movesBox').scrollTop = $('movesBox').scrollHeight;
+  else { const r = Math.floor((viewIdx - 1) / 2), row = $('list').rows[r]; if (row) $('movesBox').scrollTop = Math.max(0, (r - 1) * row.offsetHeight); }   // la jugada vista y la anterior
   $('sfBtn').disabled = sfRunning || !plies.some(p => p.ev && (p.ev.nd || p.ev.later));
   $('sfBtn').textContent = sfRunning ? 'Analizando…' : 'Analizar n/d con Stockfish';
   updateHistBtns();
@@ -753,7 +845,7 @@ function render() {
 // ---------- Ahorro de peticiones y memoria de posiciones ----------
 // Ahorro: 'off' | 'auto' (solo en bala) | 'always'
 let saver = store.get('saver') || 'auto';
-const saverActive = () => saver === 'always' || (saver === 'auto' && mainSpeed() === 'bullet');
+const saverActive = () => saver === 'always' || (saver === 'auto' && gamePace() === 'bullet');
 // Memoria: recordar en el móvil las posiciones consultadas (IndexedDB), con tope y caducidad
 let memOn = store.get('memOn') !== '0';
 const MEM_MAX = 10000, MEM_DAYS = 90;
@@ -1151,8 +1243,10 @@ function waitOrForce(ms) {
 }
 
 // ---------- Diálogos ----------
-function dialog(title, body, buttons, evalFen) {
+function dialog(title, body, buttons, evalFen, closable) {
   cancelPremoves();
+  $('dlgX').hidden = !closable;
+  $('dlgX').onclick = () => $('dlg').classList.remove('show');
   $('dlgT').textContent = title;
   $('dlgB').innerHTML = (Array.isArray(body) ? body : [body]).map(t => `<span style="display:block;margin-bottom:6px">${esc(t)}</span>`).join('');
   $('dlgE').innerHTML = evalFen ? '<h3>Evaluación</h3><div class="el"><span>Posición actual</span><b id="dlgEv0"><span class="dots">…</span></b></div>' : '';
@@ -1178,7 +1272,8 @@ function evalTargets(P) {
   return { oi, ui };
 }
 function endDialog(title, body, buttons) {
-  dialog(title, body, buttons, null);
+  buttons = [...buttons.filter(b => b[0] !== 'Cerrar'), ['Analizar partida', () => analyzeND()]];
+  dialog(title, body, buttons, null, true);
   const P = [...plies];
   if (!P.length) { $('dlgE').innerHTML = ''; return; }
   const { oi, ui } = evalTargets(P);
@@ -1467,7 +1562,7 @@ function setBlind(on) {
   $('mBlind').classList.toggle('on', on);
   entry = [];
   renderPad(); refreshStart();
-  $('ttl').textContent = on ? 'A ciegas' : 'Tablero';
+  $('ttl').textContent = on ? 'A ciegas' : 'Con tablero';
   if (!on) requestAnimationFrame(() => cg.redrawAll());
 }
 
@@ -1492,6 +1587,8 @@ function renderRival() {
   if (rival.mode === 'mixed') h += `<div class="rowx"><span style="font-size:14px">Volver a jugadas de usuarios si la posición reaparece en la base</span><button data-flip="back" class="${rival.back ? 'on' : ''}" style="min-width:64px">${rival.back ? 'Sí' : 'No'}</button></div>`;
   if (needBook) h += `<div class="rowx"><span style="font-size:14px">Mínimo de partidas para seguir contra usuarios</span><select class="min" data-num="min">${[1, 5, 10, 20, 50, 100].map(n => `<option${rival.min === n ? ' selected' : ''}>${n}</option>`).join('')}</select></div>`;
   h += `<div class="rowx"><span style="font-size:14px">Selección múltiple de ritmos y niveles</span><button data-flip="multi" class="${rival.multi ? 'on' : ''}" style="min-width:64px">${rival.multi ? 'Sí' : 'No'}</button></div>`;
+  h += `<div class="rowx"><span style="font-size:14px">Vincular el ritmo de la partida y el del rival</span><button data-flip="linkPace" class="${rival.linkPace ? 'on' : ''}" style="min-width:64px">${rival.linkPace ? 'Sí' : 'No'}</button></div>`;
+  if (!rival.linkPace) h += `<p class="note" style="margin-top:-4px">Tu partida es a ritmo ${SPEED_ES[gamePace()].toLowerCase()}; el rival juega con jugadas de partidas a ritmo ${rival.speeds.map(x => SPEED_ES[x].toLowerCase()).join(', ')}.</p>`;
   h += `<div>${speedChips('speeds')}</div>`;
   h += `<div>${levelTable('ratings', 'Fuerza de juego')}<p class="note">Equivalencias aproximadas para ${SPEED_ES[mainSpeed()].toLowerCase()}. Las jugadas siempre salen de Lichess.${rival.upgraded ? '' : ' Stockfish básico juega a su fuerza normal, sin ajustar al nivel; activa «Actualizar Stockfish» para igualarlo.'}</p></div>`;
   if (needSf) {
@@ -1514,13 +1611,13 @@ function renderRival() {
 }
 // Ritmo de reloj más bajo para el ritmo de juego elegido (categorías de Lichess)
 const TC_LOW = { bullet: '1+0', blitz: '3+0', rapid: '10+0', classical: '30+0' };
-const clockSummary = () => rival.clock ? `${SPEED_ES[mainSpeed()]} ${rival.tc} · ${rival.myClock ? 'tu reloj corre' : 'tu reloj no corre'}` : `${SPEED_ES[mainSpeed()]} · sin reloj`;
+const clockSummary = () => rival.clock ? `${SPEED_ES[gamePace()]} ${rival.tc} · ${rival.myClock ? 'tu reloj corre' : 'tu reloj no corre'}` : `${SPEED_ES[gamePace()]} · sin reloj`;
 function renderClock() {
   const opt = (key, list, fmtf) => `<select class="min" data-${typeof list[0] === 'string' ? 'str' : 'num'}="${key}">${list.map(v => `<option value="${v}"${rival[key] === v ? ' selected' : ''}>${fmtf ? fmtf(v) : v}</option>`).join('')}</select>`;
   // Mismo selector de ritmo que el paso previo de Nueva partida
-  const pace = rival.clock ? mainSpeed() : 'none';
+  const pace = rival.clock ? gamePace() : 'none';
   let h = `<div><h3>Ritmo</h3><div class="seg pace">${[['none', 'Sin reloj'], ['bullet', 'Bala'], ['blitz', 'Blitz'], ['rapid', 'Rápida'], ['classical', 'Clásica']].map(([v, t]) => `<button data-pace="${v}" class="${pace === v ? 'on' : ''}">${t}</button>`).join('')}</div>`
-    + (rival.clock ? `<div class="chips" style="margin-top:8px">${TC_BY[mainSpeed()].map(t => `<button data-tcv="${t}" class="${rival.tc === t ? 'on' : ''}">${t}</button>`).join('')}</div>` : `<p class="note">Sin reloj. Las jugadas de usuarios salen de partidas a ritmo ${SPEED_ES[mainSpeed()].toLowerCase()}.</p>`)
+    + (rival.clock ? `<div class="chips" style="margin-top:8px">${TC_BY[gamePace()].map(t => `<button data-tcv="${t}" class="${rival.tc === t ? 'on' : ''}">${t}</button>`).join('')}</div>` : `<p class="note">Sin reloj. Las jugadas de usuarios salen de partidas a ritmo ${SPEED_ES[mainSpeed()].toLowerCase()}.</p>`)
     + `</div>`;
   if (rival.clock) {
     h += `<div class="rowx"><span style="font-size:14px">Mi reloj también corre</span><button data-flip="myClock" class="${rival.myClock ? 'on' : ''}" style="min-width:64px">${rival.myClock ? 'Sí' : 'No'}</button></div>
@@ -1562,6 +1659,7 @@ function clockSync() {
 }
 const clockTC = c => `${Math.round(c.base / 60000)}+${Math.round(c.inc / 1000)}`;
 function rivalChanged() {
+  fixTc();
   saveRival(); renderRival(); renderClock(); refreshStart();
   $('rivalSum').textContent = rivalSummary();
   $('clockSum').textContent = clockSummary();
@@ -1571,17 +1669,14 @@ function rivalChanged() {
 const panelClick = e => {
   const b = e.target.closest('button'); if (!b) return;
   const d = b.dataset;
-  if (d.pace) {
-    if (d.pace === 'none') rival.clock = false;
-    else { rival.speeds = [d.pace]; rival.clock = true; if (!TC_BY[d.pace].includes(rival.tc)) rival.tc = TC_LOW[d.pace]; }
-    rivalChanged(); clockSync(); return;
-  }
+  if (d.pace) { setPace(d.pace); rivalChanged(); clockSync(); return; }
   if (d.tcv) { rival.tc = d.tcv; rivalChanged(); clockSync(); return; }
   if (d.set) { rival[d.set] = d.val; rivalChanged(); }
   else if (d.flip) {
     rival[d.flip] = !rival[d.flip];
     if (d.flip === 'multi' && !rival.multi) trimSingle();
-    if (d.flip === 'clock' && rival.clock) rival.tc = TC_LOW[mainSpeed()];   // ritmo más bajo del ritmo de juego elegido
+    if (d.flip === 'clock' && rival.clock) rival.tc = TC_LOW[gamePace()];
+    if (d.flip === 'linkPace' && !rival.linkPace) rival.pace = mainSpeed();   // ritmo más bajo del ritmo de juego elegido
     if (d.flip === 'myClock' && clock) clock.myOn = rival.myClock;
     rivalChanged();
     if (d.flip === 'clock') clockSync();
@@ -1614,7 +1709,7 @@ $('closeSet2').addEventListener('click', () => closeSettings());
 // ---------- Eventos ----------
 document.querySelectorAll('[data-open-settings]').forEach(b => b.addEventListener('click', openSettings));
 $('closeSet').addEventListener('click', closeSettings);
-$('paneMain').addEventListener('click', e => { const h = e.target.closest('.accH'); if (h) h.parentElement.classList.toggle('open'); });
+$('paneMain').addEventListener('click', e => { const h = e.target.closest('.accH'); if (h && !h.parentElement.classList.contains('dis')) h.parentElement.classList.toggle('open'); });
 $('settings').addEventListener('click', e => { if (e.target === $('settings')) closeSettings(); });
 $('loginBtn').addEventListener('click', login);
 function paintSaver() {
@@ -1661,10 +1756,16 @@ $('histBtn').addEventListener('click', () => {
 });
 $('contBtn').addEventListener('click', () => { show('game'); resumeGame(); });
 $('backSetup').addEventListener('click', () => { show('start'); refreshStart(); });
-$('advBtn').addEventListener('click', openSettings);
+$('advBtn').addEventListener('click', () => openSettings('adv'));
 $('startBtn').addEventListener('click', () => newGame());
 $('nW').addEventListener('click', () => setSide('white'));
 $('nB').addEventListener('click', () => setSide('black'));
+$('optStart').addEventListener('click', () => {
+  const inGame = $('game').classList.contains('show') && started && !ended && !chess.isGameOver() && plies.some(p => p.mine);
+  closeSettings();
+  if (!inGame) { newGame(); return; }
+  dialog('¿Empezar una nueva partida?', ['La partida actual quedará en el historial como sin terminar.', 'Se usará la configuración de Nueva partida.'], [['Nueva partida', () => newGame()], ['Cancelar', () => {}]]);
+});
 $('newBtn').addEventListener('click', () => {
   const inGame = $('game').classList.contains('show') && started;
   closeSettings();
@@ -1690,6 +1791,13 @@ paintShow();
 $('openN').value = String(openN);
 $('openN').addEventListener('change', () => { openN = +$('openN').value; store.set('openN', String(openN)); });
 $('forceBtn').addEventListener('click', () => forceDone && forceDone());
+$('navBack').addEventListener('click', () => navStep(-1));
+$('navFwd').addEventListener('click', () => navStep(1));
+$('navMenu').addEventListener('click', e => { e.stopPropagation(); $('popResign').disabled = !started || ended || chess.isGameOver() || !plies.some(p => p.mine); $('navPop').hidden = !$('navPop').hidden; });
+document.addEventListener('click', e => { if (!e.target.closest('#navPop')) $('navPop').hidden = true; });
+$('popResign').addEventListener('click', () => { $('navPop').hidden = true; resign(); });
+$('popSettings').addEventListener('click', () => { $('navPop').hidden = true; openSettings(); });
+$('navAnalyze').addEventListener('click', () => analyzeND());
 // Doble toque sobre el reloj del rival: fuerza su jugada
 let lastTapOp = 0;
 $('cOp').addEventListener('pointerup', () => {
