@@ -87,6 +87,28 @@ details.det summary{cursor:pointer;color:var(--amp);font-size:13px;list-style:no
 details.det summary::-webkit-details-marker{display:none}
 details.det summary::after{content:' ›'}details.det[open] summary::after{content:' ‹'}
 details.det table.sum{margin-top:6px}
+/* ---------- ficha: cabecera, gráfico y tabla ---------- */
+#dlgB.quiet span{font-size:13px;color:var(--dim);margin-bottom:0!important}
+.cHead{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.cName{font-size:19px;font-weight:700;line-height:1.2;min-width:0}
+.cName span{font-size:12px;font-weight:400;color:var(--dim);margin-left:2px}
+.cScore{flex:none;display:flex;align-items:baseline;gap:2px}
+.cScore b{font-size:34px;line-height:1;color:var(--acc)}.cScore small{font-size:13px;color:var(--dim)}
+.cSub{display:flex;justify-content:flex-end;gap:8px;margin-top:-6px;min-height:0}
+.cSub:empty{display:none}
+.cGraph{display:grid;gap:6px;background:var(--panel2);border-radius:10px;padding:10px 12px}
+.cGraph .cRow{grid-template-columns:1fr auto}
+.balV{font-size:13px;color:var(--dim)}.balV b{font-size:15px;margin-left:3px}
+svg.curve{width:100%;height:84px;display:block}
+.chips2{display:flex;flex-wrap:wrap;gap:6px 12px;font-size:12px;color:var(--dim)}
+.chips2 span{display:inline-flex;align-items:center;gap:5px}.chips2 i{width:9px;height:9px;border-radius:50%;display:inline-block}
+.chips2 b{color:var(--ink);font-weight:600}
+table.sum2{font-size:16px}
+table.sum2 td{width:auto}
+table.sum2 td.lab{text-align:left;width:44%;font-weight:400}
+table.sum2 td.nm{width:20%;text-align:right;font-weight:600;padding-right:10px}
+table.sum2 td.sy{width:16%;text-align:center;font-weight:700}
+table.sum2 th{text-align:right;padding-right:10px}
 /* ---------- avisos de experiencia y logros ---------- */
 #toasts{position:fixed;top:calc(env(safe-area-inset-top) + 10px);left:50%;transform:translateX(-50%);z-index:9999;display:grid;gap:6px;pointer-events:none;width:min(92vw,380px)}
 .toast{background:var(--panel);color:var(--ink);border:1px solid var(--acc);border-radius:12px;padding:10px 14px;font-size:14px;box-shadow:0 6px 20px rgba(0,0,0,.35);animation:tIn .25s ease-out;transition:opacity .4s,transform .4s}
@@ -1492,6 +1514,7 @@ function waitOrForce(ms) {
 function dialog(title, body, buttons, evalFen, closable) {
   cancelPremoves();
   $('dlgX').hidden = !closable;
+  $('dlgB').classList.remove('quiet');
   $('dlgX').onclick = () => $('dlg').classList.remove('show');
   $('dlgT').textContent = title;
   $('dlgB').innerHTML = (Array.isArray(body) ? body : [body]).map(t => `<span style="display:block;margin-bottom:6px">${esc(t)}</span>`).join('');
@@ -1538,14 +1561,17 @@ function refMarks(R) {
 }
 function endDialog(title, body, buttons) {
   const quick = quickOn && plies.some(p => p.mine) && !(lastAn && lastAn.n === plies.length);
-  buttons = [...buttons.filter(b => b[0] !== 'Cerrar'), ...(quick ? [] : [lastAn ? ['Ver resumen del análisis', showLastSummary] : ['Analizar partida', () => analyzeCurrent()]])];
+  const hasCard = quick || (lastAn && lastAn.n === plies.length);
+  if (quick && !recorded && novelAt) recordGame('open', 'novel');
+  const review = currentRecId && plies.some(p => p.mine) ? [['Revisar partida', () => openReview(currentRecId)]] : [];
+  buttons = [...review, ...buttons.filter(b => b[0] !== 'Cerrar'), ...(hasCard ? [] : [lastAn ? ['Ver resumen del análisis', showLastSummary] : ['Analizar partida', () => analyzeCurrent()]])];
   dialog(title, body, buttons, null, true);
+  $('dlgB').classList.toggle('quiet', !!hasCard);
   const P = [...plies];
   if (!P.length) { $('dlgE').innerHTML = ''; return; }
-  const rows = refRows(evalTargets(P), startFen).map(([i, t]) => [t, P[i]]);
-  $('dlgE').innerHTML = '<div id="dlgCard"></div><h3>Evaluación</h3>' + rows.map((r, i) => `<div class="el"><span>${r[0]}</span><b id="dlgEv${i}">${r[1] ? '<span class="dots">…</span>' : '—'}</b></div>`).join('');
+  const rows = hasCard ? [] : refRows(evalTargets(P), startFen).map(([i, t]) => [t, P[i]]);
+  $('dlgE').innerHTML = '<div id="dlgCard"></div>' + (rows.length ? '<h3>Evaluación</h3>' : '') + rows.map((r, i) => `<div class="el"><span>${r[0]}</span><b id="dlgEv${i}">${r[1] ? '<span class="dots">…</span>' : '—'}</b></div>`).join('');
   if (quick) {
-    if (!recorded && novelAt) recordGame('open', 'novel');
     $('dlgCard').innerHTML = `<div class="card"><div class="cProg" data-id="${currentRecId}" data-txt="Preparando el resumen…"><span>Preparando el resumen…</span><div class="prog"><i></i></div></div></div>`;
     finishQuick(title);
   } else if (lastAn && lastAn.n === P.length) (async () => {
@@ -1577,7 +1603,7 @@ function timeOut(mine) {
 }
 function novelDialog(id) {
   novelAt = true; paintNav();
-  endDialog('Posición novedosa', 'No hay jugadas de usuarios registradas para esta posición en el rango elegido.', [
+  endDialog('Fin de la base de usuarios', `Sin más jugadas de usuarios en el rango elegido desde la jugada ${moveNo(plies.length, startFen)}.`, [
     ['Continuar vs Stockfish (modo mixto)', () => { novelAt = false; recorded = false; paintNav(); modeOverride = 'mixed'; phase = 'sf'; render(); if (id === gameId) { busy = true; opponentMove(id); } }],
     ['Nueva partida', () => newGame()],
     ['Cerrar', () => {}],
@@ -1833,10 +1859,12 @@ async function analyzeLine(fen0, P, color, onProgress, quick = false) {
   const R = refPoints(P, fen0), exit = R.ui >= 0 ? R.ui : R.oi;
   const accOpen = mean(out.slice(0, exit + 1).filter(o => o.who === 'me' && o.a != null).map(o => o.a));
   const meW = (ev, fen) => color === 'white' ? winW(ev, fen) : 100 - winW(ev, fen);
+  const curve = fens.map((f, k) => Math.round(meW(E[k].best?.ev, f)));
+  const marks = refRows(R, fen0).map(([i, t]) => ({ i, t: t.replace(/ \(jugada \d+\)/, ''), no: moveNo(i, fen0), ev: E[i + 1].best?.ev || null }));
   const from = Math.round(meW(E[0].best?.ev, fen0)), to = exit >= 0 ? Math.round(meW(E[exit + 1].best?.ev, fens[exit + 1])) : from;
   const ars = P.filter(p => !p.mine && p.ar).map(p => p.ar);
   const accMe = mean(acc.me);
-  return { per: out, acc: { me: accMe, op: mean(acc.op) }, accOpen, pts: ptsCalc(accOpen ?? accMe, to - from), refs: R, counts, from, to, pm: to - from, exitMove: exit >= 0 ? Math.floor((exit + (fen0.split(' ')[1] === 'b' ? 1 : 0)) / 2) + (+fen0.split(' ')[5] || 1) : null,
+  return { per: out, acc: { me: accMe, op: mean(acc.op) }, accOpen, pts: ptsCalc(accOpen ?? accMe, to - from), refs: R, curve, marks, counts, from, to, pm: to - from, exitMove: exit >= 0 ? Math.floor((exit + (fen0.split(' ')[1] === 'b' ? 1 : 0)) / 2) + (+fen0.split(' ')[5] || 1) : null,
     rivalAr: ars.length ? Math.round(ars.reduce((x, y) => x + y, 0) / ars.length / 50) * 50 : null, quick, deep: ms > 1000, at: Date.now() };
 }
 // Aplica el análisis a una partida guardada
@@ -1935,6 +1963,19 @@ function cmpTxt(v, m, d, eps) {
   if (Math.abs(x) < eps) return '<span class="cmp eq">= tu media</span>';
   return `<span class="cmp ${x > 0 ? 'up' : 'down'}">${x > 0 ? '▲ +' : '▼ −'}${nf(Math.abs(x), d)} ${x > 0 ? 'sobre' : 'bajo'} tu media</span>`;
 }
+// Gráfico de tus opciones de ganar a lo largo de la partida, con las jugadas de referencia marcadas
+const MARK_C = { 'Apertura': '#e0b040', 'Última vs usuarios': '#3aa0d8', 'Final': 'var(--ink)' };
+function curveSvg(an) {
+  const C = an.curve, n = C.length - 1, W = 300, H = 84, pad = 5;
+  const x = k => n ? pad + (W - 2 * pad) * k / n : W / 2, y = v => pad + (H - 2 * pad) * (1 - v / 100);
+  const pts = C.map((v, k) => `${x(k).toFixed(1)},${y(v).toFixed(1)}`).join(' ');
+  const dots = (an.marks || []).map(m => `<circle cx="${x(m.i + 1)}" cy="${y(C[m.i + 1])}" r="4.5" fill="${MARK_C[m.t] || 'var(--ink)'}" stroke="var(--panel)" stroke-width="1.5"/>`).join('');
+  return `<svg class="curve" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">
+    <line x1="0" x2="${W}" y1="${y(50)}" y2="${y(50)}" stroke="var(--line)" stroke-dasharray="3 3" vector-effect="non-scaling-stroke"/>
+    <polygon points="${x(0)},${y(50)} ${pts} ${x(n)},${y(50)}" fill="var(--acc)" opacity=".12"/>
+    <polyline points="${pts}" fill="none" stroke="var(--acc)" stroke-width="2" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+    <circle cx="${x(0)}" cy="${y(C[0])}" r="3.5" fill="var(--panel)" stroke="var(--dim)" stroke-width="1.5"/>${dots}</svg>`;
+}
 async function cardHtml(an, opening, excludeId, isTraining, ext = {}) {
   const fam = opening?.family;
   const prev = fam && !isTraining ? (await games.all()).filter(r => r.id !== excludeId && r.an && !r.training && r.opening?.family === fam) : [];
@@ -1944,18 +1985,28 @@ async function cardHtml(an, opening, excludeId, isTraining, ext = {}) {
     .filter(([k]) => c[k]).map(([k, a, b]) => `${c[k]} ${c[k] === 1 ? a : b}`);
   const lo = Math.min(an.from, an.to), d = an.to - an.from;
   const O = await loadOpenings(), pv = ext.prev, pp = pv ? ptsOf(pv) : null;
-  const was = (a, b, d = 0) => a != null && b != null && Math.abs(a - b) >= (d ? 0.05 : 1) ? `<span class="was">antes ${nf(b, d)}</span>` : '';
+  const was = (a, b, dd = 0) => a != null && b != null && Math.abs(a - b) >= (dd ? 0.05 : 1) ? `<span class="was">antes ${nf(b, dd)}</span>` : '';
   let h = '<div class="card">';
-  h += opening ? `<div class="cOpen">${esc(opening.name)} <span>${esc(opening.eco)}</span></div>`
-    : `<div class="cOpen">Apertura sin identificar</div>${Object.keys(O).length ? '' : '<p class="note">No se encontró el archivo aperturas.json en tu web: súbelo junto a index.html para ver los nombres.</p>'}`;
-  if (!isTraining && pts != null) h += `<div class="cPts"><span>Puntos de la apertura</span><b>${nf(pts, 1)}</b>${cmpTxt(pts, avg(ptsOf), 1, 0.25)}${was(pts, pp, 1)}</div>`;
-  if (!isTraining) h += `<div class="cRow"><span>Balance de la apertura</span><b class="${d > 0 ? 'up' : d < 0 ? 'down' : ''}">${d > 0 ? '+' : d < 0 ? '−' : '±'}${Math.abs(d)}</b>${cmpTxt(an.pm, avg(a => a.pm), 0, 1.5)}</div>
-    <div class="bal"><div class="balT"><span class="half"></span><i style="left:${lo}%;width:${Math.abs(d)}%" class="${d > 0 ? 'up' : d < 0 ? 'down' : ''}"></i><b class="m0" style="left:${an.from}%"></b><b class="m1" style="left:${an.to}%"></b></div>
-    <div class="balL"><span>Al empezar ${an.from} %</span><span>Al salir de la base ${an.to} %</span></div></div>`;
+  // apertura y puntos, en la misma línea
+  h += `<div class="cHead"><div class="cName">${opening ? `${esc(opening.name)} <span>${esc(opening.eco)}</span>` : 'Apertura sin identificar'}</div>`
+    + (!isTraining && pts != null ? `<div class="cScore"><b>${nf(pts, 1)}</b><small>/10</small></div>` : '') + '</div>';
+  if (!isTraining && pts != null) h += `<div class="cSub">${cmpTxt(pts, avg(ptsOf), 1, 0.25)}${was(pts, pp, 1)}</div>`;
+  if (!opening && !Object.keys(O).length) h += '<p class="note">No se encontró el archivo aperturas.json en tu web: súbelo junto a index.html para ver los nombres.</p>';
+  if (!isTraining) {
+    const bal = `<b class="${d > 0 ? 'up' : d < 0 ? 'down' : ''}">${d > 0 ? '+' : d < 0 ? '−' : '±'}${Math.abs(d)}</b>`;
+    if (an.curve?.length > 1) {
+      h += `<div class="cGraph"><div class="cRow"><span>Tus opciones de ganar</span><span class="balV">Balance ${bal}</span>${cmpTxt(an.pm, avg(a => a.pm), 0, 1.5)}</div>${curveSvg(an)}
+        <div class="chips2">${(an.marks || []).map(m => `<span><i style="background:${MARK_C[m.t] || 'var(--ink)'}"></i>${m.t} · j${m.no} <b>${m.ev ? evShort(m.ev) : '—'}</b></span>`).join('')}</div></div>`;
+    } else {
+      h += `<div class="cRow"><span>Balance de la apertura</span>${bal}${cmpTxt(an.pm, avg(a => a.pm), 0, 1.5)}</div>
+      <div class="bal"><div class="balT"><span class="half"></span><i style="left:${lo}%;width:${Math.abs(d)}%" class="${d > 0 ? 'up' : d < 0 ? 'down' : ''}"></i><b class="m0" style="left:${an.from}%"></b><b class="m1" style="left:${an.to}%"></b></div>
+      <div class="balL"><span>Al empezar ${an.from} %</span><span>Al salir de la base ${an.to} %</span></div></div>`;
+    }
+  }
   h += `<div class="cRow"><span>Precisión</span><b>${an.acc.me != null ? an.acc.me + ' %' : '—'}</b>${isTraining ? '' : cmpTxt(an.acc.me, avg(a => a.acc.me), 0, 1.5)}${was(an.acc.me, pv?.acc.me)}</div>`;
   h += `<div class="cErr">${errs.length ? errs.join(' · ') : 'Sin imprecisiones ni errores'}${an.rivalAr && !isTraining ? ` · rival ~${an.rivalAr}` : ''}</div>`;
   if (!isTraining && fam && !prev.length) h += '<p class="note">Primera partida analizada en esta apertura: a partir de la siguiente verás la comparación con tu media.</p>';
-  if (!isTraining) h += '<details class="det"><summary>¿Qué significan estos datos?</summary><p class="note">Balance: tus opciones de ganar según Stockfish (50 % = igualdad) al empezar y tras tu última jugada frente a la base de usuarios. Puntos (0–10): 70 % tu precisión en la apertura y 30 % el balance.</p></details>';
+  if (!isTraining) h += '<details class="det"><summary>¿Qué significan estos datos?</summary><p class="note">La nota (0–10) combina tu precisión en la apertura (70 %) y el balance (30 %). El gráfico muestra tus opciones de ganar según Stockfish en cada jugada (50 % = igualdad); el balance es lo que cambian desde el inicio hasta tu última jugada frente a la base de usuarios.</p></details>';
   h += `<details class="det"><summary>Ver detalle de jugadas</summary>${summaryTable(an)}</details>`;
   if (ext.id) h += `<div class="cProg" data-id="${ext.id}" data-txt="Mejorando análisis…" hidden><span></span><div class="prog"><i></i></div></div>`
     + (an.quick ? `<button class="cImp" data-id="${ext.id}"${analyzing ? ' hidden' : ''}>Mejorar análisis</button><p class="note cNote">Resumen rápido hecho en tu móvil. «Mejorar análisis» usa la nube de Lichess, el libro de maestros${deepMode !== 'never' ? ' y el análisis profundo' : ''}.</p>` : '');
@@ -1969,16 +2020,16 @@ async function showSummary(rec) {
   const an = rec.an, body = [];
   if (rec.training) body.push(rec.trainOk ? 'Entrenamiento superado.' : 'Entrenamiento: esa jugada aún no es la buena. ¡Vuelve a intentarlo!');
   dialog('Resumen de la partida', body, [
-    ...(rec.id ? [['Ver la partida', () => openReview(rec.id)]] : []),
+    ...(rec.id ? [['Revisar partida', () => openReview(rec.id)]] : []),
     ['Nueva partida', () => newGame()],
   ], null, true);
   $('dlgE').innerHTML = '<div id="dlgCard">' + await cardHtml(an, rec.opening, rec.id, !!rec.training, { id: rec.id }) + '</div>';
 }
 function summaryTable(an) {
-  const num = (v, c) => v ? `<td style="color:${c}">${v}</td>` : '<td class="z">–</td>';
-  const rows = Object.entries(CLS).map(([k, c]) => `<tr>${num(an.counts.me[k], c.c)}<td class="lab"><span class="cl" style="color:${c.c}">${c.s}</span> ${c.name}</td>${num(an.counts.op[k], c.c)}</tr>`).join('');
-  return `<table class="sum2"><thead><tr><th>Tú</th><th></th><th>Rival</th></tr></thead><tbody>
-    <tr class="acc"><td>${an.acc.me != null ? an.acc.me + ' %' : '–'}</td><td class="lab">Precisión</td><td>${an.acc.op != null ? an.acc.op + ' %' : '–'}</td></tr>${rows}</tbody></table>`;
+  const num = (v, c) => v ? `<td class="nm" style="color:${c}">${v}</td>` : '<td class="nm z">–</td>';
+  const rows = Object.entries(CLS).map(([k, c]) => `<tr><td class="lab">${c.name}</td>${num(an.counts.op[k], c.c)}<td class="sy" style="color:${c.c}">${c.s}</td>${num(an.counts.me[k], c.c)}</tr>`).join('');
+  return `<table class="sum2"><thead><tr><th></th><th>Rival</th><th></th><th>Tú</th></tr></thead><tbody>
+    <tr class="acc"><td class="lab">Precisión</td><td class="nm">${an.acc.op != null ? an.acc.op + ' %' : '–'}</td><td class="sy">◎</td><td class="nm">${an.acc.me != null ? an.acc.me + ' %' : '–'}</td></tr>${rows}</tbody></table>`;
 }
 
 // =====================================================================
