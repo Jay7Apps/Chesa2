@@ -99,7 +99,15 @@ details.det table.sum{margin-top:6px}
 .cGraph{display:grid;gap:6px;background:var(--panel2);border-radius:10px;padding:10px 12px}
 .cGraph .cRow{grid-template-columns:1fr auto}
 .balV{font-size:13px;color:var(--dim)}.balV b{font-size:15px;margin-left:3px}
-svg.curve{width:100%;height:84px;display:block}
+svg.curve{width:100%;height:120px;display:block}
+.curveBox{position:relative}
+.pill{position:absolute;transform:translate(-50%,calc(-100% - 7px));background:var(--c);color:#1a1a1a;font-size:11px;font-weight:700;padding:1px 6px;border-radius:9px;white-space:nowrap;line-height:16px}
+.pill:not(.up){transform:translate(-50%,7px)}
+.pill[style*="--dim"]{color:var(--panel)}
+.cPerf{font-size:13px;color:var(--dim)}.cPerf .up{color:var(--win)}.cPerf .down{color:var(--loss)}
+.rtBox{background:var(--panel2);border-radius:12px;padding:12px 14px;display:grid;gap:4px}
+.rtBox>div{display:flex;align-items:baseline;gap:10px}.rtBox span{color:var(--dim);font-size:14px;flex:1}
+.rtBox b{font-size:28px;color:var(--acc)}.rtBox em{font-style:normal;font-size:14px}
 .chips2{display:flex;flex-wrap:wrap;gap:6px 12px;font-size:12px;color:var(--dim)}
 .chips2 span{display:inline-flex;align-items:center;gap:5px}.chips2 i{width:9px;height:9px;border-radius:50%;display:inline-block}
 .chips2 b{color:var(--ink);font-weight:600}
@@ -1565,6 +1573,8 @@ function endDialog(title, body, buttons) {
   if (quick && !recorded && novelAt) recordGame('open', 'novel');
   const review = currentRecId && plies.some(p => p.mine) ? [['Revisar partida', () => openReview(currentRecId)]] : [];
   buttons = [...review, ...buttons.filter(b => b[0] !== 'Cerrar'), ...(hasCard ? [] : [lastAn ? ['Ver resumen del análisis', showLastSummary] : ['Analizar partida', () => analyzeCurrent()]])];
+  const ars = plies.filter(p => !p.mine && p.ar).map(p => p.ar);
+  if (ars.length) body = [...(Array.isArray(body) ? body : [body]), `Rival ~${Math.round(ars.reduce((a, b) => a + b, 0) / ars.length / 50) * 50} (rating medio de sus jugadas)`];
   dialog(title, body, buttons, null, true);
   $('dlgB').classList.toggle('quiet', !!hasCard);
   const P = [...plies];
@@ -1575,7 +1585,7 @@ function endDialog(title, body, buttons) {
     $('dlgCard').innerHTML = `<div class="card"><div class="cProg" data-id="${currentRecId}" data-txt="Preparando el resumen…"><span>Preparando el resumen…</span><div class="prog"><i></i></div></div></div>`;
     finishQuick(title);
   } else if (lastAn && lastAn.n === P.length) (async () => {
-    const h = await cardHtml(lastAn.an, await openingOf(startFen, P), currentRecId, !!training, { id: currentRecId });
+    const h = await cardHtml(lastAn.an, await openingOf(startFen, P), currentRecId, !!training, { id: currentRecId, color: me });
     if ($('dlgCard') && $('dlgT').textContent === title) $('dlgCard').innerHTML = h;
   })();
   (async () => {
@@ -1860,11 +1870,12 @@ async function analyzeLine(fen0, P, color, onProgress, quick = false) {
   const accOpen = mean(out.slice(0, exit + 1).filter(o => o.who === 'me' && o.a != null).map(o => o.a));
   const meW = (ev, fen) => color === 'white' ? winW(ev, fen) : 100 - winW(ev, fen);
   const curve = fens.map((f, k) => Math.round(meW(E[k].best?.ev, f)));
+  const ev0 = E[0].best?.ev || null;
   const marks = refRows(R, fen0).map(([i, t]) => ({ i, t: t.replace(/ \(jugada \d+\)/, ''), no: moveNo(i, fen0), ev: E[i + 1].best?.ev || null }));
   const from = Math.round(meW(E[0].best?.ev, fen0)), to = exit >= 0 ? Math.round(meW(E[exit + 1].best?.ev, fens[exit + 1])) : from;
   const ars = P.filter(p => !p.mine && p.ar).map(p => p.ar);
   const accMe = mean(acc.me);
-  return { per: out, acc: { me: accMe, op: mean(acc.op) }, accOpen, pts: ptsCalc(accOpen ?? accMe, to - from), refs: R, curve, marks, counts, from, to, pm: to - from, exitMove: exit >= 0 ? Math.floor((exit + (fen0.split(' ')[1] === 'b' ? 1 : 0)) / 2) + (+fen0.split(' ')[5] || 1) : null,
+  return { per: out, acc: { me: accMe, op: mean(acc.op) }, accOpen, pts: ptsCalc(accOpen ?? accMe, to - from), refs: R, curve, marks, ev0, counts, from, to, pm: to - from, exitMove: exit >= 0 ? Math.floor((exit + (fen0.split(' ')[1] === 'b' ? 1 : 0)) / 2) + (+fen0.split(' ')[5] || 1) : null,
     rivalAr: ars.length ? Math.round(ars.reduce((x, y) => x + y, 0) / ars.length / 50) * 50 : null, quick, deep: ms > 1000, at: Date.now() };
 }
 // Aplica el análisis a una partida guardada
@@ -1901,8 +1912,8 @@ async function finishQuick(title) {
   await recPut;
   const rec = id ? await games.get(id) : null;
   if (rec && rec.plies) { applyAnalysis(rec, an); await games.put(rec); }
-  if ($('dlgCard') && $('dlgT').textContent === title) $('dlgCard').innerHTML = await cardHtml(an, await openingOf(fen0, P), id, !!training, { id });
-  checkProgress('Partida analizada'); refreshStart();
+  if ($('dlgCard') && $('dlgT').textContent === title) $('dlgCard').innerHTML = await cardHtml(an, await openingOf(fen0, P), id, !!training, { id, color: col });
+  checkProgress(anReason(an)); refreshStart();
 }
 function setProg(id, k, t) {
   document.querySelectorAll(`.cProg[data-id="${id}"]`).forEach(el => { el.hidden = false; el.querySelector('i').style.width = Math.round(100 * k / t) + '%'; el.querySelector('span').textContent = el.dataset.txt + ' ' + Math.round(100 * k / t) + ' %'; });
@@ -1923,8 +1934,8 @@ async function improveAnalysis(id) {
   analyzing = false;
   if (id === currentRecId && plies.length === rec.plies.length) { plies.forEach((p, i) => { p.cls = an.per[i].cls; if (an.per[i].ev) p.ev = an.per[i].ev; }); lastAn = { n: plies.length, an }; render(); saveGame(); }
   paintNav();
-  if ($('dlgCard')) $('dlgCard').innerHTML = await cardHtml(rec.an, rec.opening, id, !!rec.training, { id, prev });
-  if (rv && rv.id === id) { rv = rec; rvSumKey = rv.id + '|' + rv.an.at; renderReview(); $('rvSum').innerHTML = await cardHtml(rec.an, rec.opening, id, !!rec.training, { id, prev }); }
+  if ($('dlgCard')) $('dlgCard').innerHTML = await cardHtml(rec.an, rec.opening, id, !!rec.training, { id, prev, color: rec.color });
+  if (rv && rv.id === id) { rv = rec; rvSumKey = rv.id + '|' + rv.an.at; renderReview(); $('rvSum').innerHTML = await cardHtml(rec.an, rec.opening, id, !!rec.training, { id, prev, color: rec.color }); }
   checkProgress('Análisis mejorado'); refreshStart();
 }
 document.addEventListener('click', e => { const b = e.target.closest('.cImp[data-id]'); if (b) improveAnalysis(b.dataset.id); });
@@ -1953,7 +1964,7 @@ async function analyzeCurrent() {
   analyzing = false; paintNav();
   if ($('dlg').classList.contains('show') && $('dlgT').textContent === 'Analizando la partida') $('dlg').classList.remove('show');
   showSummary(rec || { an: { ...an, per: undefined }, color: me, opening: await openingOf(startFen, plies) });
-  checkProgress('Partida analizada'); refreshStart();
+  checkProgress(anReason(an)); refreshStart();
 }
 // Ventana con el resumen del análisis
 const nf = (v, d = 0) => v.toLocaleString('es', { minimumFractionDigits: d, maximumFractionDigits: d });
@@ -1966,15 +1977,23 @@ function cmpTxt(v, m, d, eps) {
 // Gráfico de tus opciones de ganar a lo largo de la partida, con las jugadas de referencia marcadas
 const MARK_C = { 'Apertura': '#e0b040', 'Última vs usuarios': '#3aa0d8', 'Final': 'var(--ink)' };
 function curveSvg(an) {
-  const C = an.curve, n = C.length - 1, W = 300, H = 84, pad = 5;
-  const x = k => n ? pad + (W - 2 * pad) * k / n : W / 2, y = v => pad + (H - 2 * pad) * (1 - v / 100);
+  const C = an.curve, n = C.length - 1, W = 300, H = 120, pt = 24, pb = 24, pl = 4;
+  const x = k => n ? pl + (W - 2 * pl) * k / n : W / 2, y = v => pt + (H - pt - pb) * (1 - v / 100);
   const pts = C.map((v, k) => `${x(k).toFixed(1)},${y(v).toFixed(1)}`).join(' ');
-  const dots = (an.marks || []).map(m => `<circle cx="${x(m.i + 1)}" cy="${y(C[m.i + 1])}" r="4.5" fill="${MARK_C[m.t] || 'var(--ink)'}" stroke="var(--panel)" stroke-width="1.5"/>`).join('');
-  return `<svg class="curve" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">
+  // bolitas con su valor: inicio + jugadas de referencia; arriba o abajo para no taparse
+  const B = [{ k: 0, c: 'var(--dim)', v: an.ev0 ? evShort(an.ev0) : C[0] + ' %', t: 'Inicio' },
+    ...(an.marks || []).map(m => ({ k: m.i + 1, c: MARK_C[m.t] || 'var(--ink)', v: m.ev ? evShort(m.ev) : C[m.i + 1] + ' %', t: m.t }))];
+  const pills = B.map((b, j) => {
+    const px = Math.min(92, Math.max(8, x(b.k) / W * 100)), py = y(C[b.k]) / H * 100;
+    const up = j > 0 && B[j - 1] && Math.abs(x(B[j - 1].k) - x(b.k)) < 40 ? !B[j - 1].up : C[b.k] <= 60;
+    b.up = up;
+    return `<span class="pill${up ? ' up' : ''}" style="left:${px}%;top:${py}%;--c:${b.c}" title="${b.t}">${b.v}</span>`;
+  }).join('');
+  const dots = B.map(b => `<circle cx="${x(b.k)}" cy="${y(C[b.k])}" r="4" fill="${b.c}" stroke="var(--panel2)" stroke-width="1.5"/>`).join('');
+  return `<div class="curveBox"><svg class="curve" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">
     <line x1="0" x2="${W}" y1="${y(50)}" y2="${y(50)}" stroke="var(--line)" stroke-dasharray="3 3" vector-effect="non-scaling-stroke"/>
     <polygon points="${x(0)},${y(50)} ${pts} ${x(n)},${y(50)}" fill="var(--acc)" opacity=".12"/>
-    <polyline points="${pts}" fill="none" stroke="var(--acc)" stroke-width="2" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
-    <circle cx="${x(0)}" cy="${y(C[0])}" r="3.5" fill="var(--panel)" stroke="var(--dim)" stroke-width="1.5"/>${dots}</svg>`;
+    <polyline points="${pts}" fill="none" stroke="var(--acc)" stroke-width="2" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>${dots}</svg>${pills}</div>`;
 }
 async function cardHtml(an, opening, excludeId, isTraining, ext = {}) {
   const fam = opening?.family;
@@ -1995,8 +2014,8 @@ async function cardHtml(an, opening, excludeId, isTraining, ext = {}) {
   if (!isTraining) {
     const bal = `<b class="${d > 0 ? 'up' : d < 0 ? 'down' : ''}">${d > 0 ? '+' : d < 0 ? '−' : '±'}${Math.abs(d)}</b>`;
     if (an.curve?.length > 1) {
-      h += `<div class="cGraph"><div class="cRow"><span>Tus opciones de ganar</span><span class="balV">Balance ${bal}</span>${cmpTxt(an.pm, avg(a => a.pm), 0, 1.5)}</div>${curveSvg(an)}
-        <div class="chips2">${(an.marks || []).map(m => `<span><i style="background:${MARK_C[m.t] || 'var(--ink)'}"></i>${m.t} · j${m.no} <b>${m.ev ? evShort(m.ev) : '—'}</b></span>`).join('')}</div></div>`;
+      h += `<div class="cGraph"><div class="cRow"><span>Tus opciones de ganar${ext.color ? (ext.color === 'white' ? ' con blancas' : ' con negras') : ''}</span><span class="balV">Balance ${bal}</span>${cmpTxt(an.pm, avg(a => a.pm), 0, 1.5)}</div>${curveSvg(an)}
+        <div class="chips2"><span><i style="background:var(--dim)"></i>Inicio</span>${(an.marks || []).map(m => `<span><i style="background:${MARK_C[m.t] || 'var(--ink)'}"></i>${m.t} · j${m.no}</span>`).join('')}</div></div>`;
     } else {
       h += `<div class="cRow"><span>Balance de la apertura</span>${bal}${cmpTxt(an.pm, avg(a => a.pm), 0, 1.5)}</div>
       <div class="bal"><div class="balT"><span class="half"></span><i style="left:${lo}%;width:${Math.abs(d)}%" class="${d > 0 ? 'up' : d < 0 ? 'down' : ''}"></i><b class="m0" style="left:${an.from}%"></b><b class="m1" style="left:${an.to}%"></b></div>
@@ -2004,7 +2023,12 @@ async function cardHtml(an, opening, excludeId, isTraining, ext = {}) {
     }
   }
   h += `<div class="cRow"><span>Precisión</span><b>${an.acc.me != null ? an.acc.me + ' %' : '—'}</b>${isTraining ? '' : cmpTxt(an.acc.me, avg(a => a.acc.me), 0, 1.5)}${was(an.acc.me, pv?.acc.me)}</div>`;
-  h += `<div class="cErr">${errs.length ? errs.join(' · ') : 'Sin imprecisiones ni errores'}${an.rivalAr && !isTraining ? ` · rival ~${an.rivalAr}` : ''}</div>`;
+  h += `<div class="cErr">${errs.length ? errs.join(' · ') : 'Sin imprecisiones ni errores'}</div>`;
+  if (ext.rec || ext.id) {
+    const all = await games.all(), me0 = ext.rec || all.find(r => r.id === ext.id), pf = perfOf(me0);
+    if (pf != null) { const now = ratingOf(all), before = ratingOf(all, me0.id), dd = before != null && now != null ? now - before : null;
+      h += `<div class="cPerf">Rendimiento ${pf} · tu rating de aperturas ${now}${dd ? ` <span class="${dd > 0 ? 'up' : 'down'}">(${dd > 0 ? '+' : '−'}${Math.abs(dd)})</span>` : ''}</div>`; }
+  }
   if (!isTraining && fam && !prev.length) h += '<p class="note">Primera partida analizada en esta apertura: a partir de la siguiente verás la comparación con tu media.</p>';
   if (!isTraining) h += '<details class="det"><summary>¿Qué significan estos datos?</summary><p class="note">La nota (0–10) combina tu precisión en la apertura (70 %) y el balance (30 %). El gráfico muestra tus opciones de ganar según Stockfish en cada jugada (50 % = igualdad); el balance es lo que cambian desde el inicio hasta tu última jugada frente a la base de usuarios.</p></details>';
   h += `<details class="det"><summary>Ver detalle de jugadas</summary>${summaryTable(an)}</details>`;
@@ -2023,7 +2047,7 @@ async function showSummary(rec) {
     ...(rec.id ? [['Revisar partida', () => openReview(rec.id)]] : []),
     ['Nueva partida', () => newGame()],
   ], null, true);
-  $('dlgE').innerHTML = '<div id="dlgCard">' + await cardHtml(an, rec.opening, rec.id, !!rec.training, { id: rec.id }) + '</div>';
+  $('dlgE').innerHTML = '<div id="dlgCard">' + await cardHtml(an, rec.opening, rec.id, !!rec.training, { id: rec.id, color: rec.color }) + '</div>';
 }
 function summaryTable(an) {
   const num = (v, c) => v ? `<td class="nm" style="color:${c}">${v}</td>` : '<td class="nm z">–</td>';
@@ -2036,11 +2060,11 @@ function summaryTable(an) {
 // ---------- Revisión de partidas guardadas ----------
 // =====================================================================
 let rv = null, rvIdx = 0, cg2 = null;
-let rvLine = null;    // línea de prueba: { base, moves:[{san,fen,cls,ev,loss,pending}], i, retry, msg, ok, arrow }
+let rvLine = null, rvSeen = new Set();    // línea de prueba: { base, moves:[{san,fen,cls,ev,loss,pending}], i, retry, msg, ok, arrow }
 let rvSumKey = null;
 async function openReview(id, keepCtx) {
   if (!keepCtx) trainCtx = null;
-  rvTried = new Set();
+  rvTried = new Set(); rvSeen = new Set();
   const rec = await games.get(id);
   if (!rec) return;
   if (!rec.plies) { dialog('Partida sin detalle', 'De las partidas más antiguas solo se guarda el resumen.', [['Entendido', () => {}]]); return; }
@@ -2052,7 +2076,7 @@ async function openReview(id, keepCtx) {
   requestAnimationFrame(() => cg2.redrawAll());
   $('rvTitle').textContent = rec.opening ? rec.opening.name : 'Partida';
   const d = new Date(rec.date);
-  $('rvSub').textContent = `${d.getDate()}/${d.getMonth() + 1}/${d.getFullYear()} · ${rec.color === 'white' ? 'blancas' : 'negras'} · ${rec.res === 'open' && rec.how === 'novel' ? 'Fin de la base' : RES[rec.res]}${rec.training ? ' · entrenamiento' : ''}`;
+  $('rvSub').textContent = `${d.getDate()}/${d.getMonth() + 1}/${d.getFullYear()} · ${rec.color === 'white' ? 'blancas' : 'negras'} · ${rec.res === 'open' && rec.how === 'novel' ? 'Fin de la base' : RES[rec.res]}${rec.an?.rivalAr ? ' · rival ~' + rec.an.rivalAr : ''}${rec.training ? ' · entrenamiento' : ''}`;
   renderReview();
 }
 function scrollInside(box, el) {
@@ -2097,7 +2121,12 @@ function paintGameBadge() {
 function rvFen(i) { return i === 0 ? (rv.startFen || START_FEN) : rv.plies[i - 1].fen; }
 const destsOf = c => { const d = new Map(); for (const m of c.moves({ verbose: true })) { if (!d.has(m.from)) d.set(m.from, []); d.get(m.from).push(m.to); } return d; };
 function rvCurFen() { return rvLine ? (rvLine.i === 0 ? rvFen(rvLine.base) : rvLine.moves[rvLine.i - 1].fen) : rvFen(rvIdx); }
+async function markReviewed() {
+  if (!rv || rv.reviewed || rv.training) return;
+  rv.reviewed = true; await games.put(rv); checkProgress('Partida revisada');
+}
 function renderReview() {
+  if (!rvLine) { rvSeen.add(rvIdx); if (rvSeen.size > rv.plies.length) markReviewed(); }
   const fen = rvCurFen(), c = new Chess(fen);
   let p = null, fb = null;
   if (rvLine) { if (rvLine.i > 0) { p = rvLine.moves[rvLine.i - 1]; fb = rvLine.i > 1 ? rvLine.moves[rvLine.i - 2].fen : rvFen(rvLine.base); } }
@@ -2143,7 +2172,7 @@ function renderReview() {
   const key = rv.id + '|' + (rv.an?.at || 0);
   if (rvSumKey !== key) {
     rvSumKey = key;
-    if (rv.an) cardHtml(rv.an, rv.opening, rv.id, !!rv.training, { id: rv.id }).then(h => { if (rvSumKey === key) $('rvSum').innerHTML = h; });
+    if (rv.an) cardHtml(rv.an, rv.opening, rv.id, !!rv.training, { id: rv.id, color: rv.color }).then(h => { if (rvSumKey === key) $('rvSum').innerHTML = h; });
     else $('rvSum').innerHTML = '<p class="note">Partida sin analizar. Puedes mover piezas en el tablero para probar otras líneas: cada jugada se evalúa al momento.</p>';
   }
 }
@@ -2177,6 +2206,7 @@ async function rvMove(orig, dest) {
   if (rvLine === L) renderReview();
 }
 function rvRetry() {
+  markReviewed();
   const base = rvLine?.retry ? rvLine.base : rvIdx - 1;
   const first = !rvTried.has(base); rvTried.add(base);
   rvLine = { base, first, from: rvLine?.from ?? rvIdx, moves: [], i: 0, retry: true, ok: null, msg: `Busca una jugada mejor que ${esc(rv.plies[base].san)}.` };
@@ -2205,7 +2235,7 @@ async function analyzeReview() {
   const an = await analyzeLine(rv.startFen || START_FEN, rv.plies, rv.color, (k, t) => { $('rvAnalyze').textContent = `Analizando… ${Math.round(100 * k / t)} %`; });
   applyAnalysis(rv, an); await games.put(rv);
   analyzing = false; $('rvAnalyze').disabled = false; $('rvAnalyze').textContent = 'Analizar partida';
-  renderReview(); checkProgress('Partida analizada'); refreshStart();
+  renderReview(); checkProgress(anReason(an)); refreshStart();
 }
 const PACE_ES = { none: 'Sin reloj', bullet: 'Bala', blitz: 'Blitz', rapid: 'Rápida', classical: 'Clásica' };
 const lvlOf = r => { const rs = r.cfg?.ratings; return !rs ? null : rs.length === 1 ? LEVEL[rs[0]] : 'Varios'; };
@@ -2318,7 +2348,8 @@ async function checkProgress(reason) {
   const comp = all.reduce((a, r) => a + xpOf(r), 0) + 15 * trainedOk();
   const ach = achievements(all).filter(a => a[1]).map(a => a[0]);
   let snap = null; try { snap = JSON.parse(store.get('prog') || 'null'); } catch {}
-  if (!snap) { store.set('prog', JSON.stringify({ xp: comp, ach })); return; }
+  const rt = ratingOf(all), cat = catOf(rt);
+  if (!snap) { store.set('prog', JSON.stringify({ xp: comp, ach, cat })); return; }
   const xp = Math.max(snap.xp, comp);
   if (xp > snap.xp && reason) {
     toast(`<b>+${xp - snap.xp} XP</b> · ${reason}`);
@@ -2326,16 +2357,32 @@ async function checkProgress(reason) {
     if (b > a) toast(`⬆️ <b>¡Nivel ${b}!</b>`, 'lvl');
   }
   if (reason) for (const t of ach) if (!snap.ach.includes(t)) toast(`🏆 <b>Logro conseguido</b> · ${t}`, 'ach');
-  store.set('prog', JSON.stringify({ xp, ach: [...new Set([...snap.ach, ...ach])] }));
+  if (reason && cat && cat !== snap.cat) toast(snap.cat ? `📈 <b>Rating de aperturas: ${cat}</b> · ${rt}` : `📈 <b>Ya tienes rating de aperturas</b> · ${rt} · ${cat}`, 'lvl');
+  store.set('prog', JSON.stringify({ xp, ach: [...new Set([...snap.ach, ...ach])], cat: cat || snap.cat || null }));
 }
+// Rendimiento de una partida = rival + 8 × balance (tope ±400); solo si jugaste al menos 5 jugadas frente a la base
+function perfOf(r) {
+  if (!r || r.training || !r.an || !r.an.rivalAr || !r.plies) return null;
+  const R0 = r.refs || refPoints(r.plies, r.startFen || START_FEN);
+  if (R0.ui < 0 || r.plies.slice(0, R0.ui + 1).filter(p => p.mine).length < 5) return null;
+  return Math.round(r.an.rivalAr + Math.max(-400, Math.min(400, 8 * r.an.pm)));
+}
+// Rating de aperturas: media de los rendimientos de tus últimas 20 partidas válidas
+function ratingOf(all, excludeId) {
+  const P = all.filter(r => r.id !== excludeId).sort((a, b) => b.date - a.date).map(perfOf).filter(v => v != null).slice(0, 20);
+  return P.length ? Math.round(P.reduce((a, b) => a + b, 0) / P.length) : null;
+}
+const catOf = r => r == null ? null : r < 1400 ? 'Principiante' : r < 1800 ? 'Intermedio' : r < 2200 ? 'Avanzado' : 'Experto';
 const xpBank = comp => { try { return Math.max(comp, JSON.parse(store.get('prog') || '{}').xp || 0); } catch { return comp; } };
-const xpOf = r => 10 + (r.an ? 5 : 0) + (r.an && r.an.pm >= 0 ? 5 : 0) + (r.an && !(r.an.counts.me.grave) ? 5 : 0) + (r.trainOk ? 15 : 0);
+const xpOf = r => 10 + (r.reviewed ? 5 : 0) + (r.an && !r.training && r.an.pm >= 0 ? 5 : 0) + (r.an && !(r.an.counts.me.grave) ? 5 : 0) + (r.trainOk ? 15 : 0);
+// Motivo del aviso tras el análisis
+const anReason = an => [an.pm >= 0 ? 'Buena apertura' : null, !an.counts.me.grave ? 'Sin errores graves' : null].filter(Boolean).join(' · ') || 'Partida analizada';
 const levelOf = xp => { let l = 1, need = 100, acc = 0; while (xp >= acc + need) { acc += need; l++; need = Math.round(need * 1.25); } return { l, cur: xp - acc, need }; };
 function mastery(list) {
-  const an = list.filter(r => r.an), acc = an.length ? an.reduce((a, r) => a + (r.an.acc.me || 0), 0) / an.length : 0;
-  if (list.length >= 30 && acc >= 88) return 'Maestro';
-  if (list.length >= 15 && acc >= 80) return 'Experto';
-  if (list.length >= 5 && acc >= 70) return 'Practicante';
+  const an = list.filter(r => r.an), m = an.length ? an.reduce((a, r) => a + (ptsOf(r.an) || 0), 0) / an.length : 0;
+  if (list.length >= 30 && m >= 8) return 'Maestro';
+  if (list.length >= 15 && m >= 7) return 'Experto';
+  if (list.length >= 5 && m >= 6) return 'Practicante';
   return 'Aprendiz';
 }
 function streak(all) {
@@ -2376,9 +2423,12 @@ async function renderStats() {
   const errList = Object.values(errs).sort((a, b) => b.n - a.n).slice(0, 5);
   const sg = v => v == null ? '—' : (v > 0 ? '+' : '') + v;
   const ach = achievements(all);
-  let h = `<div class="stbox"><div class="kp"><b>${all.length}</b><span>partidas</span></div><div class="kp"><b>${accAvg ?? '—'}${accAvg != null ? ' %' : ''}</b><span>precisión media</span></div><div class="kp"><b>${streak(all)}</b><span>días de racha</span></div></div>
+  const rt = ratingOf(all), nPerf = all.map(perfOf).filter(v => v != null).length;
+  const rating = `<div class="rtBox">${rt != null ? `<div><span>Rating de aperturas</span><b>${rt}</b><em>${catOf(rt)}</em></div><p class="note">Contra usuarios. Cada partida rinde lo que el rating de tu rival más 8 puntos por cada punto de balance de la apertura (máximo ±400); tu rating es la media de tus últimas ${Math.min(20, nPerf)} partidas.</p>`
+    : '<div><span>Rating de aperturas</span><b>—</b></div><p class="note">Aparecerá tras tu primera partida analizada contra usuarios con al menos 5 jugadas tuyas frente a la base.</p>'}</div>`;
+  let h = rating + `<div class="stbox"><div class="kp"><b>${all.length}</b><span>partidas</span></div><div class="kp"><b>${accAvg ?? '—'}${accAvg != null ? ' %' : ''}</b><span>precisión media</span></div><div class="kp"><b>${streak(all)}</b><span>días de racha</span></div></div>
     <div><h3>Experiencia</h3><div class="xp"><b>Nivel ${lv.l}</b><span>${xp} XP · ${lv.need - lv.cur} para el siguiente</span></div><div class="prog"><i style="width:${Math.round(100 * lv.cur / lv.need)}%"></i></div>
-    <p class="note">Ganas experiencia por jugar (10), analizar (5), salir de la apertura sin perder opciones (5), no cometer errores graves (5) y superar entrenamientos (15).</p></div>`;
+    <p class="note">Ganas experiencia por jugar (10), salir de la apertura sin perder opciones (5), no cometer errores graves (5), revisar la partida (5) y superar posiciones en Entrenar (15). Nunca baja.</p></div>`;
   h += `<div><h3>Tus aperturas</h3>${famRows.length ? `<table class="sum"><thead><tr><th>Apertura</th><th>Partidas</th><th>Puntos</th><th>Dominio</th></tr></thead><tbody>${famRows.map(r => `<tr><td>${esc(r.f)}${r.trend != null ? ` <span class="tr ${r.trend >= 0 ? 'up' : 'down'}">${r.trend >= 0 ? '▲' : '▼'}</span>` : ''}</td><td>${r.n}</td><td>${r.pm == null ? '—' : nf(r.pm, 1)}</td><td>${r.m}</td></tr>`).join('')}</tbody></table>` : '<p class="note">Juega unas partidas para ver tus aperturas.</p>'}
     <p class="note">Puntos: media de los puntos de la apertura (0–10) en tus partidas analizadas, sin contar entrenamientos. ▲▼: tendencia de tus 5 últimas.</p></div>`;
   const worst = famRows.filter(r => r.pm != null && r.n >= 2).sort((a, b) => a.pm - b.pm).slice(0, 3);
