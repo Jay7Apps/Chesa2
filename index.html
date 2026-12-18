@@ -549,7 +549,7 @@ input[type=range]{width:100%;accent-color:var(--acc);padding:0;min-height:32px;b
 <section id="settings" class="screen">
   <div class="sheet" id="paneMain">
     <header><h2>Opciones</h2><button class="icon" id="closeSet" aria-label="Cerrar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button></header>
-    <section class="acc" id="accPlay"><button class="accH">Partida actual<span class="chev" aria-hidden="true">›</span></button><div class="accB">
+    <section class="acc" id="accPlay"><button class="accH">Partida<span class="chev" aria-hidden="true">›</span></button><div class="accB">
     <div id="setPlay">
       <div class="two"><button id="undo" class="ib"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg>Deshacer</button><button id="redo" class="ib"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 14 5-5-5-5"/><path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13"/></svg>Rehacer</button></div>
       <button id="sfBtn" style="width:100%;margin-top:8px" disabled>Analizar n/d con Stockfish</button>
@@ -559,11 +559,11 @@ input[type=range]{width:100%;accent-color:var(--acc);padding:0;min-height:32px;b
       <div class="rowx" style="margin-top:10px"><span style="font-size:14px">Guardar la partida en curso al cerrar la app</span><button id="saveTg" style="min-width:64px"></button></div>
     </div>
     </div></section>
-    <section class="acc" id="accNew"><button class="accH">Nueva partida<span class="chev" aria-hidden="true">›</span></button><div class="accB">
+    <section class="acc" id="accNew"><button class="accH">Juego<span class="chev" aria-hidden="true">›</span></button><div class="accB">
       <div id="optNewBody"></div>
       <button class="main" id="optStart" style="width:100%">Empezar</button>
     </div></section>
-    <section class="acc" id="accGame"><button class="accH">Juego<span class="chev" aria-hidden="true">›</span></button><div class="accB">
+    <section class="acc" id="accGame"><button class="accH">Análisis<span class="chev" aria-hidden="true">›</span></button><div class="accB">
     <div>
       <h3>Mostrar datos de cada jugada</h3>
       <div class="rowx" style="margin-bottom:10px"><span style="font-size:14px">Clasificación sobre la pieza (tras analizar)</span><button id="badgeTg" style="min-width:64px"></button></div>
@@ -604,7 +604,7 @@ input[type=range]{width:100%;accent-color:var(--acc);padding:0;min-height:32px;b
       <button id="logoutBtn" style="width:100%">Cerrar sesión</button>
       <div style="margin-top:14px"><h3>Ahorro de peticiones a Lichess</h3>
         <div class="seg" id="saverSeg"><button data-sv="off">Desactivado</button><button data-sv="auto">Automático (bala)</button><button data-sv="always">Siempre</button></div>
-        <p class="note">Con el ahorro: tras salir de la base ya no se vuelve a ella en esa partida, el rango se amplía de un salto y la evaluación de cada jugada no se pide durante la partida (al terminar se calculan las del resumen, y las demás con «Analizar con Stockfish», sin consultar a Lichess).</p>
+        <p class="note">Con el ahorro, durante la partida solo se pide a Lichess la jugada del rival: el % de tus jugadas sale de la memoria si ya lo tenías y el resto se completa al terminar, sin prisa. Además, tras salir de la base ya no se vuelve a ella en esa partida, el rango se amplía de un salto y la evaluación de cada jugada no se pide (la hace el resumen rápido en tu móvil). Recomendado en bala. Todas las consultas a Lichess van siempre de una en una y la jugada del rival tiene prioridad.</p>
       </div>
       <div class="rowx" style="margin-top:12px"><span style="font-size:14px">Recordar posiciones consultadas (recomendado)</span><button id="memTg" style="min-width:64px"></button></div>
       <p class="note" id="memInfo" style="margin:0"></p>
@@ -1116,7 +1116,41 @@ const idb = (() => {
 })();
 let memPuts = 0;
 let currentRecId = null, lastAn = null, recPut = Promise.resolve();   // partida guardada en curso · último análisis de la partida actual
-async function explore(fen, set) {
+// Cola única: una petición a la vez (pautas de Lichess), por prioridad.
+// 0 = jugada del rival (pasa delante y cancela lo que haya en curso) · 1 = % de tu jugada · 2 = evaluación de la notación
+// 3 = análisis (nube, libro de maestros) · 4 = completar datos tras la partida. Si Lichess pide esperar, toda la cola espera.
+const lq = { q: [], cur: null, timer: null };
+function lichessFetch(url, pri = 3) {
+  return new Promise((resolve, reject) => {
+    const job = { url, pri, resolve, reject, ctrl: null };
+    lq.q.push(job); lq.q.sort((a, b) => a.pri - b.pri);
+    if (pri === 0 && lq.cur && lq.cur.pri > 0) { lq.cur.pre = true; lq.cur.ctrl.abort(); }
+    lqPump();
+  });
+}
+async function lqPump() {
+  if (lq.cur || !lq.q.length) return;
+  const wait = rateUntil - Date.now();
+  if (wait > 0) {
+    // la jugada del rival no se queda en cola: avisa al momento (barra de espera); el resto espera su turno
+    lq.q.filter(j => j.pri === 0).forEach(j => j.reject(new Error('limite')));
+    lq.q = lq.q.filter(j => j.pri !== 0);
+    if (lq.q.length && !lq.timer) lq.timer = setTimeout(() => { lq.timer = null; lqPump(); }, wait + 50);
+    return;
+  }
+  const job = lq.q.shift(); lq.cur = job; job.ctrl = new AbortController(); job.pre = false;
+  try {
+    const r = await fetch(job.url, { headers: { Authorization: 'Bearer ' + token() }, signal: job.ctrl.signal });
+    if (r.status === 429) rateUntil = Date.now() + 60000;
+    const data = r.ok ? await r.json() : null;
+    job.resolve({ status: r.status, ok: r.ok, data });
+  } catch (e) {
+    if (job.pre) { lq.q.push(job); lq.q.sort((a, b) => a.pri - b.pri); }   // cancelada por la jugada del rival: vuelve a la cola
+    else job.reject(e);
+  }
+  lq.cur = null; lqPump();
+}
+async function explore(fen, set, pri = 0, cacheOnly = false) {
   const key = [fen, set.speeds.join(','), set.ratings.join(',')].join('|');
   if (cache.has(key)) return cache.get(key);
   if (memOn) {
@@ -1129,15 +1163,16 @@ async function explore(fen, set) {
       }
     } catch {}
   }
+  if (cacheOnly) throw new Error('nocache');
   if (!token()) throw new Error('token');
-  if (Date.now() < rateUntil) throw new Error('limite');
+  if (pri <= 1 && Date.now() < rateUntil) throw new Error('limite');
   const url = 'https://explorer.lichess.ovh/lichess?variant=standard&moves=30&topGames=0&recentGames=0'
     + '&speeds=' + set.speeds.join(',') + '&ratings=' + set.ratings.join(',') + '&fen=' + encodeURIComponent(fen);
-  const r = await fetch(url, { headers: { Authorization: 'Bearer ' + token() } });
+  const r = await lichessFetch(url, pri);
   if (r.status === 401) throw new Error('token');
-  if (r.status === 429) { rateUntil = Date.now() + 60000; throw new Error('limite'); }
+  if (r.status === 429) throw new Error('limite');
   if (!r.ok) throw new Error('http ' + r.status);
-  const d = await r.json();
+  const d = r.data;
   const wt = fen.split(' ')[1] === 'w';
   const moves = d.moves.map(m => { const n = m.white + m.draws + m.black; return { san: m.san, n, ar: m.averageRating || null, s: n ? ((wt ? m.white : m.black) + m.draws / 2) / n : null }; });
   const res = { moves, total: moves.reduce((a, m) => a + m.n, 0) };
@@ -1150,15 +1185,43 @@ async function explore(fen, set) {
   return res;
 }
 // Jugadas de usuarios para una posición: rango inicial y, si no basta, rango ampliado
-async function bookData(fen) {
-  const d = await explore(fen, primarySet());
+async function bookData(fen, pri = 0, cacheOnly = false) {
+  const d = await explore(fen, primarySet(), pri, cacheOnly);
   if (d.total >= rival.min) return { d, src: 'base' };
   const ex = expandedSet();
-  for (const set of saverActive() ? (ex ? [ex] : []) : expansionSteps()) {
-    const d2 = await explore(fen, set);
+  for (const set of saverActive() || pri >= 4 ? (ex ? [ex] : []) : expansionSteps()) {
+    const d2 = await explore(fen, set, pri, cacheOnly);
     if (d2.total >= rival.min) return { d: d2, src: 'amp', set };
   }
   return null;
+}
+// Datos de la base para la comparativa: rating medio de quienes la juegan, puntuación, mejor alternativa habitual y si es la más jugada
+function bkOf(d, san) {
+  const m = d.moves.find(x => x.san === san);
+  if (!m || m.s == null) return null;
+  const pop = d.moves.filter(x => x.s != null && x.n >= d.total * 0.05);
+  return { ar: m.ar, s: m.s, best: Math.max(m.s, ...pop.map(x => x.s)), top: d.moves.every(x => x.n <= m.n) };
+}
+// Tras la partida: completa el % y los datos de la base de tus jugadas que no se pidieron (ahorro o espera de Lichess)
+async function backfillUser(id) {
+  const rec = await games.get(id);
+  if (!rec || !rec.plies || !token()) return;
+  const R0 = rec.refs || refPoints(rec.plies, rec.startFen || START_FEN);
+  const todo = rec.plies.map((p, i) => [p, i]).filter(([p, i]) => p.mine && p.pct == null && i <= R0.ui + 1);
+  if (!todo.length) return;
+  let changed = false;
+  for (const [p, i] of todo) {
+    const fb = i === 0 ? rec.startFen || START_FEN : rec.plies[i - 1].fen;
+    try {
+      const b = await bookData(fb, 4);
+      if (b) { p.pct = pctOf(b.d, p.san); p.src = b.src; const k = bkOf(b.d, p.san); if (k) p.bk = k; changed = true; }
+    } catch { break; }
+  }
+  if (!changed) return;
+  const cur = await games.get(id);
+  if (cur?.plies) { todo.forEach(([p, i]) => { Object.assign(cur.plies[i], { pct: p.pct, src: p.src, bk: p.bk }); }); await games.put(cur); }
+  if (id === currentRecId && plies.length === rec.plies.length) { todo.forEach(([p, i]) => { Object.assign(plies[i], { pct: p.pct, src: p.src, bk: p.bk }); }); render(); saveGame(); }
+  if (rv && rv.id === id && cur) { rv = cur; renderReview(); }
 }
 function pctOf(data, san) {
   if (!data || !data.total) return null;
@@ -1244,9 +1307,9 @@ async function evaluate(fen) {
   else if (c.isDraw()) ev = { cp: 0 };
   else {
     try {
-      const r = await fetch(LICHESS + '/api/cloud-eval?multiPv=1&fen=' + encodeURIComponent(fen), { headers: { Authorization: 'Bearer ' + token() } });
+      const r = await lichessFetch(LICHESS + '/api/cloud-eval?multiPv=1&fen=' + encodeURIComponent(fen), 2);
       if (r.ok) {
-        const pv = (await r.json()).pvs?.[0];
+        const pv = r.data?.pvs?.[0];
         if (pv) ev = pv.mate != null ? { mate: pv.mate } : { cp: pv.cp };
       }
     } catch {}
@@ -1322,17 +1385,16 @@ async function onUserMove(from, to) {
   busy = true; sync([from, to]); render(); liveStep();
   if (curMode() !== 'sf' && !(saverActive() && phase === 'sf')) {
     try {
-      const b = await bookData(fenBefore);
+      const b = await bookData(fenBefore, 1, saverActive());   // con ahorro: solo si ya está en memoria
       if (id !== gameId) return;
       if (b) {
         ply.pct = pctOf(b.d, mv.san); ply.src = b.src;
         // para la comparativa con la base: rating medio de quienes la juegan, puntuación, mejor alternativa popular y si es la más jugada
-        const m = b.d.moves.find(x => x.san === mv.san);
-        if (m && m.s != null) { const pop = b.d.moves.filter(x => x.s != null && x.n >= b.d.total * 0.05); ply.bk = { ar: m.ar, s: m.s, best: Math.max(m.s, ...pop.map(x => x.s)), top: b.d.moves.every(x => x.n <= m.n) }; }
+        const k = bkOf(b.d, mv.san); if (k) ply.bk = k;
       }
       render();
     } catch (e) {
-      if (e.message === 'limite') { /* sin % esta vez; la espera se gestiona en el turno del rival */ }
+      if (e.message === 'limite' || e.message === 'nocache') { /* sin % por ahora: se completa al terminar la partida */ }
       else {
       busy = false; sync([from, to]);
       if (chess.isGameOver()) { stopClock(); gameOverEnd(); return; }   // la partida acabó con tu jugada
@@ -1657,7 +1719,7 @@ function recordGame(res, how) {
   currentRecId = rec.id;
   const full = { ...rec, startFen, training, refs: evalTargets(P), plies: P.map(p => ({ ...p })) };
   if (lastAn && lastAn.n === P.length) applyAnalysis(full, lastAn.an);
-  recPut = (async () => { full.opening = training?.opening || await openingOf(startFen, P); await games.put(full); games.trim(); refreshStart(); checkProgress('Partida jugada'); })();
+  recPut = (async () => { full.opening = training?.opening || await openingOf(startFen, P); await games.put(full); games.trim(); refreshStart(); checkProgress('Partida jugada'); backfillUser(full.id); })();
   refreshStart();
   (async () => {
     rec.open.ev = await evFor(P[oi]);
@@ -1768,10 +1830,9 @@ async function evalMulti0(fen, useCloud, ms) {
   if (c.isDraw()) return { best: { ev: { cp: 0 } }, second: null };
   if (useCloud && token() && Date.now() >= rateUntil) {
     try {
-      const r = await fetch(LICHESS + '/api/cloud-eval?multiPv=2&fen=' + encodeURIComponent(fen), { headers: { Authorization: 'Bearer ' + token() } });
-      if (r.status === 429) rateUntil = Date.now() + 60000;
+      const r = await lichessFetch(LICHESS + '/api/cloud-eval?multiPv=2&fen=' + encodeURIComponent(fen), 3);
       if (r.ok) {
-        const pvs = (await r.json()).pvs || [];
+        const pvs = r.data?.pvs || [];
         if (pvs[0]) return { best: { ev: toCp(pvs[0]), uci: pvs[0].moves.split(' ')[0] }, second: pvs[1] ? { ev: toCp(pvs[1]) } : null };
       }
     } catch {}
@@ -1806,10 +1867,9 @@ async function inMasters(fen, san) {
   if (!d && memOn) { try { const v = await idb.get('M|' + fen); if (v) d = v.d; } catch {} }
   if (!d) {
     try {
-      const r = await fetch('https://explorer.lichess.ovh/masters?moves=30&topGames=0&fen=' + encodeURIComponent(fen), { headers: { Authorization: 'Bearer ' + token() } });
-      if (r.status === 429) { rateUntil = Date.now() + 60000; return false; }
+      const r = await lichessFetch('https://explorer.lichess.ovh/masters?moves=30&topGames=0&fen=' + encodeURIComponent(fen), 3);
       if (!r.ok) return false;
-      const j = await r.json();
+      const j = r.data;
       d = j.moves.map(m => ({ san: m.san, n: m.white + m.draws + m.black }));
       if (memOn) idb.put('M|' + fen, { d, t: Date.now(), u: Date.now(), b: fen.length + JSON.stringify(d).length }).catch(() => {});
     } catch { return false; }
