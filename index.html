@@ -490,7 +490,7 @@ td.cur span.san{background:var(--sel);border-radius:3px;padding:0 3px}
     <span class="sp"></span>
     <button class="icon" id="navBack" aria-label="Jugada anterior"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button>
     <button class="icon" id="navFwd" aria-label="Jugada siguiente"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></button>
-    <div id="navPop" hidden><button id="popResign">Abandonar</button><button id="popSettings">Ajustes</button><button id="popFlip">Rotar tablero</button><button id="popMode">A ciegas</button></div>
+    <div id="navPop" hidden><button id="popResign">Abandonar</button><button id="popCont" hidden>Continuar vs Stockfish</button><button id="popSettings">Ajustes</button><button id="popFlip">Rotar tablero</button><button id="popMode">A ciegas</button></div>
   </div>
 </section>
 
@@ -566,8 +566,8 @@ input[type=range]{width:100%;accent-color:var(--acc);padding:0;min-height:32px;b
     <section class="acc" id="accGame"><button class="accH">Análisis<span class="chev" aria-hidden="true">›</span></button><div class="accB">
     <div>
       <h3>Mostrar datos de cada jugada</h3>
-      <div class="rowx" style="margin-bottom:10px"><span style="font-size:14px">Clasificación sobre la pieza (tras analizar)</span><button id="badgeTg" style="min-width:64px"></button></div>
-      <div class="chips" id="showChips"><button data-show="pct">Frecuencia</button><button data-show="ev">Evaluación</button><button data-show="cls">Clasificación</button><button data-show="time">Tiempo</button></div>
+      <div class="rowx" style="margin-bottom:10px"><span style="font-size:14px">Clasificación sobre la pieza (en la revisión)</span><button id="badgeTg" style="min-width:64px"></button></div>
+      <div class="chips" id="showChips"><button data-show="pct">Frecuencia</button><button data-show="ev">Evaluación</button><button data-show="time">Tiempo</button></div>
       <div class="rowx" style="margin-top:10px"><span style="font-size:14px">Evaluar la apertura tras la jugada</span><select class="min" id="openN"><option>6</option><option>8</option><option>10</option><option>12</option><option>15</option><option>20</option></select></div>
     </div>
     <div>
@@ -1040,7 +1040,7 @@ function cell(p) {
     }
   }
   const tm = vis.time && p.time != null ? `<span class="pct">${fmtS(p.time)}</span>` : '';
-  const cl = vis.cls && p.cls ? `<span class="cl" style="color:${CLS[p.cls].c}">${CLS[p.cls].s}</span>` : '';
+  const cl = '';   // la clasificación solo se ve al revisar la partida
   return `<span class="san">${esc(p.san)}</span>${cl}${info}${vis.ev ? fmtEv(p.ev) : ''}${tm}`;
 }
 // Filas de notación: [nº, blancas, negras], teniendo en cuenta si se empieza con negras
@@ -1185,15 +1185,41 @@ async function explore(fen, set, pri = 0, cacheOnly = false) {
   return res;
 }
 // Jugadas de usuarios para una posición: rango inicial y, si no basta, rango ampliado
+// expAt: paso de ampliación en el que juega ahora el rival (-1 = aún no ha jugado; 0 = tu rango)
+let expAt = -1;
 async function bookData(fen, pri = 0, cacheOnly = false) {
-  const d = await explore(fen, primarySet(), pri, cacheOnly);
-  if (d.total >= rival.min) return { d, src: 'base' };
   const ex = expandedSet();
-  for (const set of saverActive() || pri >= 4 ? (ex ? [ex] : []) : expansionSteps()) {
-    const d2 = await explore(fen, set, pri, cacheOnly);
-    if (d2.total >= rival.min) return { d: d2, src: 'amp', set };
+  const L = [primarySet(), ...(saverActive() || pri >= 4 ? (ex ? [ex] : []) : expansionSteps())];
+  const last = L.length - 1, enough = d => d.total >= rival.min;
+  const out = (i, d) => ({ d, src: i === 0 ? 'base' : 'amp', set: L[i] });
+  // Tu jugada: una sola petición, en el rango donde está jugando el rival
+  if (pri === 1) {
+    const i = Math.min(Math.max(expAt, 0), last), d = await explore(fen, L[i], pri, cacheOnly);
+    return d.total ? out(i, d) : null;
   }
-  return null;
+  // Datos tras la partida: tu rango y, si no basta, el salto al más amplio
+  if (pri >= 4) {
+    for (let i = 0; i <= last; i += Math.max(1, last)) { const d = await explore(fen, L[i], pri, cacheOnly); if (enough(d)) return out(i, d); }
+    return null;
+  }
+  // Jugada del rival: se empieza donde se quedó la ampliación (no se repiten pasos que casi seguro fallan)
+  const from = Math.min(Math.max(expAt, 0), last);
+  const take = (i, d) => { expAt = i; return out(i, d); };
+  let wide = null;
+  if (from === 0) {
+    const d = await explore(fen, L[0], pri, cacheOnly);
+    if (enough(d)) return take(0, d);
+    if (!last) return null;
+  }
+  // Ya ampliando: primero el rango más amplio; si ahí tampoco hay partidas, la base se acabó con una sola petición
+  wide = await explore(fen, L[last], pri, cacheOnly);
+  if (!enough(wide)) return null;
+  // Hay partidas: se busca el paso más cercano a tu rango, a partir de donde se quedó
+  for (let i = Math.max(from, 1); i < last; i++) {
+    const d = await explore(fen, L[i], pri, cacheOnly);
+    if (enough(d)) return take(i, d);
+  }
+  return take(last, wide);
 }
 // Datos de la base para la comparativa: rating medio de quienes la juegan, puntuación, mejor alternativa habitual y si es la más jugada
 function bkOf(d, san) {
@@ -1673,10 +1699,14 @@ function timeOut(mine) {
     ['Nueva partida', () => newGame()],
   ]);
 }
+function continueVsSF(id = gameId) {
+  novelAt = false; recorded = false; paintNav(); modeOverride = 'mixed'; phase = 'sf'; render();
+  if (id === gameId) { busy = true; opponentMove(id); }
+}
 function novelDialog(id) {
   novelAt = true; paintNav();
   endDialog('Fin de la base de usuarios', `Sin más jugadas de usuarios en el rango elegido desde la jugada ${moveNo(plies.length, startFen)}.`, [
-    ['Continuar vs Stockfish (modo mixto)', () => { novelAt = false; recorded = false; paintNav(); modeOverride = 'mixed'; phase = 'sf'; render(); if (id === gameId) { busy = true; opponentMove(id); } }],
+    ['Continuar vs Stockfish (modo mixto)', () => continueVsSF(id)],
     ['Nueva partida', () => newGame()],
     ['Cerrar', () => {}],
   ]);
@@ -2174,10 +2204,7 @@ const BADGE_ICON = {
   grave: qT('??', 12.5),
   perdida: '<path d="M6.5 6.5l7 7M13.5 6.5l-7 7" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/>',
 };
-function paintGameBadge() {
-  const i = viewIdx == null ? plies.length : viewIdx;
-  paintBadge($('boardBox'), cg?.state?.orientation || me, i > 0 ? plies[i - 1] : null, i > 1 ? plies[i - 2].fen : startFen);
-}
+function paintGameBadge() { paintBadge($('boardBox'), me, null, null); }   // solo en la revisión
 function rvFen(i) { return i === 0 ? (rv.startFen || START_FEN) : rv.plies[i - 1].fen; }
 const destsOf = c => { const d = new Map(); for (const m of c.moves({ verbose: true })) { if (!d.has(m.from)) d.set(m.from, []); d.get(m.from).push(m.to); } return d; };
 function rvCurFen() { return rvLine ? (rvLine.i === 0 ? rvFen(rvLine.base) : rvLine.moves[rvLine.i - 1].fen) : rvFen(rvIdx); }
@@ -2539,7 +2566,7 @@ function newGame(color, opts = {}) {
   startFen = opts.fen || START_FEN;
   training = opts.fen ? { fen: opts.fen, opening: opts.opening || null } : null;
   me = opts.fen ? (startFen.split(' ')[1] === 'w' ? 'white' : 'black') : side === 'random' ? (Math.random() < 0.5 ? 'white' : 'black') : side;
-  recorded = false; novelAt = false; turnStart = null; ended = false; currentRecId = null; lastAn = null;
+  recorded = false; novelAt = false; turnStart = null; ended = false; currentRecId = null; lastAn = null; expAt = -1;
   gameId++; started = true;
   chess = new Chess(startFen); plies = []; busy = false; entry = []; redoStack = []; modeOverride = null; phase = initialPhase();
   if (forceDone) forceDone();
@@ -2977,7 +3004,8 @@ $('navBack').addEventListener('click', () => navStep(-1));
 $('navFwd').addEventListener('click', () => navStep(1));
 $('navMenu').addEventListener('click', e => {
   e.stopPropagation();
-  const over = !started || ended || chess.isGameOver();
+  const over = !started || ended || chess.isGameOver() || novelAt;   // sin base (solo usuarios) = partida terminada
+  $('popCont').hidden = !(novelAt && !ended && !chess.isGameOver());
   $('popResign').textContent = over ? 'Nueva partida' : 'Abandonar';
   $('popResign').disabled = !over && !plies.some(p => p.mine);
   $('popFlip').hidden = blind;
@@ -2986,6 +3014,7 @@ $('navMenu').addEventListener('click', e => {
 });
 document.addEventListener('click', e => { if (!e.target.closest('#navPop')) $('navPop').hidden = true; });
 $('popResign').addEventListener('click', () => { $('navPop').hidden = true; if ($('popResign').textContent === 'Nueva partida') newGame(); else resign(); });
+$('popCont').addEventListener('click', () => { $('navPop').hidden = true; continueVsSF(); });
 $('popFlip').addEventListener('click', () => { $('navPop').hidden = true; cg.toggleOrientation(); paintGameBadge(); });
 $('popMode').addEventListener('click', () => { $('navPop').hidden = true; setBlind(!blind); sync(); render(); });
 $('popSettings').addEventListener('click', () => { $('navPop').hidden = true; openSettings(); });
