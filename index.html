@@ -135,6 +135,14 @@ table.evT th,table.evT td{padding:2px 14px 2px 0;text-align:left}table.evT th{co
 .cAnBtn{min-height:44px;margin-top:4px}
 .cBack{justify-self:start;background:none;border:0;color:var(--amp);font-size:14px;min-height:36px;padding:0}
 .cRev{min-height:44px}
+/* ---------- panel Rival: bases de jugadores ---------- */
+.bsec{display:grid;gap:8px}
+.bsec h4{margin:6px 0 0;font-size:13px;font-weight:500;color:var(--dim)}
+.seg.dis button,.lv.dis .r{opacity:.55}
+.seg.lvcat button{font-size:12.5px;padding:6px 2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.seg.lvcat button.has{box-shadow:inset 0 -3px 0 var(--acc)}
+.seg.pace button{font-size:13px}
+.lv.lv3 .r{grid-template-columns:1fr 1fr 1fr!important}
 /* ---------- avisos de experiencia y logros ---------- */
 #toasts{position:fixed;top:calc(env(safe-area-inset-top) + 10px);left:50%;transform:translateX(-50%);z-index:9999;display:grid;gap:6px;pointer-events:none;width:min(92vw,380px)}
 .toast{background:var(--panel);color:var(--ink);border:1px solid var(--acc);border-radius:12px;padding:10px 14px;font-size:14px;box-shadow:0 6px 20px rgba(0,0,0,.35);animation:tIn .25s ease-out;transition:opacity .4s,transform .4s}
@@ -732,14 +740,18 @@ try { rival = { ...DEF, ...JSON.parse(store.get('rival') || '{}') }; } catch {}
 if (!store.get('rival') && store.get('speed')) { rival.speeds = [store.get('speed')]; rival.ratings = [+store.get('rating') || 2000]; }
 const saveRival = () => store.set('rival', JSON.stringify(rival));
 function trimSingle() { for (const k of ['speeds', 'ratings', 'exSpeeds', 'exRatings']) rival[k] = rival[k].slice(0, 1); }
-if (!rival.multi) trimSingle();
+// Migración: «selección múltiple» y «vincular ritmos» pasan a ser el modo de la base principal
+if (!rival.base) rival.base = rival.multi ? 'multi' : 'link';
+if (!rival.pace) rival.pace = ['rapid', 'blitz', 'bullet', 'classical'].find(s => rival.speeds.includes(s)) || 'rapid';
+if (rival.base === 'link') { rival.speeds = [rival.pace]; rival.ratings = rival.ratings.slice(0, 1); }
+if (rival.base === 'all') { rival.speeds = [...SPEEDS]; rival.ratings = [...BUCKETS]; }
 
 const lo = b => b === 0 ? 600 : b;
 const hi = b => b === 2500 ? 2800 : BUCKETS[BUCKETS.indexOf(b) + 1] - 1;
 const r50 = x => Math.round(x / 50) * 50;
 const mainSpeed = () => ['rapid', 'blitz', 'bullet', 'classical'].find(s => rival.speeds.includes(s)) || 'rapid';
 // Ritmo de la partida (reloj): el del rival si están vinculados, o uno propio si no
-const gamePace = () => rival.linkPace || !rival.pace ? mainSpeed() : rival.pace;
+const gamePace = () => rival.pace || mainSpeed();
 function toCC(x) {
   const t = CC[mainSpeed()];
   let i = 0; while (i < t.length - 2 && x > t[i + 1][0]) i++;
@@ -874,7 +886,7 @@ function renderSetup() {
       () => seg('side', side, [['white', 'Blancas'], ['black', 'Negras'], ['random', 'Aleatorio']])],
     ['opp', 'Oponente', { users: 'Usuarios', mixed: 'Mixto', sf: 'Stockfish' }[rival.mode],
       () => seg('opp', rival.mode, [['users', 'Usuarios'], ['mixed', 'Mixto'], ['sf', 'Stockfish']]) + cfg('rival')],
-    ['lvl', 'Nivel', one != null ? `${LEVEL[one]} · ${bLabel(one)}` : 'Varios niveles',
+    ['lvl', 'Nivel', rival.base === 'all' ? 'Todos los niveles' : one != null ? `${LEVEL[one]} · ${bLabel(one)}` : 'Varios niveles',
       () => seg('lvl', one != null ? LEVEL[one] : '', LEVELS.map(l => [l, l]))
         + (one != null ? chips('rt', String(one), BUCKETS.filter(b => LEVEL[b] === LEVEL[one]).map(String), v => bLabel(+v)) : '') + cfg('rival')],
     ['pace', 'Ritmo', rival.clock ? `${SPEED_ES[gamePace()]} · ${rival.tc}` : 'Sin reloj',
@@ -885,11 +897,17 @@ function renderSetup() {
       <button class="srow" data-row="${id}"><span class="lab">${lab}</span><span class="val">${esc(val)}</span><span class="chev" aria-hidden="true">${openRow === id ? '⌃' : '›'}</span></button>
       ${openRow === id ? `<div class="sopt">${opts()}</div>` : ''}</div>`).join('');
   $('setupBody').innerHTML = html;
-  $('optNewBody').innerHTML = html;
+  // En Opciones → Juego, Nivel y Ritmo llevan directamente a su configuración
+  $('optNewBody').innerHTML = rows.map(([id, lab, val, opts]) => (id === 'lvl' || id === 'pace')
+    ? `<div class="sitem"><button class="srow" data-cfg="${id === 'lvl' ? 'rival' : 'clock'}"><span class="lab">${lab}</span><span class="val">${esc(val)}</span><span class="chev" aria-hidden="true">›</span></button></div>`
+    : `<div class="sitem${openRow === id ? ' open' : ''}">
+      <button class="srow" data-row="${id}"><span class="lab">${lab}</span><span class="val">${esc(val)}</span><span class="chev" aria-hidden="true">${openRow === id ? '⌃' : '›'}</span></button>
+      ${openRow === id ? `<div class="sopt">${opts()}</div>` : ''}</div>`).join('');
 }
 function setPace(v) {
   if (v === 'none') { rival.clock = false; return; }
-  if (rival.linkPace) rival.speeds = [v]; else rival.pace = v;
+  rival.pace = v;
+  if (rival.base === 'link') rival.speeds = [v];
   rival.clock = true;
   if (!TC_BY[v].includes(rival.tc)) rival.tc = TC_LOW[v];
 }
@@ -2777,6 +2795,21 @@ function setBlind(on) {
 function seg(key, opts) {
   return `<div class="seg">${opts.map(([v, t]) => `<button data-set="${key}" data-val="${v}" class="${rival[key] === v ? 'on' : ''}">${t}</button>`).join('')}</div>`;
 }
+// Ritmo en horizontal (como en el reloj); dis = solo informativo
+function speedRow(key, dis) {
+  return `<div class="seg pace${dis ? ' dis' : ''}">${SPEEDS.map(sp => `<button data-tog="${key}" data-val="${sp}" class="${rival[key].includes(sp) ? 'on' : ''}"${dis ? ' disabled' : ''}>${SPEED_ES[sp]}</button>`).join('')}</div>`;
+}
+// Nivel: categorías en horizontal y, debajo, solo los tramos de la categoría vista con sus equivalencias
+const lvView = {};
+function levelBlock(key, dis) {
+  const sel = rival[key], cats = LEVELS.filter(l => sel.some(b => LEVEL[b] === l));
+  if (!lvView[key] || (dis && !cats.includes(lvView[key]))) lvView[key] = cats[0] || LEVELS[0];
+  const view = lvView[key];
+  const seg = `<div class="seg lvcat">${LEVELS.map(l => `<button data-lvv="${key}" data-val="${l}" class="${view === l ? 'on' : ''}${cats.includes(l) && view !== l ? ' has' : ''}">${l}</button>`).join('')}</div>`;
+  const rows = BUCKETS.filter(b => LEVEL[b] === view).map(b => { const on = sel.includes(b);
+    return `<button class="r${on ? ' on' : ''}" data-tog="${key}" data-val="${b}"${dis ? ' disabled' : ''}><span>${bLabel(b)}</span><span>${ccLabel(b)}</span><span class="sfc">${rival.upgraded ? sfLabel(b) : 'Básico'}</span></button>`; }).join('');
+  return seg + `<div class="lv lv3${dis ? ' dis' : ''}"><div class="r hd"><span>Lichess</span><span>Chess.com</span><span>Stockfish</span></div>${rows}</div>`;
+}
 function speedChips(key) {
   return `<div class="rowx"><h3>Ritmo</h3>${rival.multi ? `<button data-all="${key}">Todos</button>` : ''}</div>
     <div class="chips">${SPEEDS.map(sp => `<button data-tog="${key}" data-val="${sp}" class="${rival[key].includes(sp) ? 'on' : ''}">${SPEED_ES[sp]}</button>`).join('')}</div>`;
@@ -2793,14 +2826,18 @@ function renderRival() {
     <p class="note">${{ users: 'Solo jugadas de usuarios de Lichess. Al agotarse, termina la partida.', mixed: 'Usuarios mientras haya jugadas; después, Stockfish.', sf: 'Stockfish desde la primera jugada.' }[rival.mode]}</p></div>`;
   if (rival.mode === 'mixed') h += `<div class="rowx"><span style="font-size:14px">Volver a jugadas de usuarios si la posición reaparece en la base</span><button data-flip="back" class="${rival.back ? 'on' : ''}" style="min-width:64px">${rival.back ? 'Sí' : 'No'}</button></div>`;
   if (needBook) h += `<div class="rowx"><span style="font-size:14px">Mínimo de partidas para seguir contra usuarios</span><select class="min" data-num="min">${[1, 5, 10, 20, 50, 100].map(n => `<option${rival.min === n ? ' selected' : ''}>${n}</option>`).join('')}</select></div>`;
-  h += `<div class="rowx"><span style="font-size:14px">Selección múltiple de ritmos y niveles</span><button data-flip="multi" class="${rival.multi ? 'on' : ''}" style="min-width:64px">${rival.multi ? 'Sí' : 'No'}</button></div>`;
-  h += `<div class="rowx"><span style="font-size:14px">Vincular el ritmo de la partida y el del rival</span><button data-flip="linkPace" class="${rival.linkPace ? 'on' : ''}" style="min-width:64px">${rival.linkPace ? 'Sí' : 'No'}</button></div>`;
-  if (!rival.linkPace) h += `<p class="note" style="margin-top:-4px">Tu partida es a ritmo ${SPEED_ES[gamePace()].toLowerCase()}; el rival juega con jugadas de partidas a ritmo ${rival.speeds.map(x => SPEED_ES[x].toLowerCase()).join(', ')}.</p>`;
-  h += `<div>${speedChips('speeds')}</div>`;
-  h += `<div>${levelTable('ratings', 'Fuerza de juego')}<p class="note">Equivalencias aproximadas para ${SPEED_ES[mainSpeed()].toLowerCase()}. Las jugadas siempre salen de Lichess.${rival.upgraded ? '' : ' Stockfish básico juega a su fuerza normal, sin ajustar al nivel; activa «Actualizar Stockfish» para igualarlo.'}</p></div>`;
+  if (needBook) {
+    const all = rival.base === 'all';
+    h += `<div class="bsec"><h3>Base principal de jugadores</h3>${seg('base', [['link', 'Vincular al ritmo'], ['multi', 'Selección múltiple'], ['all', 'Todos']])}
+      <p class="note">${{ link: `Un nivel y el mismo ritmo que tu partida (${SPEED_ES[gamePace()].toLowerCase()}): al cambiar uno, cambia el otro.`, multi: 'Elige uno o varios ritmos y tramos de nivel; el ritmo de tu partida se elige aparte.', all: 'Jugadas de todos los niveles y ritmos.' }[rival.base]}</p>
+      <h4>Ritmo</h4>${speedRow('speeds', all)}
+      <h4>Nivel</h4>${levelBlock('ratings', all)}
+      <p class="note">Equivalencias aproximadas para ${SPEED_ES[mainSpeed()].toLowerCase()}. Las jugadas siempre salen de Lichess.</p></div>`;
+  }
   if (needSf) {
-    h += `<div><div class="rowx"><span style="font-size:14px">Actualizar Stockfish (elegir su fuerza de juego)</span><button data-flip="upgraded" class="${rival.upgraded ? 'on' : ''}" style="min-width:64px">${rival.upgraded ? 'Sí' : 'No'}</button></div>`;
-    if (!rival.upgraded) h += `<p class="note">Stockfish básico (versión del navegador) a su fuerza normal. Actívalo para usar Stockfish 18 y ajustar su fuerza; necesita los archivos de Stockfish en GitHub.</p></div>`;
+    h += `<div><h3>Versión de Stockfish</h3><div class="seg"><button data-sfv="0" class="${rival.upgraded ? '' : 'on'}">SF Básico</button><button data-sfv="1" class="${rival.upgraded ? 'on' : ''}">SF 18</button></div>`;
+    h += `<p class="note">${rival.upgraded ? 'Stockfish 18 (lite): más fuerte y analiza mejor, y permite ajustar su fuerza de juego al nivel elegido. Necesita los archivos de Stockfish 18 subidos junto a index.html.' : 'Stockfish 10 del navegador: no necesita archivos, pero juega siempre a su fuerza máxima (no se puede ajustar al nivel) y analiza algo peor.'}</p>`;
+    if (!rival.upgraded) h += `</div>`;
     else {
     h += `<div class="rowx" style="margin-top:12px"><h3>Fuerza de Stockfish</h3><button data-flip="link" class="${rival.link ? 'on' : ''}">${rival.link ? 'Vinculada' : 'Desvinculada'}</button></div>`;
     if (rival.link) h += `${seg('point', [['low', 'Inferior'], ['mid', 'Medio'], ['high', 'Superior']])}<p class="note">Del rango de nivel elegido: <span class="big">≈${sfElo()}</span> Elo</p>`;
@@ -2808,11 +2845,18 @@ function renderRival() {
     h += `</div>`;
     }
   }
-  if (needBook) {
-    h += `<div><h3>Si se agotan las jugadas de usuarios del rango</h3>${seg('expand', [['none', 'No ampliar'], ['some', 'Algo'], ['manual', 'Manual'], ['full', 'Toda']])}`;
+  if (needBook && rival.base !== 'all') {
     const ex = expandedSet();
-    h += `<p class="note">${rival.expand === 'none' ? (rival.mode === 'users' ? 'La partida termina.' : 'Pasa directamente a Stockfish.') : 'Se amplía a: ' + rangeText(ex)}</p></div>`;
-    if (rival.expand === 'manual') h += `<div>${speedChips('exSpeeds')}</div><div>${levelTable('exRatings', 'Fuerza de juego ampliada')}</div>`;
+    h += `<div class="bsec"><h3>Base ampliada de jugadores</h3>${seg('expand', [['none', 'No ampliar'], ['some', 'Solo adyacentes'], ['manual', 'Selección múltiple'], ['full', 'Todos']])}
+      <p class="note">${rival.expand === 'none' ? 'Si se agotan las jugadas de la base principal, ' + (rival.mode === 'users' ? 'la partida termina.' : 'pasa a Stockfish.') : { some: 'Si se agotan, se usan los tramos y ritmos vecinos a los elegidos, empezando por los más cercanos.', manual: 'Si se agotan, se usan los que elijas aquí, empezando por los más cercanos a la base principal.', full: 'Si se agotan, se usan todos los niveles y ritmos, empezando por los más cercanos.' }[rival.expand]}</p>`;
+    if (rival.expand === 'manual') h += `<h4>Ritmo</h4>${speedRow('exSpeeds')}<h4>Nivel</h4>${levelBlock('exRatings')}`;
+    else if (ex) {   // informativo: lo que incluye
+      const tmp = { exSpeeds: rival.exSpeeds, exRatings: rival.exRatings };
+      rival.exSpeeds = ex.speeds; rival.exRatings = ex.ratings;
+      h += `<h4>Ritmo</h4>${speedRow('exSpeeds', true)}<h4>Nivel</h4>${levelBlock('exRatings', true)}`;
+      Object.assign(rival, tmp);
+    }
+    h += '</div>';
   }
   $('rivalBody').innerHTML = h;
 }
@@ -2867,7 +2911,7 @@ function clockSync() {
 const clockTC = c => `${Math.round(c.base / 60000)}+${Math.round(c.inc / 1000)}`;
 function rivalChanged() {
   fixTc();
-  saveRival(); renderRival(); renderClock(); refreshStart();
+  saveRival(); renderRival(); renderClock(); refreshStart(); renderSetup();
   $('rivalSum').textContent = rivalSummary();
   $('clockSum').textContent = clockSummary();
   if (curMode() !== 'mixed') phase = initialPhase();
@@ -2877,13 +2921,26 @@ const panelClick = e => {
   const b = e.target.closest('button'); if (!b) return;
   const d = b.dataset;
   if (d.pace) { setPace(d.pace); rivalChanged(); clockSync(); return; }
+  if (d.sfv != null) { rival.upgraded = d.sfv === '1'; rivalChanged(); return; }
+  if (d.lvv) {   // ver otra categoría de nivel; con «Vincular», además se elige su tramo inferior
+    lvView[d.lvv] = d.val;
+    if (d.lvv === 'ratings' && rival.base === 'link') rival.ratings = [BUCKETS.find(b => LEVEL[b] === d.val)];
+    rivalChanged(); return;
+  }
   if (d.tcv) { rival.tc = d.tcv; rivalChanged(); clockSync(); return; }
-  if (d.set) { rival[d.set] = d.val; rivalChanged(); }
+  if (d.set) {
+    rival[d.set] = d.val;
+    if (d.set === 'expand') delete lvView.exRatings;
+    if (d.set === 'base') {
+      if (d.val === 'link') { rival.speeds = [rival.pace]; rival.ratings = [rival.ratings[0] ?? 2000]; }
+      if (d.val === 'all') { rival.speeds = [...SPEEDS]; rival.ratings = [...BUCKETS]; }
+      if (d.val === 'multi' && rival.speeds.length === SPEEDS.length && rival.ratings.length === BUCKETS.length) { rival.speeds = [rival.pace]; rival.ratings = [2000]; }
+    }
+    rivalChanged();
+  }
   else if (d.flip) {
     rival[d.flip] = !rival[d.flip];
-    if (d.flip === 'multi' && !rival.multi) trimSingle();
     if (d.flip === 'clock' && rival.clock) rival.tc = TC_LOW[gamePace()];
-    if (d.flip === 'linkPace' && !rival.linkPace) rival.pace = mainSpeed();   // ritmo más bajo del ritmo de juego elegido
     if (d.flip === 'myClock' && clock) clock.myOn = rival.myClock;
     rivalChanged();
     if (d.flip === 'clock') clockSync();
@@ -2892,7 +2949,8 @@ const panelClick = e => {
   else if (d.tog) {
     const v = d.tog.toLowerCase().includes('speed') ? d.val : +d.val;
     const arr = rival[d.tog];
-    if (!rival.multi) rival[d.tog] = [v];
+    if (d.tog === 'speeds' || d.tog === 'ratings') { if (rival.base === 'all') return; }
+    if ((d.tog === 'speeds' || d.tog === 'ratings') && rival.base === 'link') { rival[d.tog] = [v]; if (d.tog === 'speeds') { rival.pace = v; fixTc(); } }
     else if (arr.includes(v)) { if (arr.length > 1) rival[d.tog] = arr.filter(x => x !== v); }
     else rival[d.tog] = [...arr, v];
     rivalChanged();
