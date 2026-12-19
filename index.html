@@ -152,15 +152,6 @@ table.evT th,table.evT td{padding:2px 14px 2px 0;text-align:left}table.evT th{co
 .navB{display:flex;align-items:center;gap:6px;min-height:38px;padding:4px 12px;font-size:15px}
 .navB[hidden]{display:none}.navB svg{width:20px;height:20px}
 #navSF{margin-left:6px}#navSF.on{background:var(--acc);color:#fff;border-color:var(--acc)}
-body.sfBar .board{width:min(calc(100cqw - 16px),100cqh);height:min(calc(100cqw - 16px),100cqh);margin-left:16px}
-#evBar{position:absolute;left:-14px;top:0;bottom:0;width:10px;border-radius:3px;background:#3a3a3a;overflow:hidden;z-index:3}
-#evBar[hidden]{display:none}
-#evBar i{position:absolute;left:0;right:0;bottom:0;background:#eee;transition:height .3s}
-#evBar.flip i{bottom:auto;top:0}
-#evBar.pend{opacity:.6}
-#evBar span{position:absolute;left:0;right:0;font-size:7px;font-weight:700;text-align:center;line-height:1}
-#evBar span.wt{bottom:2px;color:#222}#evBar span.bk{top:2px;color:#ddd}
-#evBar.flip span.wt{bottom:auto;top:2px}#evBar.flip span.bk{top:auto;bottom:2px}
 #status.post{overflow-x:auto;text-overflow:clip;display:flex;align-items:center;gap:8px;color:var(--ink)}
 #status.post small{color:var(--dim);font-size:12px}
 .plL{color:var(--dim)}.plH{color:var(--dim);font-size:13px}
@@ -184,6 +175,31 @@ table.sum2 tr.perf td{border-top:1px solid var(--dim)}
 #dlgBk{font-size:28px;line-height:1;margin:-4px 0 0 -8px}
 .cDone{font-size:14px;color:var(--win);text-align:center;padding:10px;border:1px solid var(--win);border-radius:10px}
 .cImp:disabled{opacity:1;color:var(--dim)}
+/* ---------- barra de evaluación, representativos, revisión ---------- */
+.evb{position:absolute;left:-20px;top:0;bottom:0;width:16px;border-radius:3px;background:#3a3a3a;overflow:hidden;z-index:3}
+.evb[hidden]{display:none}
+.evb i{position:absolute;left:0;right:0;bottom:0;background:#eee;transition:height .3s}
+.evb.flip i{bottom:auto;top:0}
+.evb.pend{opacity:.6}
+.evb .mid{position:absolute;left:0;right:0;top:calc(50% - 1px);height:2px;background:#e0503c;opacity:.85;z-index:1}
+.evb span{position:absolute;left:0;right:0;font-size:9px;font-weight:800;text-align:center;line-height:1;letter-spacing:-.3px;z-index:2}
+.evb span.wt{bottom:3px;color:#222}.evb span.bk{top:3px;color:#eee}
+.evb.flip span.wt{bottom:auto;top:3px}.evb.flip span.bk{top:auto;bottom:3px}
+body.sfBar .board{width:min(calc(100cqw - 22px),100cqh)!important;height:min(calc(100cqw - 22px),100cqh)!important;margin-left:22px!important}
+.rvSheet .board.cgWrap{width:min(calc(100% - 22px),calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 300px))!important;margin-left:22px;position:relative}
+#review.noBoard .board.cgWrap{display:none}
+.rvNav{grid-template-columns:44px minmax(0,1fr) 44px 44px!important;position:relative}
+#rvMenu{font-size:20px}
+#rvPop{position:absolute;left:0;bottom:calc(100% + 6px);z-index:8;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:6px;display:grid;gap:6px;min-width:170px;box-shadow:0 6px 18px rgba(0,0,0,.4)}
+#rvPop[hidden]{display:none}
+.cRep{display:flex;justify-content:space-between;gap:10px;font-size:15px}
+.cRep>span{display:flex;gap:12px;flex-wrap:wrap}
+.cRep .rp{display:inline-flex;align-items:baseline;gap:3px}.cRep .rp b{font-size:16px}.cRep .rp i{font-style:normal;font-weight:800;font-size:16px}
+.cRep em{font-style:normal;color:var(--dim);font-size:13px}
+.cdot{position:absolute;width:9px;height:9px;border-radius:50%;transform:translate(-50%,-50%);border:1.5px solid var(--panel2);z-index:2}
+.pill{z-index:1}
+.cAn .cProg span{display:none}
+#popRematch[hidden]{display:none}
 /* ---------- avisos de experiencia y logros ---------- */
 #toasts{position:fixed;top:calc(env(safe-area-inset-top) + 10px);left:50%;transform:translateX(-50%);z-index:9999;display:grid;gap:6px;pointer-events:none;width:min(92vw,380px)}
 .toast{background:var(--panel);color:var(--ink);border:1px solid var(--acc);border-radius:12px;padding:10px 14px;font-size:14px;box-shadow:0 6px 20px rgba(0,0,0,.35);animation:tIn .25s ease-out;transition:opacity .4s,transform .4s}
@@ -386,8 +402,8 @@ table.sum tr.acc td{font-weight:600;font-size:15px}
 <section id="review" class="screen">
   <div class="sheet rvSheet">
     <header><button class="icon back" id="rvClose" aria-label="Volver">‹</button><div class="rvH"><h2 id="rvTitle"></h2><span id="rvSub"></span></div><button class="icon" id="rvPgn" aria-label="Exportar PGN" title="Exportar PGN"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg></button></header>
-    <div class="board cgWrap"><div id="cg2" style="width:100%;height:100%"></div></div>
-    <div class="rvNav"><button id="rvStart" aria-label="Inicio">«</button><button id="rvEnd" aria-label="Final">»</button><div class="rvMid"><div class="rvTry" id="rvTry"><button class="main" id="rvRetry" hidden>Reintentar</button><button id="rvBest" hidden aria-label="Mostrar la mejor jugada" title="Mejor jugada">★</button></div><span id="rvInfo"></span></div><button id="rvBack" aria-label="Anterior">‹</button><button id="rvFwd" aria-label="Siguiente">›</button></div>
+    <div class="board cgWrap"><div id="rvEvBar" class="evb"><i></i><b class="mid"></b><span></span></div><div id="cg2" style="width:100%;height:100%"></div></div>
+    <div class="rvNav"><button id="rvMenu" aria-label="Opciones">⋯</button><div id="rvPop" hidden><button id="rvFlip">Rotar tablero</button><button id="rvHideB">Ocultar tablero</button></div><div class="rvMid"><div class="rvTry" id="rvTry"><button class="main" id="rvRetry" hidden>Reintentar</button><button id="rvBest" hidden aria-label="Mostrar la mejor jugada" title="Mejor jugada">★</button></div><span id="rvInfo"></span></div><button id="rvBack" aria-label="Anterior">‹</button><button id="rvFwd" aria-label="Siguiente">›</button></div>
     <div id="rvTrainBar" hidden><span id="rvTrainPos"></span><button class="main" id="rvNext">Siguiente posición ›</button></div>
     <div id="rvLineBox" hidden></div>
     <div class="rvMoves"><table id="rvList"></table></div>
@@ -494,19 +510,22 @@ td.cur span.san{background:var(--sel);border-radius:3px;padding:0 3px}
 </style>
 <section id="game" class="screen">
   <div class="top">
+    <button class="icon" id="toBoard" aria-label="Volver al tablero"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M3 3h18v18H3z" fill="none" stroke="currentColor" stroke-width="2"/><path d="M3 3h6v6H3zM15 3h6v6h-6zM9 9h6v6H9zM3 15h6v6H3zM15 15h6v6h-6z"/></svg></button>
     <div class="ttl"><b id="ttl">Con tablero</b><small id="sub">vs usuarios</small></div>
     <button class="icon" data-open-settings aria-label="Opciones"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
   </div>
 
   <div class="stage" id="stage">
-    <div class="board" id="boardBox"><div id="evBar" hidden><i></i><span></span></div><div id="cg"></div><div id="movesOv" hidden><div class="ovHead"><b>Jugadas</b><button class="icon" id="ovClose" aria-label="Volver al tablero"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div><div class="ovList" id="ovList"><table><tbody id="list2"></tbody></table></div></div></div>
+    <div class="board" id="boardBox"><div id="evBar" class="evb" hidden><i></i><b class="mid"></b><span></span></div><div id="cg"></div><div id="movesOv" hidden><div class="ovHead"><b>Jugadas</b><button class="icon" id="ovClose" aria-label="Volver al tablero"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div><div class="ovList" id="ovList"><table><tbody id="list2"></tbody></table></div></div></div>
 
     <!-- Teclado a ciegas -->
     <style>
     .pad{display:none}
     body.ciega .board{display:none}
     body.ciega .stage,body.ciega .pad{display:contents}
-    body.ciega #game{grid-template-rows:52px minmax(0,1fr) auto auto auto auto auto;grid-template-areas:"top" "moves" "pa" "clk" "pb" "status" "keys"}
+    body.ciega #game{grid-template-rows:52px auto minmax(0,1fr) auto auto auto auto;grid-template-areas:"top" "clk" "moves" "pa" "pb" "status" "keys"}
+    body.ciega.alg .pb{display:none}
+    #toBoard{display:none}body.ciega #toBoard{display:inline-flex;margin-left:-6px}
     .pa,.pb{display:flex;align-items:center;gap:12px;margin-inline:8px}
     .pa{grid-area:pa;background:var(--panel);border-radius:8px;padding:8px}
     .pb{grid-area:pb}
@@ -528,15 +547,24 @@ td.cur span.san{background:var(--sel);border-radius:3px;padding:0 3px}
     .sq.pre{border-color:var(--pre);background:color-mix(in srgb,var(--pre) 30%,transparent);color:var(--ink)}
     #padMsg.premsg{color:var(--pre)}
     .pa button,.pb button{width:38%;flex:none;height:52px;font-size:18px}
-    .keys{grid-area:keys;margin-inline:8px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
-    .keys button{height:56px;font-size:26px;font-weight:600;padding:0}
+    .keys{grid-area:keys;margin-inline:8px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+    .keys button{height:60px;font-size:26px;font-weight:600;padding:0;position:relative}
+    .keys .kd{position:absolute;right:8px;top:4px;font-size:13px;font-weight:500;color:var(--dim)}
+    .keys .kl{font-size:26px}
+    .keys .kpc{position:absolute;left:4px;top:4px;width:24px;height:24px}
+    .keys .kpc piece{position:static;display:block;width:100%;height:100%;transform:none}
+    .keys button.big .kl{font-size:28px}
+    .keys .kdel svg{width:28px;height:28px}
+    #kDel{display:none}
+    .algChips{display:flex;gap:6px;flex-wrap:wrap;margin-top:4px}
+    .algChips button{min-height:34px;padding:2px 10px;font-size:16px;font-weight:700}
     @media (min-aspect-ratio:1/1) and (min-width:700px){
       body.ciega #game{grid-template-rows:48px auto auto auto auto auto minmax(0,1fr);grid-template-areas:"top top" "pa moves" "clk moves" "pb moves" "status moves" "keys moves" ". moves"}
       .pa,.pb,.keys{width:min(100%,520px);justify-self:center}
     }
     </style>
     <div class="pad" id="pad">
-      <div class="pa"><span class="cg-wrap pv" id="pvPiece"></span><div class="sanbox"><span id="sanPrev">—</span><span id="padMsg"></span></div><button id="kPlay" class="main">Jugar</button></div>
+      <div class="pa"><span class="cg-wrap pv" id="pvPiece"></span><div class="sanbox"><span id="sanPrev">—</span><span id="padMsg"></span><div class="algChips" id="algChips"></div></div><button id="kPlay" class="main">Jugar</button></div>
       <div class="pb"><div class="sqs"><span class="sq" id="sqFrom">__</span>→<span class="sq" id="sqTo">__</span></div><button id="kDel">Borrar</button></div>
       <div class="keys" id="keys"></div>
     </div>
@@ -558,7 +586,7 @@ td.cur span.san{background:var(--sel);border-radius:3px;padding:0 3px}
     <button class="icon" id="navBack" aria-label="Jugada anterior"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button>
     <button class="icon" id="navFwd" aria-label="Jugada siguiente"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></button>
     <div id="popShield" hidden></div>
-    <div id="navPop" hidden><button id="popResign">Abandonar</button><button id="popSum" hidden>Ver resumen</button><button id="popCont" hidden>Continuar vs Stockfish</button><button id="popFlip">Rotar tablero</button><button id="popMode">Ocultar tablero</button><button id="popHome">Volver al inicio</button><button id="popSettings">Ajustes</button></div>
+    <div id="navPop" hidden><button id="popRematch" class="main" hidden>Revancha</button><button id="popResign">Abandonar</button><button id="popSum" hidden>Ver resumen</button><button id="popCont" hidden>Continuar vs Stockfish</button><button id="popFlip">Rotar tablero</button><button id="popMode">Ocultar tablero</button><button id="popHome">Volver al inicio</button><button id="popSettings">Ajustes</button></div>
   </div>
 </section>
 
@@ -660,6 +688,9 @@ input[type=range]{width:100%;accent-color:var(--acc);padding:0;min-height:32px;b
       <h3 style="margin-top:12px">Colores de las piezas</h3>
       <div class="seg" id="pieceSeg"></div>
       <div id="padBtnOpts">
+        <h3 style="margin-top:12px">Notación del modo a ciegas</h3>
+        <div class="seg" id="blindNotSeg"><button data-v="alg">Algebraica</button><button data-v="coord">Coordenadas</button></div>
+        <p class="note" style="margin:4px 0 8px">Algebraica: pieza y casilla de destino (Cf3, e4, Axf7). Cada tecla vale su cifra, su columna y, en algunas, una pieza (dama 7, rey 8, caballo 4, alfil 5, torre 6); la app deduce cuál según las jugadas legales y, si dudan varias, te las muestra para elegir. Coordenadas: casilla de origen y de destino (g1f3).</p>
         <h3 style="margin-top:12px">Botones del modo a ciegas</h3>
         <div class="rowx"><span style="font-size:14px">Jugar</span><div class="seg" style="width:62%"><button data-pb="play" data-v="1">Mostrar pulsador</button><button data-pb="play" data-v="0">Ocultar</button></div></div>
         <p class="note" id="pbPlayNote" style="margin:-2px 0 8px">Jugar mediante toque en la notación del movimiento.</p>
@@ -1066,6 +1097,17 @@ function showView() {
   render();
 }
 const lastMoveOf = c => { const h = c.history({ verbose: true }).at(-1); return h ? [h.from, h.to] : undefined; };
+// Mantener pulsado: un paso al tocar y, tras una pausa, repetición cada vez más rápida
+function holdRepeat(el, fn) {
+  let t = null, d = 160;
+  const stop = () => { clearTimeout(t); t = null; };
+  el.addEventListener('pointerdown', e => {
+    if (el.disabled) return; e.preventDefault(); stop(); fn(); d = 170;
+    t = setTimeout(function rep() { if (el.disabled) return stop(); fn(); d = Math.max(45, d * 0.85); t = setTimeout(rep, d); }, 420);
+  });
+  for (const ev of ['pointerup', 'pointerleave', 'pointercancel', 'blur']) el.addEventListener(ev, stop);
+  el.addEventListener('contextmenu', e => e.preventDefault());
+}
 // ---------- SF tras la partida: evaluación en tiempo real, barra y líneas propias ----------
 let sfOn = false, varLine = null, sfLive = store.get('sfLive') !== '0';
 const gameDone = () => started && plies.length && (ended || chess.isGameOver() || novelAt || !!(clock?.on && (clock.me <= 0 || clock.op <= 0)));
@@ -1097,20 +1139,23 @@ function postPaint() {
   const ev = knownEv() || postEvs.get(fen);
   paintEvBar(ev, fen);
   if (!ev) evalMulti(fen, false, msQuick()).then(r => { if (r?.best?.ev) { postEvs.set(fen, r.best.ev); if (postFen() === fen) paintEvBar(r.best.ev, fen); } });
-  // jugadas en la línea de estado
+  // jugadas en la línea de estado (la actual, centrada)
   const st = $('status'); st.className = 'post';
+  requestAnimationFrame(() => { const cur = st.querySelector('.plM.cur'); if (cur) st.scrollLeft = cur.offsetLeft - st.clientWidth / 2 + cur.offsetWidth / 2; });
   if (varLine) {
     const bf = gFen(varLine.base).split(' '); let n = +bf[5] || 1, w = bf[1] === 'w';
     st.innerHTML = '<span class="plL">Línea:</span>' + varLine.moves.map((m, j) => { const num = w ? `${n}. ` : j === 0 ? `${n}… ` : ''; if (!w) n++; w = !w;
       const e = m.ev || postEvs.get(m.fen); return `<span class="plM${j + 1 === varLine.i ? ' cur' : ''}" data-j="${j + 1}">${num}${esc(m.san)}${e ? ' <small>' + evShort(e) + '</small>' : ''}</span>`; }).join('') + '<button class="plX" aria-label="Volver a la partida">✕</button>';
   } else {
-    const k = gIdx();
-    st.innerHTML = k ? `<span class="plM cur">${moveNo(k - 1, startFen)}${(k - 1 + (startFen.split(' ')[1] === 'b' ? 1 : 0)) % 2 ? '…' : '.'} ${esc(plies[k - 1].san)}${ev ? ' <small>' + evShort(ev) + '</small>' : ''}</span><span class="plH">· mueve una pieza para probar otra línea</span>` : '<span class="plH">Posición inicial · mueve una pieza para probar otra línea</span>';
+    const k = gIdx(), off = startFen.split(' ')[1] === 'b' ? 1 : 0;
+    st.innerHTML = plies.map((q, i) => { const blackMv = (i + off) % 2 === 1, num = !blackMv ? `${moveNo(i, startFen)}. ` : i === 0 ? `${moveNo(i, startFen)}… ` : '';
+      const e = okEv(q.ev) ? q.ev : postEvs.get(q.fen); return `<span class="plM${i + 1 === k ? ' cur' : ''}" data-k="${i + 1}">${num}${esc(q.san)}${e ? ' <small>' + evShort(e) + '</small>' : ''}</span>`; }).join('');
+    if (k === 0) st.insertAdjacentHTML('afterbegin', '<span class="plM cur" data-k="0">Inicio</span>');
   }
 }
-function paintEvBar(ev, fen) {
-  const bar = $('evBar'), w = ev ? winW(ev, fen) : 50;
-  const flip = (cg?.state?.orientation || me) === 'black';
+function paintEvBar(ev, fen, bar = $('evBar'), orient = cg?.state?.orientation || me) {
+  const w = ev ? winW(ev, fen) : 50;
+  const flip = orient === 'black';
   bar.querySelector('i').style.height = (flip ? 100 - w : w) + '%';
   bar.classList.toggle('flip', flip); bar.classList.toggle('pend', !ev);
   const sp = bar.querySelector('span'); sp.textContent = ev ? evShort(ev).replace('+', '') : '';
@@ -1132,7 +1177,8 @@ function postMove(from, to) {
 $('status').addEventListener('click', e => {
   if (!postActive()) return;
   if (e.target.closest('.plX')) { const b = varLine?.base; varLine = null; viewIdx = b == null || b >= plies.length ? null : b; showView(); return; }
-  const m = e.target.closest('.plM[data-j]'); if (m && varLine) { varLine.i = +m.dataset.j; postPaint(); }
+  const m = e.target.closest('.plM[data-j]'); if (m && varLine) { varLine.i = +m.dataset.j; postPaint(); return; }
+  const g = e.target.closest('.plM[data-k]'); if (g) { const k = +g.dataset.k; varLine = null; viewIdx = k >= plies.length ? null : k; showView(); }
 });
 function navStep(d) {
   if (!plies.length) return;
@@ -2028,25 +2074,61 @@ async function evalMulti0(fen, useCloud, ms) {
   }
   return engineMulti(fen, 2, ms);
 }
-function engineMulti(fen, mpv, ms) {
-  const job = engQ.then(async () => {
-    const e = await loadEngine();
-    if (!e) return { best: null, second: null };
-    return new Promise(resolve => {
-      const black = fen.split(' ')[1] === 'b', lines = {};
-      e.h = line => {
-        const m = line.match(/^info .*?multipv (\d+).*?score (cp|mate) (-?\d+)(.*?) pv (\S+)/);
-        if (m && !/bound/.test(m[4])) { let v = +m[3]; if (black) v = -v; lines[m[1]] = { ev: m[2] === 'cp' ? { cp: v } : { mate: v }, uci: m[5] }; }
-        if (line.startsWith('bestmove')) { e.h = null; e.w.postMessage('setoption name MultiPV value 1'); resolve({ best: lines['1'] || null, second: lines['2'] || null }); }
-      };
-      strength(e, null);
-      e.w.postMessage('setoption name MultiPV value ' + mpv);
-      e.w.postMessage('position fen ' + fen);
-      e.w.postMessage('go movetime ' + ms);
-    });
+// Motor de análisis aparte del rival: Stockfish 18 si sus archivos están subidos; si no, el del juego
+let aeng = null, anaQ = Promise.resolve();
+function loadAnaEngine() {
+  if (aeng) return aeng.ready;
+  aeng = { w: null, h: null };
+  aeng.ready = new Promise(res => {
+    let w = null, done = false;
+    const fin = v => { if (!done) { done = true; res(v); } };
+    try { w = new Worker('stockfish-18-lite-single.js'); } catch { return fin(null); }
+    const t = setTimeout(() => { try { w.terminate(); } catch {} fin(null); }, 20000);
+    w.onmessage = e => { const line = String(e.data); if (line.startsWith('uciok')) w.postMessage('isready'); else if (line.startsWith('readyok') && !aeng.w) { clearTimeout(t); aeng.w = w; fin(aeng); } aeng.h?.(line); };
+    w.onerror = () => { clearTimeout(t); fin(null); };
+    w.postMessage('uci');
   });
-  engQ = job.catch(() => {});
+  return aeng.ready;
+}
+function multiOn(e, fen, mpv, ms, full) {
+  return new Promise(resolve => {
+    const black = fen.split(' ')[1] === 'b', lines = {};
+    e.h = line => {
+      const m = line.match(/^info .*?multipv (\d+).*?score (cp|mate) (-?\d+)(.*?) pv (\S+)/);
+      if (m && !/bound/.test(m[4])) { let v = +m[3]; if (black) v = -v; lines[m[1]] = { ev: m[2] === 'cp' ? { cp: v } : { mate: v }, uci: m[5] }; }
+      if (line.startsWith('bestmove')) { e.h = null; e.w.postMessage('setoption name MultiPV value 1'); resolve({ best: lines['1'] || null, second: lines['2'] || null }); }
+    };
+    if (full) strength(e, null);
+    e.w.postMessage('setoption name MultiPV value ' + mpv);
+    e.w.postMessage('position fen ' + fen);
+    // profundidad mínima (calidad pareja) con un tiempo máximo
+    e.w.postMessage(`go depth ${ms >= 2500 ? 20 : 16} movetime ${ms >= 2500 ? 4000 : 2000}`);
+  });
+}
+function engineMulti(fen, mpv, ms) {
+  const job = anaQ.then(async () => {
+    const a = await loadAnaEngine();
+    if (a) return multiOn(a, fen, mpv, ms, false);
+    // sin Stockfish 18: el motor del juego, en su propia cola
+    const j2 = engQ.then(async () => { const e = await loadEngine(); return e ? multiOn(e, fen, mpv, ms, true) : { best: null, second: null }; });
+    engQ = j2.catch(() => {});
+    return j2;
+  });
+  anaQ = job.catch(() => {});
   return job;
+}
+// Nube de Lichess con dos líneas (sin calcular nada en el móvil)
+async function cloudMulti(fen, pri) {
+  const key = 'C|' + fen;
+  if (evmCache.has(key)) return evmCache.get(key);
+  if (!token() || Date.now() < rateUntil) return null;
+  try {
+    const r = await lichessFetch(LICHESS + '/api/cloud-eval?multiPv=2&fen=' + encodeURIComponent(fen), pri);
+    const pvs = r.ok ? r.data?.pvs || [] : [];
+    if (!pvs[0]) return null;
+    const v = { best: { ev: toCp(pvs[0]), uci: pvs[0].moves.split(' ')[0] }, second: pvs[1] ? { ev: toCp(pvs[1]) } : null };
+    evmCache.set(key, v); return v;
+  } catch { return null; }
 }
 // Libro de maestros de Lichess: ¿la jugada es teoría?
 const mastersCache = new Map();
@@ -2094,7 +2176,11 @@ async function classifyOne(fen, san) {
 async function analyzeLine(fen0, P, color, onProgress, quick = false) {
   const n = P.length, fens = [fen0, ...P.map(p => p.fen)], E = [];
   const cloud = !quick && !saverActive(), ms = quick ? msQuick() : msFull();
-  for (let k = 0; k <= n; k++) { E[k] = await evalMulti(fens[k], cloud, ms); onProgress?.(k + 1, n + 1); }
+  const R1 = refPoints(P, fen0), lim = quick ? Math.max(R1.oi, R1.ui) + 1 : -1;
+  for (let k = 0; k <= n; k++) {
+    E[k] = (k <= lim && await cloudMulti(fens[k], 4)) || await evalMulti(fens[k], cloud, ms);
+    onProgress?.(k + 1, n + 1);
+  }
   const O = await loadOpenings();
   let theory = true;
   const useMasters = !quick && !saverActive();
@@ -2280,11 +2366,11 @@ function curveSvg(an) {
     b.up = up;
     return `<span class="pill${up ? ' up' : ''}" style="left:${px}%;top:${py}%;--c:${b.c}" title="${b.t}">${b.v}</span>`;
   }).join('');
-  const dots = B.map(b => `<circle cx="${x(b.k)}" cy="${y(C[b.k])}" r="4" fill="${b.c}" stroke="var(--panel2)" stroke-width="1.5"/>`).join('');
+  const dots = '', hdots = B.map(b => `<i class="cdot" style="left:${x(b.k) / W * 100}%;top:${y(C[b.k]) / H * 100}%;background:${b.c}"></i>`).join('');
   return `<div class="curveBox"><svg class="curve" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">
     <line x1="0" x2="${W}" y1="${y(50)}" y2="${y(50)}" stroke="var(--line)" stroke-dasharray="3 3" vector-effect="non-scaling-stroke"/>
     <polygon points="${x(0)},${y(50)} ${pts} ${x(n)},${y(50)}" fill="var(--acc)" opacity=".12"/>
-    <polyline points="${pts}" fill="none" stroke="var(--acc)" stroke-width="2" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>${dots}</svg>${pills}</div>`;
+    <polyline points="${pts}" fill="none" stroke="var(--acc)" stroke-width="2" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>${dots}</svg>${pills}${hdots}</div>`;
 }
 async function cardHtml(an, opening, excludeId, isTraining, ext = {}) {
   const fam = opening?.family;
@@ -2315,7 +2401,9 @@ async function cardHtml(an, opening, excludeId, isTraining, ext = {}) {
     }
   }
   h += `<div class="cRow"><span>Precisión</span><b>${an.acc.me != null ? an.acc.me + ' %' : '—'}</b>${isTraining ? '' : cmpTxt(an.acc.me, avg(a => a.acc.me), 0, 1.5)}${was(an.acc.me, pv?.acc.me)}</div>`;
-  h += `<div class="cErr">${errs.length ? errs.join(' · ') : 'Sin imprecisiones ni errores'}</div>`;
+  // movimientos más representativos: de peor a mejor (fallos a la izquierda, aciertos a la derecha)
+  const rep = k => c[k] ? `<span class="rp"><b>${c[k]}</b><i style="color:${CLS[k].c}">${CLS[k].s}</i></span>` : '';
+  h += `<div class="cRep"><span>${['perdida', 'grave', 'error', 'imprecision'].map(rep).join('') || '<em>Sin fallos</em>'}</span><span>${['buena', 'mejor', 'unica'].map(rep).join('')}</span></div>`;
   if (ext.rec || ext.id) {
     const all = await games.all(), me0 = ext.rec || all.find(r => r.id === ext.id); pf = perfOf(me0);
     if (pf != null) { const now = ratingOf(all), before = ratingOf(all, me0.id), dd = before != null && now != null ? now - before : null;
@@ -2327,7 +2415,7 @@ async function cardHtml(an, opening, excludeId, isTraining, ext = {}) {
   // segunda vista («Análisis»): clasificación de movimientos, revisar y mejorar
   const an2 = `<div class="cAn" hidden><h3 class="cTit">Clasificación de movimientos</h3>${summaryTable(an, pf)}`
     + (ext.id ? `<button class="main cRev" data-review="${ext.id}">Revisar partida</button>` : '')
-    + (ext.id && an.quick ? `<button class="cImp" data-id="${ext.id}"${analyzing ? ' disabled' : ''}>${analyzing ? 'Mejora en proceso…' : 'Mejorar análisis'}</button><p class="note cNote">Resumen rápido hecho en tu móvil. «Mejorar análisis» usa la nube de Lichess, el libro de maestros${deepMode !== 'never' ? ' y el análisis profundo' : ''}.</p>` : '') + '</div>';
+    + (ext.id && an.quick ? `<button class="cImp" data-id="${ext.id}"${analyzing ? ' disabled' : ''}>${analyzing ? 'Mejora en proceso…' : 'Mejorar análisis'}</button><div class="cProg" data-id="${ext.id}" data-txt="" hidden><span></span><div class="prog"><i></i></div></div><p class="note cNote">Resumen rápido hecho en tu móvil. «Mejorar análisis» usa la nube de Lichess, el libro de maestros${deepMode !== 'never' ? ' y el análisis profundo' : ''}.</p>` : '') + '</div>';
   return h + '</div>' + an2 + '</div>';
 }
 async function showLastSummary() {
@@ -2344,10 +2432,10 @@ async function showSummary(rec) {
 }
 function summaryTable(an, pf) {
   const num = (v, c) => v ? `<td class="nm" style="color:${c}">${v}</td>` : '<td class="nm z">–</td>';
-  const rows = Object.entries(CLS).map(([k, c]) => `<tr><td class="lab">${c.name}</td>${num(an.counts.op[k], c.c)}<td class="sy" style="color:${c.c}">${c.s}</td>${num(an.counts.me[k], c.c)}</tr>`).join('');
-  return `<table class="sum2"><thead><tr><th></th><th>Rival</th><th></th><th>Tú</th></tr></thead><tbody>
-    <tr class="acc"><td class="lab">Precisión</td><td class="nm">${an.acc.op != null ? an.acc.op + ' %' : '–'}</td><td class="sy">◎</td><td class="nm">${an.acc.me != null ? an.acc.me + ' %' : '–'}</td></tr>${rows}
-    <tr class="perf"><td class="lab">Rendimiento</td><td class="nm">${an.rivalAr ? '~' + an.rivalAr : '–'}</td><td class="sy">↗</td><td class="nm">${pf != null ? pf : '–'}</td></tr></tbody></table>`;
+  const rows = Object.entries(CLS).map(([k, c]) => `<tr><td class="lab">${c.name}</td>${num(an.counts.me[k], c.c)}<td class="sy" style="color:${c.c}">${c.s}</td>${num(an.counts.op[k], c.c)}</tr>`).join('');
+  return `<table class="sum2"><thead><tr><th></th><th>Tú</th><th></th><th>Rival</th></tr></thead><tbody>
+    <tr class="acc"><td class="lab">Precisión</td><td class="nm">${an.acc.me != null ? an.acc.me + ' %' : '–'}</td><td class="sy">◎</td><td class="nm">${an.acc.op != null ? an.acc.op + ' %' : '–'}</td></tr>${rows}
+    <tr class="perf"><td class="lab">Rendimiento</td><td class="nm">${pf != null ? pf : '–'}</td><td class="sy">↗</td><td class="nm">${an.rivalAr ? '~' + an.rivalAr : '–'}</td></tr></tbody></table>`;
 }
 
 // =====================================================================
@@ -2436,8 +2524,8 @@ function renderReview() {
   const td = curK >= 0 ? $('rvList').querySelector(`td[data-k="${curK}"]`) : null;
   if (td) { td.classList.add(rvLine ? 'base' : 'cur'); scrollInside($('rvList').closest('.rvMoves'), td); }
   // flechas: dentro de la línea de prueba recorren la línea
-  if (rvLine) { $('rvBack').disabled = false; $('rvFwd').disabled = rvLine.i >= rvLine.moves.length; $('rvStart').disabled = false; $('rvEnd').disabled = false; }
-  else { $('rvBack').disabled = $('rvStart').disabled = rvIdx === 0; $('rvFwd').disabled = $('rvEnd').disabled = rvIdx === rv.plies.length; }
+  if (rvLine) { $('rvBack').disabled = false; $('rvFwd').disabled = rvLine.i >= rvLine.moves.length; }
+  else { $('rvBack').disabled = rvIdx === 0; $('rvFwd').disabled = rvIdx === rv.plies.length; }
   // hueco central: Reintentar + ★ en tus fallos; si no, la clasificación y la marca
   const bad = !rvLine && p && p.mine && BAD.includes(p.cls), retry = rvLine?.retry;
   $('rvRetry').hidden = $('rvBest').hidden = !(bad || retry);
@@ -2446,7 +2534,10 @@ function renderReview() {
   $('rvInfo').hidden = !!(bad || retry);
   $('rvInfo').innerHTML = rvLine ? '<b>Línea de prueba</b>'
     : (p && p.cls ? `<span><b style="color:${CLS[p.cls].c}">${CLS[p.cls].name}</b>${p.mine ? '' : ' · rival'}</span>` : '') + (mk ? `<small>${mk}</small>` : '');
-  paintBadge(document.querySelector('.rvSheet .board'), rv.color, p && !p.pending ? p : null, fb);
+  paintBadge(document.querySelector('.rvSheet .board'), cg2.state.orientation, p && !p.pending ? p : null, fb);
+  { const known = p ? (okEv(p.ev) ? p.ev : null) : (rvLine ? null : rv.an?.ev0 || null), e0 = known || postEvs.get(fen);
+    paintEvBar(e0, fen, $('rvEvBar'), cg2.state.orientation);
+    if (!e0 && !(p && p.pending)) evalMulti(fen, false, msQuick()).then(r => { if (r?.best?.ev) { postEvs.set(fen, r.best.ev); if (rvCurFen() === fen) paintEvBar(r.best.ev, fen, $('rvEvBar'), cg2.state.orientation); } }); }
   // panel de la línea de prueba
   $('rvLineBox').hidden = !rvLine;
   if (rvLine) {
@@ -2852,13 +2943,71 @@ function padMove() {
 }
 let blindPre = null;       // pre-move a ciegas: {from, to}
 const preTurn = () => started && !ended && !chess.isGameOver() && chess.turn() !== me[0] && !$('dlg').classList.contains('show');
+// Teclado 3x3: cifra, columna y pieza en cada tecla (rey en el 8). Borrar arriba a la derecha.
+const KEYS = [['7', 'g', 'Q'], ['8', 'h', 'K'], null, ['4', 'd', 'N'], ['5', 'e', 'B'], ['6', 'f', 'R'], ['1', 'a', ''], ['2', 'b', ''], ['3', 'c', '']];
+const PNAME = { Q: 'queen', K: 'king', N: 'knight', B: 'bishop', R: 'rook' };
+let blindNot = store.get('blindNot') || 'alg', algKeys = [];
+const ERASER = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M16 3l5 5-11 11H5l-3-3z"/><path d="M9 10l5 5M5 19h16"/></svg>';
+function keyHtml(i, big, on) {
+  if (!KEYS[i]) return `<button class="kdel" data-del="1"${on.del ? '' : ' disabled'} aria-label="Borrar">${ERASER}</button>`;
+  const [d, l, pc] = KEYS[i], col = me[0] === 'w' ? 'white' : 'black';
+  if (big) return `<button data-key="${i}" class="big"${on[i] ? '' : ' disabled'}><span class="kl">${big === 'd' ? d : l}</span></button>`;
+  return `<button data-key="${i}"${on[i] ? '' : ' disabled'}>${pc ? `<span class="cg-wrap kpc"><piece class="${PNAME[pc]} ${col}"></piece></span>` : ''}<span class="kl">${l}</span><span class="kd">${d}</span></button>`;
+}
+// Notación algebraica: jugadas legales «limpias» (sin x, +, #; enroque = rey a su casilla; coronación a dama)
+function algMoves(pre) {
+  let c = chess;
+  if (pre) { const f = chess.fen().split(' '); f[1] = me[0]; f[3] = '-'; try { c = new Chess(f.join(' ')); } catch { return []; } }
+  return c.moves({ verbose: true }).filter(m => !m.promotion || m.promotion === 'q')
+    .map(m => ({ m, k: m.san.startsWith('O-O') ? 'K' + m.to : m.san.replace(/[x+#]/g, '').replace('=Q', '') }));
+}
+function algHyps(moves, keys) {
+  let H = [''];
+  for (const i of keys) {
+    const [d, l, pc] = KEYS[i], next = [];
+    for (const h of H) for (const ch of [pc, l, d]) { if (!ch) continue; const q = h + ch; if (moves.some(x => x.k.startsWith(q)) && !next.includes(q)) next.push(q); }
+    H = next;
+  }
+  return H;
+}
+function renderAlg() {
+  const pre = !myTurn() && preTurn(), active = (myTurn() || pre) && !blindPre;
+  const moves = active ? algMoves(pre) : [], H = algHyps(moves, algKeys);
+  const match = moves.filter(x => H.some(h => x.k.startsWith(h))), full = moves.filter(x => H.includes(x.k));
+  const ready = !algKeys.length ? null : full.length === 1 ? full[0].m : match.length === 1 ? match[0].m : null;
+  const on = { del: algKeys.length > 0 || !!blindPre };
+  KEYS.forEach((k, i) => { if (k) on[i] = active && algHyps(moves, [...algKeys, i]).length > 0; });
+  $('keys').innerHTML = KEYS.map((k, i) => keyHtml(i, null, on)).join('');
+  let piece = '', san = '—', msg = '';
+  if (blindPre) { san = blindPre.san || (blindPre.from + '–' + blindPre.to); msg = 'Pre-move preparado'; }
+  else if (ready) { const pc = (pre ? null : chess.get(ready.from)) || { type: ready.piece, color: me[0] }; piece = `<piece class="${NAMES[pc.type]} ${pc.color === 'w' ? 'white' : 'black'}"></piece>`; san = ready.san; msg = pre ? 'Pre-move' : ''; }
+  else if (algKeys.length) { san = H.slice(0, 3).join(' / ') + '…'; msg = match.length ? `${match.length} jugadas posibles` : 'Sin jugadas'; }
+  else msg = active ? 'Pieza o columna' : '';
+  $('pvPiece').innerHTML = piece; $('sanPrev').textContent = san; $('padMsg').textContent = msg;
+  $('padMsg').classList.toggle('premsg', !!blindPre || (pre && !!ready));
+  $('algChips').innerHTML = !ready && algKeys.length && match.length > 1 && match.length <= 4 ? match.map((x, j) => `<button data-am="${j}">${esc(x.m.san)}</button>`).join('') : '';
+  $('algChips').onclick = e => { const b = e.target.closest('[data-am]'); if (b) playAlg(match[+b.dataset.am].m); };
+  $('kPlay').textContent = myTurn() || !preTurn() ? 'Jugar' : 'Pre-move';
+  $('kPlay').disabled = !ready;
+  document.querySelector('.pa').classList.toggle('ready', !!ready);
+  renderAlg.ready = ready;
+}
+function playAlg(m) {
+  if (!m) return;
+  algKeys = [];
+  if (myTurn()) onUserMove(m.from, m.to);
+  else if (preTurn()) { blindPre = { from: m.from, to: m.to, san: m.san }; renderPad(); }
+}
 function renderPad() {
+  document.body.classList.toggle('alg', blindNot === 'alg');
+  if (blindNot === 'alg') { renderAlg(); return; }
+  $('algChips').innerHTML = '';
   const pre = !myTurn() && preTurn();
   const shown = blindPre ? [blindPre.from[0], blindPre.from[1], blindPre.to[0], blindPre.to[1]] : entry;
   const files = shown.length % 2 === 0;
-  const labels = files ? 'abcdefgh'.split('') : '12345678'.split('');
   const on = (myTurn() || pre) && !blindPre && entry.length < 4;
-  $('keys').innerHTML = labels.map(l => `<button data-k="${l}"${on ? '' : ' disabled'}>${l}</button>`).join('');
+  const onK = { del: !!(shown.length || blindPre) }; KEYS.forEach((k, i) => { if (k) onK[i] = on; });
+  $('keys').innerHTML = KEYS.map((k, i) => keyHtml(i, files ? 'l' : 'd', onK)).join('');
 
   const sq = i => (shown[i] ?? '_') + (shown[i + 1] ?? '_');
   $('sqFrom').textContent = sq(0);
@@ -2910,6 +3059,7 @@ function del() {
   renderPad();
 }
 function playPad() {
+  if (blindNot === 'alg') { playAlg(renderAlg.ready); return; }
   if (myTurn()) {
     const m = padMove();
     if (!m) return;
@@ -2938,7 +3088,7 @@ function setBlind(on) {
   cancelPremoves();
   $('mBoard').classList.toggle('on', !on);
   $('mBlind').classList.toggle('on', on);
-  entry = [];
+  entry = []; algKeys = [];
   renderPad(); refreshStart();
   $('ttl').textContent = on ? 'A ciegas' : 'Con tablero';
   if (!on) requestAnimationFrame(() => cg.redrawAll());
@@ -3198,10 +3348,14 @@ $('trClose').addEventListener('click', () => { show('start'); refreshStart(); })
 $('trF').addEventListener('change', e => { const s = e.target.closest('select'); if (!s) return; trF[s.dataset.f] = s.value; store.set('trFilter', JSON.stringify(trF)); renderTrain(); });
 $('trAll').addEventListener('click', () => { if (trView.length) startTraining([...trView], 0); });
 $('trList').addEventListener('click', e => { const b = e.target.closest('.trItem'); if (b) startTraining([...trView], +b.dataset.i); });
-$('rvBack').addEventListener('click', () => { if (rvLine) { if (rvLine.i > 0) { rvLine.i--; renderReview(); } else rvExit(); return; } rvIdx = Math.max(0, rvIdx - 1); renderReview(); });
-$('rvFwd').addEventListener('click', () => { if (rvLine) { rvLine.i = Math.min(rvLine.moves.length, rvLine.i + 1); renderReview(); return; } rvIdx = Math.min(rv.plies.length, rvIdx + 1); renderReview(); });
-$('rvStart').addEventListener('click', () => rvExit(0));
-$('rvEnd').addEventListener('click', () => rvExit(rv.plies.length));
+holdRepeat($('rvBack'), () => $('rvBack').dispatchEvent(new CustomEvent('step')));
+holdRepeat($('rvFwd'), () => $('rvFwd').dispatchEvent(new CustomEvent('step')));
+$('rvBack').addEventListener('step', () => { if (rvLine) { if (rvLine.i > 0) { rvLine.i--; renderReview(); } else rvExit(); return; } rvIdx = Math.max(0, rvIdx - 1); renderReview(); });
+$('rvFwd').addEventListener('step', () => { if (rvLine) { rvLine.i = Math.min(rvLine.moves.length, rvLine.i + 1); renderReview(); return; } rvIdx = Math.min(rv.plies.length, rvIdx + 1); renderReview(); });
+$('rvMenu').addEventListener('click', e => { e.stopPropagation(); $('rvHideB').textContent = $('review').classList.contains('noBoard') ? 'Mostrar tablero' : 'Ocultar tablero'; $('rvPop').hidden = !$('rvPop').hidden; });
+document.addEventListener('click', e => { if (!e.target.closest('#rvPop')) $('rvPop').hidden = true; });
+$('rvFlip').addEventListener('click', () => { $('rvPop').hidden = true; cg2.toggleOrientation(); renderReview(); });
+$('rvHideB').addEventListener('click', () => { $('rvPop').hidden = true; $('review').classList.toggle('noBoard'); requestAnimationFrame(() => cg2.redrawAll()); });
 $('rvList').addEventListener('click', e => { const td = e.target.closest('td[data-k]'); if (!td || +td.dataset.k < 0 || !rv.plies[+td.dataset.k]) return; rvExit(+td.dataset.k + 1); });
 $('rvLineBox').addEventListener('click', e => {
   if (e.target.closest('#rvLineBack')) { rvExit(); return; }
@@ -3258,12 +3412,13 @@ paintShow();
 $('openN').value = String(openN);
 $('openN').addEventListener('change', () => { openN = +$('openN').value; store.set('openN', String(openN)); });
 $('forceBtn').addEventListener('click', () => forceDone && forceDone());
-$('navBack').addEventListener('click', () => navStep(-1));
-$('navFwd').addEventListener('click', () => navStep(1));
+holdRepeat($('navBack'), () => navStep(-1));
+holdRepeat($('navFwd'), () => navStep(1));
 $('navMenu').addEventListener('click', e => {
   e.stopPropagation();
   const over = !started || ended || chess.isGameOver() || novelAt;   // sin base (solo usuarios) = partida terminada
   $('popCont').hidden = !(novelAt && !ended && !chess.isGameOver());
+  $('popRematch').hidden = !(over && started && plies.length);
   $('popResign').textContent = over ? 'Nueva partida' : 'Abandonar';
   $('popResign').disabled = !over && !plies.some(p => p.mine);
   $('popFlip').hidden = blind;
@@ -3275,6 +3430,7 @@ document.addEventListener('click', e => { if (!e.target.closest('#navPop')) $('n
 new MutationObserver(() => { $('popShield').hidden = $('navPop').hidden; }).observe($('navPop'), { attributes: true, attributeFilter: ['hidden'] });
 for (const ev of ['pointerdown', 'touchstart', 'mousedown']) $('popShield').addEventListener(ev, e => { e.preventDefault(); e.stopPropagation(); $('navPop').hidden = true; }, { passive: false });
 $('popResign').addEventListener('click', () => { $('navPop').hidden = true; if ($('popResign').textContent === 'Nueva partida') newGame(); else resign(); });
+$('popRematch').addEventListener('click', () => { $('navPop').hidden = true; newGame(); });
 $('popSum').addEventListener('click', () => { $('navPop').hidden = true; if (lastAn && lastAn.n === plies.length) showLastSummary(); else if (analyzing) dialog('Resumen', 'El análisis aún está en marcha: el resumen aparecerá en unos segundos.', [['Entendido', () => {}]]); else analyzeCurrent(); });
 $('popHome').addEventListener('click', () => { $('navPop').hidden = true; saveGame(); refreshStart(); show('start'); });
 $('popCont').addEventListener('click', () => { $('navPop').hidden = true; continueVsSF(); });
@@ -3291,7 +3447,14 @@ $('cOp').addEventListener('pointerup', () => {
 });
 $('redo').addEventListener('click', redo);
 $('sfBtn').addEventListener('click', analyzeND);
-$('keys').addEventListener('click', e => { const b = e.target.closest('button[data-k]'); if (b) press(b.dataset.k); });
+$('keys').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b || b.disabled) return;
+  if (b.dataset.del) { if (blindNot === 'alg') { if (blindPre) { blindPre = null; } else algKeys.pop(); renderPad(); } else del(); return; }
+  const i = +b.dataset.key; if (!KEYS[i]) return;
+  if (blindNot === 'alg') { algKeys.push(i); renderPad(); }
+  else { const files = entry.length % 2 === 0; press(files ? KEYS[i][1] : KEYS[i][0]); }
+});
+$('toBoard').addEventListener('click', () => { setBlind(false); sync(lastMoveOf(chess)); render(); });
 $('kDel').addEventListener('click', del);
 // Con el pulsador oculto, toda la fila hace de botón
 document.querySelector('.pa').addEventListener('click', e => { if (document.body.classList.contains('noPlay') && !e.target.closest('#kPlay')) playPad(); });
@@ -3303,8 +3466,10 @@ function paintPadBtns() {
   document.body.classList.toggle('noDel', !padBtns.del);
   document.querySelectorAll('#padBtnOpts button').forEach(b => b.classList.toggle('on', padBtns[b.dataset.pb] === (b.dataset.v === '1')));
   $('pbPlayNote').hidden = padBtns.play; $('pbDelNote').hidden = padBtns.del;
+  document.querySelectorAll('#blindNotSeg button').forEach(b => b.classList.toggle('on', b.dataset.v === blindNot));
 }
 $('padBtnOpts').addEventListener('click', e => {
+  const nb = e.target.closest('#blindNotSeg button'); if (nb) { blindNot = nb.dataset.v; store.set('blindNot', blindNot); algKeys = []; entry = []; paintPadBtns(); renderPad(); return; }
   const b = e.target.closest('button[data-pb]'); if (!b) return;
   padBtns[b.dataset.pb] = b.dataset.v === '1';
   store.set('padBtns', JSON.stringify(padBtns)); paintPadBtns();
