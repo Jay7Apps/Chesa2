@@ -136,6 +136,8 @@ table.evT th,table.evT td{padding:2px 14px 2px 0;text-align:left}table.evT th{co
 .cBack{justify-self:start;background:none;border:0;color:var(--amp);font-size:14px;min-height:36px;padding:0}
 .cRev{min-height:44px}
 /* ---------- panel Rival: bases de jugadores ---------- */
+.sopt .seg button[data-k="base"]{font-size:11.5px!important;letter-spacing:-.2px;white-space:normal;line-height:1.1}
+.exNote{min-height:2.6em}
 .bsec{display:grid;gap:8px}
 .bsec h4{margin:6px 0 0;font-size:13px;font-weight:500;color:var(--dim)}
 .seg.dis button,.lv.dis .r{opacity:.55}
@@ -193,7 +195,7 @@ body.sfBar #boardBox{width:min(calc(100cqw - 22px),100cqh)!important;height:min(
 #rvMenu{font-size:20px}
 #rvPop{position:absolute;left:0;bottom:calc(100% + 6px);z-index:8;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:6px;display:grid;gap:6px;min-width:170px;box-shadow:0 6px 18px rgba(0,0,0,.4)}
 #rvPop[hidden]{display:none}
-.cRep{display:flex;justify-content:center;gap:18px;font-size:15px;flex-wrap:wrap}
+.cRep{display:flex;justify-content:flex-start;gap:18px;font-size:15px;flex-wrap:wrap}
 .cRep>span{display:flex;gap:12px;flex-wrap:wrap}
 .cRep .rp{display:inline-flex;align-items:baseline;gap:3px}.cRep .rp b{font-size:16px}.cRep .rp i{font-style:normal;font-weight:800;font-size:16px}
 .cRep em{font-style:normal;color:var(--dim);font-size:13px}
@@ -836,7 +838,7 @@ function trimSingle() { for (const k of ['speeds', 'ratings', 'exSpeeds', 'exRat
 // Migración: «selección múltiple» y «vincular ritmos» pasan a ser el modo de la base principal
 if (!rival.base) rival.base = rival.multi ? 'multi' : 'link';
 if (!rival.pace) rival.pace = ['rapid', 'blitz', 'bullet', 'classical'].find(s => rival.speeds.includes(s)) || 'rapid';
-if (rival.base === 'link') { rival.speeds = [rival.pace]; rival.ratings = rival.ratings.slice(0, 1); }
+if (rival.base === 'link') { rival.speeds = [rival.pace]; rival.ratings = rival.ratings.filter(b => LEVEL[b] === LEVEL[rival.ratings[0]]); }
 if (rival.base === 'all') { rival.speeds = [...SPEEDS]; rival.ratings = [...BUCKETS]; }
 
 const lo = b => b === 0 ? 600 : b;
@@ -863,7 +865,15 @@ function sfElo() {
   return toSF(rival.point === 'low' ? a : rival.point === 'high' ? z : (a + z) / 2);
 }
 const primarySet = () => ({ speeds: rival.speeds, ratings: rival.ratings });
-function expandedSet() {
+// Sin «incluir la base principal»: en cada eje que se amplía se quitan los valores de la principal
+function exclMain(set) {
+  if (!set || rival.exIncMain || rival.expand === 'manual') return set;
+  const sp = set.speeds.filter(x => !rival.speeds.includes(x)), rt = set.ratings.filter(x => !rival.ratings.includes(x));
+  if (!sp.length && !rt.length) return null;
+  return { speeds: sp.length ? sp : set.speeds, ratings: rt.length ? rt : set.ratings };
+}
+function expandedSet() { return exclMain(expandedSet0()); }
+function expandedSet0() {
   if (rival.expand === 'none') return null;
   if (rival.expand === 'full') return { speeds: SPEEDS, ratings: BUCKETS };
   if (rival.expand === 'manual') { const u = (a, b) => rival.exIncMain ? [...new Set([...a, ...b])] : a; return { speeds: u(rival.exSpeeds, rival.speeds), ratings: u(rival.exRatings, rival.ratings) }; }
@@ -883,6 +893,7 @@ function expansionSteps() {
       const inc = rival.exIncMain;
       set = { speeds: set.speeds.filter(x => rival.exSpeeds.includes(x) || (inc && rival.speeds.includes(x))), ratings: set.ratings.filter(x => rival.exRatings.includes(x) || (inc && rival.ratings.includes(x))) };
     }
+    set = exclMain(set); if (!set) continue;
     const key = JSON.stringify(set);
     if (!seen.has(key) && set.speeds.length && set.ratings.length) { seen.add(key); out.push(set); }
   }
@@ -972,6 +983,9 @@ function renderSetup() {
   const seg = (k, cur, opts) => `<div class="seg">${opts.map(([v, t]) => `<button data-k="${k}" data-v="${v}" class="${cur === v ? 'on' : ''}">${t}</button>`).join('')}</div>`;
   const chips = (k, cur, list, lab = x => x) => `<div class="tcs">${list.map(v => `<button data-k="${k}" data-v="${v}" class="${cur === v ? 'on' : ''}">${lab(v)}</button>`).join('')}</div>`;
   const one = rival.ratings.length === 1 ? rival.ratings[0] : null;
+  const rs = [...rival.ratings].sort((a, b) => a - b), oneLv = rs.length && rs.every(b => LEVEL[b] === LEVEL[rs[0]]);
+  const rangeTxt = () => { const a = bLabel(rs[0]), z = bLabel(rs[rs.length - 1]); return rs.length === 1 ? a : `${a.includes('–') ? a.split('–')[0] : a}–${z.includes('–') ? z.split('–')[1] : z}`; };
+  const lvlVal = rival.base === 'all' ? 'Todos' : rival.base === 'multi' ? `Varios • ${LEVEL[rs[0]]} +` : oneLv ? `${LEVEL[rs[0]]} · ${rangeTxt()}` : `Varios • ${LEVEL[rs[0]]} +`;
   const cfg = k => `<button class="cfg" data-cfg="${k}">Configuración ›</button>`;
   const rows = [
     ['mode', 'Modo', blind ? 'A ciegas' : 'Con tablero',
@@ -980,9 +994,11 @@ function renderSetup() {
       () => seg('side', side, [['white', 'Blancas'], ['black', 'Negras'], ['random', 'Aleatorio']])],
     ['opp', 'Oponente', { users: 'Usuarios', mixed: 'Mixto', sf: 'Stockfish' }[rival.mode],
       () => seg('opp', rival.mode, [['users', 'Usuarios'], ['mixed', 'Mixto'], ['sf', 'Stockfish']]) + cfg('rival')],
-    ['lvl', 'Nivel', rival.base === 'all' ? 'Todos los niveles' : one != null ? `${LEVEL[one]} · ${bLabel(one)}` : 'Varios niveles',
-      () => seg('lvl', one != null ? LEVEL[one] : '', LEVELS.map(l => [l, l]))
-        + (one != null ? chips('rt', String(one), BUCKETS.filter(b => LEVEL[b] === LEVEL[one]).map(String), v => bLabel(+v)) : '') + cfg('rival')],
+    ['lvl', 'Nivel', lvlVal,
+      () => seg('base', rival.base, [['link', 'Vincular al ritmo'], ['multi', 'Selección múltiple'], ['all', 'Todos']])
+        + (rival.base === 'link' ? seg('lvl', LEVEL[rs[0]], LEVELS.map(l => [l, l]))
+          + `<div class="tcs">${BUCKETS.filter(b => LEVEL[b] === LEVEL[rs[0]]).map(b => `<button data-k="rt" data-v="${b}" class="${rs.includes(b) ? 'on' : ''}">${bLabel(b)}</button>`).join('')}</div>`
+          : `<p class="note">${rival.base === 'all' ? 'Jugadas de todos los niveles y ritmos.' : 'Varios ritmos y tramos: ' + esc(rangeText(primarySet()))}</p>`) + cfg('rival')],
     ['pace', 'Ritmo', rival.clock ? `${SPEED_ES[gamePace()]} · ${rival.tc}` : 'Sin reloj',
       () => seg('pace', rival.clock ? gamePace() : 'none', [['none', 'Sin reloj'], ['bullet', 'Bala'], ['blitz', 'Blitz'], ['rapid', 'Rápida'], ['classical', 'Clásica']])
         + (rival.clock ? chips('tc', rival.tc, TC_BY[gamePace()]) : '') + cfg('clock')],
@@ -1017,12 +1033,19 @@ const setupClick = e => {
   const b = e.target.closest('button[data-k]'); if (!b) return;
   const { k, v } = b.dataset;
   // al elegir, la fila se pliega (nivel y ritmo esperan a que elijas el tramo o el reloj)
-  if (['mode', 'side', 'opp', 'rt', 'tc'].includes(k) || (k === 'pace' && v === 'none')) openRow = null;
+  if (['mode', 'side', 'opp', 'tc'].includes(k) || (k === 'pace' && v === 'none')) openRow = null;
   if (k === 'mode') setBlind(v === 'blind');
   else if (k === 'side') setSide(v);
   else if (k === 'opp') rival.mode = v;
-  else if (k === 'lvl') { if (rival.ratings.length !== 1 || LEVEL[rival.ratings[0]] !== v) rival.ratings = [BUCKETS.find(b => LEVEL[b] === v)]; }
-  else if (k === 'rt') rival.ratings = [+v];
+  else if (k === 'lvl') { if (!rival.ratings.every(b => LEVEL[b] === v)) rival.ratings = [BUCKETS.find(b => LEVEL[b] === v)]; }
+  else if (k === 'rt') { const b0 = +v, a = rival.ratings.filter(b => LEVEL[b] === LEVEL[b0]); rival.ratings = a.includes(b0) ? (a.length > 1 ? a.filter(b => b !== b0) : a) : [...a, b0].sort((x, y) => x - y); }
+  else if (k === 'base') {
+    rival.base = v;
+    if (v === 'link') { rival.speeds = [rival.pace]; const f = rival.ratings[0] ?? 2000; rival.ratings = rival.ratings.filter(b => LEVEL[b] === LEVEL[f]); if (rival.ratings.length === BUCKETS.length || !rival.ratings.length) rival.ratings = [f]; }
+    if (v === 'all') { rival.speeds = [...SPEEDS]; rival.ratings = [...BUCKETS]; }
+    if (v === 'multi' && rival.speeds.length === SPEEDS.length && rival.ratings.length === BUCKETS.length) { rival.speeds = [rival.pace]; rival.ratings = [2000]; }
+    saveRival();
+  }
   else if (k === 'pace') setPace(v);
   else if (k === 'tc') rival.tc = v;
   setupChanged();
@@ -1835,7 +1858,7 @@ function dialog(title, body, buttons, evalFen, closable) {
   cancelPremoves();
   $('dlgX').hidden = !closable;
   $('dlgBk')?.remove(); delete $('dlgT').dataset.prev;
-  $('dlgB').classList.remove('quiet');
+  $('dlgB').classList.remove('quiet'); $('dlgB').hidden = false;
   $('dlgX').onclick = () => $('dlg').classList.remove('show');
   $('dlgT').textContent = title;
   $('dlgB').innerHTML = (Array.isArray(body) ? body : [body]).map(t => `<span style="display:block;margin-bottom:6px">${esc(t)}</span>`).join('');
@@ -1880,16 +1903,32 @@ function refMarks(R) {
   add(R.oi, 'Fin de la apertura'); add(R.ui, 'Fin de la base de usuarios'); add(R.fi, 'Final');
   return m;
 }
+let endRivTxt = null;
+const goHome = () => { saveGame(); refreshStart(); show('start'); };
+function scoreTxt() {
+  const r = loadHist().find(x => x.id === currentRecId);
+  if (!r || !['win', 'loss', 'draw'].includes(r.res)) return null;
+  if (r.res === 'draw') return '½ – ½';
+  const whiteWins = (r.res === 'win') === (r.color === 'white');
+  return whiteWins ? '1 – 0' : '0 – 1';
+}
 function endDialog(title, body, buttons) {
   if (sfLive) { sfOn = true; varLine = null; }
   const quick = quickOn && plies.some(p => p.mine) && !(lastAn && lastAn.n === plies.length);
   const hasCard = quick || (lastAn && lastAn.n === plies.length);
   if (quick && !recorded && novelAt) recordGame('open', 'novel');
   const review = !hasCard && currentRecId && plies.some(p => p.mine) ? [['Revisar partida', () => openReview(currentRecId, false, 'game')]] : [];
-  buttons = [...review, ...buttons.filter(b => b[0] !== 'Cerrar'), ...(hasCard ? [] : [lastAn ? ['Ver resumen del análisis', showLastSummary] : ['Analizar partida', () => analyzeCurrent()]])];
+  const extra = [['Revancha', () => newGame()], ['Volver al inicio', goHome]];
+  buttons = [...(hasCard ? [] : [lastAn ? ['Ver resumen del análisis', showLastSummary] : ['Analizar partida', () => analyzeCurrent()]]), ...review,
+    ...buttons.filter(b => b[0] !== 'Cerrar' && b[0] !== 'Nueva partida'), ...extra];
+  // resultado en lugar del texto (salvo fin de la base)
+  if (title !== 'Fin de la base de usuarios') { const sc = scoreTxt(); if (sc) body = sc; }
   const ars = plies.filter(p => !p.mine && p.ar).map(p => p.ar);
-  if (ars.length) body = [...(Array.isArray(body) ? body : [body]), `Rival ~${Math.round(ars.reduce((a, b) => a + b, 0) / ars.length / 50) * 50} (rating medio de sus jugadas)`];
+  const rivTxt = ars.length ? `Rival ~${Math.round(ars.reduce((a, b) => a + b, 0) / ars.length / 50) * 50} (rating medio de sus jugadas)` : null;
+  if (rivTxt && !quick) body = [...(Array.isArray(body) ? body : [body]), rivTxt];
   dialog(title, body, buttons, null, true);
+  endRivTxt = quick ? rivTxt : null;
+  if (hasCard) $('dlgBtns').querySelectorAll('button').forEach(b => b.classList.remove('main'));   // el principal es «Analizar partida» de la ficha
   $('dlgB').classList.toggle('quiet', !!hasCard);
   paintNav();
   const P = [...plies];
@@ -1923,7 +1962,6 @@ function timeOut(mine) {
       clock.on = false; drawClock(); busy = false; sync(); render();
       if (chess.turn() !== me[0]) opponentMove(gameId); else status('Tu turno (sin reloj).');
     }],
-    ['Nueva partida', () => newGame()],
   ]);
 }
 function continueVsSF(id = gameId) {
@@ -1934,8 +1972,6 @@ function novelDialog(id) {
   novelAt = true; paintNav();
   endDialog('Fin de la base de usuarios', `Sin más jugadas de usuarios en el rango elegido desde la jugada ${moveNo(plies.length, startFen)}.`, [
     ['Continuar vs Stockfish (modo mixto)', () => continueVsSF(id)],
-    ['Nueva partida', () => newGame()],
-    ['Cerrar', () => {}],
   ]);
 }
 function resign() {
@@ -1945,7 +1981,7 @@ function resign() {
       ended = true; busy = false; sync(); render();
       recordGame('loss', 'resign');
       status('Has abandonado.', true);
-      endDialog('Has perdido por abandono', 'Has abandonado la partida.', [['Nueva partida', () => newGame()], ['Cerrar', () => {}]]);
+      endDialog('Has perdido por abandono', 'Has abandonado la partida.', []);
     }],
     ['Seguir jugando', () => {}],
   ]);
@@ -2269,7 +2305,10 @@ async function finishQuick(title) {
   await recPut;
   const rec = id ? await games.get(id) : null;
   if (rec && rec.plies) { applyAnalysis(rec, an); await games.put(rec); }
-  if ($('dlgCard') && $('dlgT').textContent === title) $('dlgCard').innerHTML = await cardHtml(an, await openingOf(fen0, P), id, !!training, { id, color: col });
+  if ($('dlgCard') && $('dlgT').textContent === title) {
+    $('dlgCard').innerHTML = await cardHtml(an, await openingOf(fen0, P), id, !!training, { id, color: col });
+    if (endRivTxt) { $('dlgB').insertAdjacentHTML('beforeend', `<span style="display:block;margin-bottom:6px">${esc(endRivTxt)}</span>`); endRivTxt = null; }
+  }
   checkProgress(anReason(an)); refreshStart();
 }
 function setProg(id, k, t) {
@@ -2310,7 +2349,8 @@ function enterAn(card) {
     $('dlgT').dataset.prev = $('dlgT').textContent; $('dlgT').textContent = 'Análisis';
     $('dlgT').insertAdjacentHTML('beforebegin', '<button class="icon" id="dlgBk" aria-label="Volver al resumen">‹</button>');
     [...$('dlgBtns').children].forEach(b => b.hidden = true);
-    $('dlgBtns').insertAdjacentHTML('beforeend', '<button class="main" id="dlgBackSum">Volver al resumen</button>');
+    $('dlgB').hidden = true;
+    $('dlgBtns').insertAdjacentHTML('beforeend', '<button id="dlgBackSum">Volver al resumen</button>');
   }
 }
 function leaveAn() {
@@ -2319,6 +2359,7 @@ function leaveAn() {
   $('dlgBk')?.remove(); $('dlgBackSum')?.remove();
   if ($('dlgT').dataset.prev != null) { $('dlgT').textContent = $('dlgT').dataset.prev; delete $('dlgT').dataset.prev; }
   [...$('dlgBtns').children].forEach(b => b.hidden = false);
+  $('dlgB').hidden = false;
 }
 document.addEventListener('click', e => { if (e.target.closest('#dlgBk, #dlgBackSum')) { e.stopPropagation(); leaveAn(); } }, true);
 document.addEventListener('click', e => {
@@ -2436,7 +2477,7 @@ async function cardHtml(an, opening, excludeId, isTraining, ext = {}) {
   }
   h += gh;
   if (!isTraining && fam && !prev.length) h += '<p class="note">Primera partida analizada en esta apertura: a partir de la siguiente verás la comparación con tu media.</p>';
-  h += '<button class="cAnBtn" data-anv>Analizar partida</button>';
+  h += '<button class="cAnBtn main" data-anv>Analizar partida</button>';
   // segunda vista («Análisis»): clasificación de movimientos, revisar y mejorar
   const an2 = `<div class="cAn" hidden><h3 class="cTit">Clasificación de movimientos</h3>${summaryTable(an, pf)}`
     + (ext.id ? `<button class="main cRev" data-review="${ext.id}">Revisar partida</button>` : '')
@@ -2451,7 +2492,7 @@ async function showSummary(rec) {
   const an = rec.an, body = [];
   if (rec.training) body.push(rec.trainOk ? 'Entrenamiento superado.' : 'Entrenamiento: esa jugada aún no es la buena. ¡Vuelve a intentarlo!');
   dialog('Resumen de la partida', body, [
-    ['Nueva partida', () => newGame()],
+    ['Nueva partida', openSetup],
   ], null, true);
   $('dlgE').innerHTML = '<div id="dlgCard">' + await cardHtml(an, rec.opening, rec.id, !!rec.training, { id: rec.id, color: rec.color }) + '</div>';
 }
@@ -2874,7 +2915,7 @@ function gameOverEnd() {
   const t = { win: 'Has ganado', loss: 'Has perdido', draw: 'Tablas' }[res] + (how === 'mate' ? ' por jaque mate' : ' · ' + HOW[how]);
   status(t + '.', res === 'loss');
   recordGame(res, how);
-  endDialog(t, 'La partida ha terminado.', [['Nueva partida', () => newGame()], ['Cerrar', () => {}]]);
+  endDialog(t, 'La partida ha terminado.', []);
 }
 function newGame(color, opts = {}) {
   if (started && !recorded) recordGame('open', novelAt ? 'novel' : 'open');
@@ -3252,15 +3293,18 @@ function renderRival() {
   if (needBook && rival.base !== 'all') {
     const ex = expandedSet();
     h += `<div class="bsec"><h3>Base ampliada de jugadores</h3>${seg('expand', [['none', 'No ampliar'], ['some', 'Solo adyacentes'], ['manual', 'Selección múltiple'], ['full', 'Todos']])}
-      <p class="note">${rival.expand === 'none' ? 'Si se agotan las jugadas de la base principal, ' + (rival.mode === 'users' ? 'la partida termina.' : 'pasa a Stockfish.') : { some: 'Si se agotan, se usan los tramos y ritmos vecinos a los elegidos, empezando por los más cercanos.', manual: 'Si se agotan, se usan los que elijas aquí, empezando por los más cercanos a la base principal.', full: 'Si se agotan, se usan todos los niveles y ritmos, empezando por los más cercanos.' }[rival.expand]}</p>`;
-    if (rival.expand === 'manual') h += `<div class="rowx"><span style="font-size:14px">Incluir siempre la base principal</span><button data-flip="exIncMain" class="${rival.exIncMain ? 'on' : ''}" style="min-width:64px">${rival.exIncMain ? 'Sí' : 'No'}</button></div>`
-      + `<h4>Ritmo</h4>${speedRow('exSpeeds')}<h4>Nivel</h4>${levelBlock('exRatings')}${rival.exIncMain ? '<p class="note">Lo marcado con borde discontinuo viene de la base principal.</p>' : ''}`;
-    else if (ex) {   // informativo: lo que incluye
+      <p class="note exNote2">${rival.expand === 'none' ? 'Si se agotan las jugadas de la base principal, ' + (rival.mode === 'users' ? 'la partida termina.' : 'pasa a Stockfish.') : { some: 'Si se agotan, se usan los tramos y ritmos vecinos a los elegidos, empezando por los más cercanos.', manual: 'Si se agotan, se usan los que elijas aquí, empezando por los más cercanos a la base principal.', full: 'Si se agotan, se usan todos los niveles y ritmos, empezando por los más cercanos.' }[rival.expand]}</p>`;
+    // mismo tamaño en todas las opciones: ritmo, nivel (3 filas) y la opción de incluir la base principal
+    if (rival.expand === 'manual') h += `<h4>Ritmo</h4>${speedRow('exSpeeds')}<h4>Nivel</h4>${levelBlock('exRatings')}`;
+    else {
       const tmp = { exSpeeds: rival.exSpeeds, exRatings: rival.exRatings };
-      rival.exSpeeds = ex.speeds; rival.exRatings = ex.ratings;
+      rival.exSpeeds = ex ? ex.speeds : []; rival.exRatings = ex ? ex.ratings : [];
       h += `<h4>Ritmo</h4>${speedRow('exSpeeds', true)}<h4>Nivel</h4>${levelBlock('exRatings', true)}`;
       Object.assign(rival, tmp);
     }
+    const nd = rival.expand === 'none';
+    h += `<div class="rowx"><span style="font-size:14px">Incluir siempre la base principal</span><button data-flip="exIncMain" class="${!nd && rival.exIncMain ? 'on' : ''}" style="min-width:64px"${nd ? ' disabled' : ''}>${nd ? 'n/d' : rival.exIncMain ? 'Sí' : 'No'}</button></div>
+      <p class="note exNote">${nd ? '' : rival.exIncMain ? (rival.expand === 'manual' ? 'Lo marcado con borde discontinuo viene de la base principal.' : 'La ampliación incluye también tu base principal.') : 'La ampliación solo usa niveles y ritmos distintos de los de tu base principal.'}</p>`;
     h += '</div>';
   }
   $('rivalBody').innerHTML = h;
@@ -3349,7 +3393,7 @@ const panelClick = e => {
     rival[d.set] = d.val;
     if (d.set === 'expand') delete lvView.exRatings;
     if (d.set === 'base') {
-      if (d.val === 'link') { rival.speeds = [rival.pace]; rival.ratings = [rival.ratings[0] ?? 2000]; }
+      if (d.val === 'link') { rival.speeds = [rival.pace]; const f = rival.ratings[0] ?? 2000; rival.ratings = rival.ratings.filter(b => LEVEL[b] === LEVEL[f]); if (rival.base === 'all' || !rival.ratings.length) rival.ratings = [f]; }
       if (d.val === 'all') { rival.speeds = [...SPEEDS]; rival.ratings = [...BUCKETS]; }
       if (d.val === 'multi' && rival.speeds.length === SPEEDS.length && rival.ratings.length === BUCKETS.length) { rival.speeds = [rival.pace]; rival.ratings = [2000]; }
     }
@@ -3367,7 +3411,11 @@ const panelClick = e => {
     const v = d.tog.toLowerCase().includes('speed') ? d.val : +d.val;
     const arr = rival[d.tog];
     if (d.tog === 'speeds' || d.tog === 'ratings') { if (rival.base === 'all') return; }
-    if ((d.tog === 'speeds' || d.tog === 'ratings') && rival.base === 'link') { rival[d.tog] = [v]; if (d.tog === 'speeds') { rival.pace = v; fixTc(); } }
+    if (d.tog === 'ratings' && rival.base === 'link') {   // uno o varios tramos, siempre dentro del mismo nivel
+      const same = arr.filter(b => LEVEL[b] === LEVEL[v]);
+      rival.ratings = arr.includes(v) ? (same.length > 1 ? same.filter(b => b !== v) : same) : [...same, v].sort((a, b) => a - b);
+    }
+    else if (d.tog === 'speeds' && rival.base === 'link') { rival.speeds = [v]; rival.pace = v; fixTc(); }
     else if (arr.includes(v)) {
       const exAxis = (d.tog === 'exSpeeds' || d.tog === 'exRatings') && rival.exIncMain;
       if (!exAxis) { if (arr.length > 1) rival[d.tog] = arr.filter(x => x !== v); }
@@ -3501,7 +3549,7 @@ $('newBtn').addEventListener('click', () => {
   if (!inGame) { openSetup(); return; }
   const unfinished = !ended && !chess.isGameOver() && plies.some(p => p.mine);
   dialog('¿Empezar una nueva partida?', unfinished ? ['La partida actual quedará en el historial como sin terminar.', 'Se usará la configuración actual de Juego.'] : ['Se usará la configuración actual de Juego.'],
-    [['Nueva partida', () => newGame()], ['Cancelar', () => {}]]);
+    [['Nueva partida', openSetup], ['Cancelar', () => {}]]);
 });
 $('resignBtn').addEventListener('click', () => { closeSettings(); resign(); });
 $('saveTg').addEventListener('click', () => { saveOn = !saveOn; store.set('saveGame', saveOn ? '1' : '0'); paintSide(); saveGame(); });
@@ -3527,8 +3575,9 @@ $('navMenu').addEventListener('click', e => {
   const over = !started || ended || chess.isGameOver() || novelAt;   // sin base (solo usuarios) = partida terminada
   $('popCont').hidden = !(novelAt && !ended && !chess.isGameOver());
   $('popRematch').hidden = !(over && started && plies.length);
-  $('popResign').textContent = over ? 'Nueva partida' : 'Abandonar';
-  $('popResign').disabled = !over && !plies.some(p => p.mine);
+  const noMove = !over && !plies.some(p => p.mine);
+  $('popResign').textContent = over ? 'Nueva partida' : noMove ? 'Cancelar' : 'Abandonar';
+  $('popResign').disabled = false;
   $('popFlip').hidden = blind;
   $('popMode').textContent = blind ? 'Mostrar tablero' : 'Ocultar tablero';
   $('popSum').hidden = !(over && started && plies.some(p => p.mine));
@@ -3537,7 +3586,19 @@ $('navMenu').addEventListener('click', e => {
 document.addEventListener('click', e => { if (!e.target.closest('#navPop')) $('navPop').hidden = true; });
 new MutationObserver(() => { $('popShield').hidden = $('navPop').hidden; }).observe($('navPop'), { attributes: true, attributeFilter: ['hidden'] });
 for (const ev of ['pointerdown', 'touchstart', 'mousedown']) $('popShield').addEventListener(ev, e => { e.preventDefault(); e.stopPropagation(); $('navPop').hidden = true; }, { passive: false });
-$('popResign').addEventListener('click', () => { $('navPop').hidden = true; if ($('popResign').textContent === 'Nueva partida') newGame(); else resign(); });
+$('popResign').addEventListener('click', () => {
+  $('navPop').hidden = true;
+  const t = $('popResign').textContent;
+  if (t === 'Nueva partida') openSetup();
+  else if (t === 'Cancelar') cancelGame();
+  else resign();
+});
+// Cancelar una partida recién empezada (sin jugadas tuyas): no cuenta ni se guarda
+function cancelGame() {
+  gameId++; if (forceDone) forceDone(); stopClock();
+  started = false; recorded = true; ended = true; busy = false; plies = [];
+  store.del('game'); refreshStart(); openSetup();
+}
 $('popRematch').addEventListener('click', () => { $('navPop').hidden = true; newGame(); });
 $('popSum').addEventListener('click', () => { $('navPop').hidden = true; if (lastAn && lastAn.n === plies.length) showLastSummary(); else if (analyzing) dialog('Resumen', 'El análisis aún está en marcha: el resumen aparecerá en unos segundos.', [['Entendido', () => {}]]); else analyzeCurrent(); });
 $('popHome').addEventListener('click', () => { $('navPop').hidden = true; saveGame(); refreshStart(); show('start'); });
