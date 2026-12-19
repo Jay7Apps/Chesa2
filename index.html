@@ -117,6 +117,24 @@ table.sum2 td.lab{text-align:left;width:44%;font-weight:400}
 table.sum2 td.nm{width:20%;text-align:right;font-weight:600;padding-right:10px}
 table.sum2 td.sy{width:16%;text-align:center;font-weight:700}
 table.sum2 th{text-align:right;padding-right:10px}
+/* ---------- revisión a pantalla completa, sin desplazamiento ---------- */
+#review{padding:0!important;place-items:stretch center!important}
+.rvSheet{height:100dvh!important;max-height:100dvh!important;display:flex!important;flex-direction:column;overflow:hidden!important;padding-top:env(safe-area-inset-top)!important;padding-bottom:calc(env(safe-area-inset-bottom) + 8px)!important;border-radius:0!important}
+.rvSheet>*{flex:none}
+.rvSheet .board.cgWrap{width:min(100%,calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 300px))!important;align-self:center}
+.rvSheet .rvMoves{flex:1 1 auto;min-height:56px;max-height:none!important;overflow-y:auto}
+#rvAnalyze[hidden]{display:none}
+#rvLineBox{max-height:24dvh;overflow-y:auto}
+/* ---------- ficha: ⓘ y vista de análisis ---------- */
+.infoBtn{background:none;border:0;color:var(--amp);font-size:15px;padding:0 4px;min-height:0;height:auto;vertical-align:baseline}
+.cInfo{background:var(--panel);border-radius:8px;padding:8px 10px;font-size:13px;color:var(--dim);display:grid;gap:6px}
+.cInfo[hidden]{display:none}.cInfo b{color:var(--ink)}.cInfo p{margin:0}
+table.evT{font-size:13px;border-collapse:collapse;width:auto}
+table.evT th,table.evT td{padding:2px 14px 2px 0;text-align:left}table.evT th{color:var(--dim);font-weight:500}
+.cMain,.cAn{display:grid;gap:9px}.cMain[hidden],.cAn[hidden]{display:none}
+.cAnBtn{min-height:44px;margin-top:4px}
+.cBack{justify-self:start;background:none;border:0;color:var(--amp);font-size:14px;min-height:36px;padding:0}
+.cRev{min-height:44px}
 /* ---------- avisos de experiencia y logros ---------- */
 #toasts{position:fixed;top:calc(env(safe-area-inset-top) + 10px);left:50%;transform:translateX(-50%);z-index:9999;display:grid;gap:6px;pointer-events:none;width:min(92vw,380px)}
 .toast{background:var(--panel);color:var(--ink);border:1px solid var(--acc);border-radius:12px;padding:10px 14px;font-size:14px;box-shadow:0 6px 20px rgba(0,0,0,.35);animation:tIn .25s ease-out;transition:opacity .4s,transform .4s}
@@ -325,7 +343,6 @@ table.sum tr.acc td{font-weight:600;font-size:15px}
     <div id="rvLineBox" hidden></div>
     <div class="rvMoves"><table id="rvList"></table></div>
     <button id="rvAnalyze">Analizar partida</button>
-    <div id="rvSum"></div>
   </div>
 </section>
 <section id="train" class="screen">
@@ -490,7 +507,7 @@ td.cur span.san{background:var(--sel);border-radius:3px;padding:0 3px}
     <span class="sp"></span>
     <button class="icon" id="navBack" aria-label="Jugada anterior"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button>
     <button class="icon" id="navFwd" aria-label="Jugada siguiente"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></button>
-    <div id="navPop" hidden><button id="popResign">Abandonar</button><button id="popCont" hidden>Continuar vs Stockfish</button><button id="popSettings">Ajustes</button><button id="popFlip">Rotar tablero</button><button id="popMode">A ciegas</button></div>
+    <div id="navPop" hidden><button id="popResign">Abandonar</button><button id="popSum" hidden>Ver resumen</button><button id="popCont" hidden>Continuar vs Stockfish</button><button id="popFlip">Rotar tablero</button><button id="popMode">Ocultar tablero</button><button id="popHome">Volver al inicio</button><button id="popSettings">Ajustes</button></div>
   </div>
 </section>
 
@@ -1659,7 +1676,7 @@ function endDialog(title, body, buttons) {
   const quick = quickOn && plies.some(p => p.mine) && !(lastAn && lastAn.n === plies.length);
   const hasCard = quick || (lastAn && lastAn.n === plies.length);
   if (quick && !recorded && novelAt) recordGame('open', 'novel');
-  const review = currentRecId && plies.some(p => p.mine) ? [['Revisar partida', () => openReview(currentRecId)]] : [];
+  const review = !hasCard && currentRecId && plies.some(p => p.mine) ? [['Revisar partida', () => openReview(currentRecId, false, 'game')]] : [];
   buttons = [...review, ...buttons.filter(b => b[0] !== 'Cerrar'), ...(hasCard ? [] : [lastAn ? ['Ver resumen del análisis', showLastSummary] : ['Analizar partida', () => analyzeCurrent()]])];
   const ars = plies.filter(p => !p.mine && p.ar).map(p => p.ar);
   if (ars.length) body = [...(Array.isArray(body) ? body : [body]), `Rival ~${Math.round(ars.reduce((a, b) => a + b, 0) / ars.length / 50) * 50} (rating medio de sus jugadas)`];
@@ -2014,7 +2031,7 @@ async function improveAnalysis(id) {
   const rec = await games.get(id);
   if (!rec || !rec.plies) return;
   analyzing = true; paintNav();
-  document.querySelectorAll(`.cImp[data-id="${id}"]`).forEach(b => b.hidden = true);
+  document.querySelectorAll(`.cImp[data-id="${id}"], .cImp[data-id="${id}"] + .cNote`).forEach(b => b.hidden = true);
   document.querySelectorAll(`.cProg[data-id="${id}"]`).forEach(el => { el.dataset.txt = 'Mejorando análisis…'; });
   setProg(id, 0, 1);
   const prev = rec.an;
@@ -2025,10 +2042,18 @@ async function improveAnalysis(id) {
   if (id === currentRecId && plies.length === rec.plies.length) { plies.forEach((p, i) => { p.cls = an.per[i].cls; if (an.per[i].ev) p.ev = an.per[i].ev; }); lastAn = { n: plies.length, an }; render(); saveGame(); }
   paintNav();
   if ($('dlgCard')) $('dlgCard').innerHTML = await cardHtml(rec.an, rec.opening, id, !!rec.training, { id, prev, color: rec.color });
-  if (rv && rv.id === id) { rv = rec; rvSumKey = rv.id + '|' + rv.an.at; renderReview(); $('rvSum').innerHTML = await cardHtml(rec.an, rec.opening, id, !!rec.training, { id, prev, color: rec.color }); }
+  if (rv && rv.id === id) { rv = rec; renderReview(); }
   checkProgress('Análisis mejorado'); refreshStart();
 }
-document.addEventListener('click', e => { const b = e.target.closest('.cImp[data-id]'); if (b) improveAnalysis(b.dataset.id); });
+document.addEventListener('click', e => {
+  const b = e.target.closest('.cImp[data-id]'); if (b) { improveAnalysis(b.dataset.id); return; }
+  const card = e.target.closest('.card'); if (!card) return;
+  if (e.target.closest('[data-info]')) { const i = card.querySelector('.cInfo'); if (i) i.hidden = !i.hidden; return; }
+  if (e.target.closest('[data-anv]')) { card.querySelector('.cMain').hidden = true; card.querySelector('.cAn').hidden = false; return; }
+  if (e.target.closest('[data-back]')) { card.querySelector('.cMain').hidden = false; card.querySelector('.cAn').hidden = true; return; }
+  const r = e.target.closest('[data-review]');
+  if (r) { $('dlg').classList.remove('show'); openReview(r.dataset.review, false, $('game').classList.contains('show') ? 'game' : null); }
+});
 // Analizar la partida actual (botón de la barra y de la ventana de fin)
 let analyzing = false;
 async function analyzeCurrent() {
@@ -2064,6 +2089,13 @@ function cmpTxt(v, m, d, eps) {
   if (Math.abs(x) < eps) return '<span class="cmp eq">= tu media</span>';
   return `<span class="cmp ${x > 0 ? 'up' : 'down'}">${x > 0 ? '▲ +' : '▼ −'}${nf(Math.abs(x), d)} ${x > 0 ? 'sobre' : 'bajo'} tu media</span>`;
 }
+// Explicación del icono ⓘ
+const INFO_HTML = `<div class="cInfo" hidden>
+  <p><b>Nota (0–10):</b> pondera tu precisión en la apertura (70 %) y el balance (30 %).</p>
+  <p><b>Gráfico:</b> tus opciones de ganar en cada jugada según Stockfish (50 % = igualdad). <b>Balance:</b> lo que cambian desde el inicio hasta tu última jugada frente a la base de usuarios.</p>
+  <p><b>Evaluación y porcentaje:</b> Stockfish evalúa en peones (+1,0 = como un peón por delante). Lichess lo convierte en opciones de ganar con una fórmula sacada de millones de partidas reales:</p>
+  <table class="evT"><tr><th>Evaluación</th><th>Opciones</th></tr><tr><td>0,0</td><td>50 %</td></tr><tr><td>+0,5</td><td>~55 %</td></tr><tr><td>+1,0</td><td>~59 %</td></tr><tr><td>+2,0</td><td>~68 %</td></tr><tr><td>+3,0</td><td>~75 %</td></tr><tr><td>+5,0</td><td>~86 %</td></tr><tr><td>+10,0</td><td>~97 %</td></tr><tr><td>Mate</td><td>100 %</td></tr></table>
+  <p>No es lineal: un peón en una posición igualada cambia mucho (50 → 59 %), pero cuando ya vas +5 casi nada (86 → 89 %). Por eso el balance y la precisión se miden en porcentaje: un fallo en una posición igualada cuenta más que en una partida ya decidida.</p></div>`;
 // Gráfico de tus opciones de ganar a lo largo de la partida, con las jugadas de referencia marcadas
 const MARK_C = { 'Apertura': '#e0b040', 'Última vs usuarios': '#3aa0d8', 'Final': 'var(--ink)' };
 function curveSvg(an) {
@@ -2095,7 +2127,7 @@ async function cardHtml(an, opening, excludeId, isTraining, ext = {}) {
   const lo = Math.min(an.from, an.to), d = an.to - an.from;
   const O = await loadOpenings(), pv = ext.prev, pp = pv ? ptsOf(pv) : null;
   const was = (a, b, dd = 0) => a != null && b != null && Math.abs(a - b) >= (dd ? 0.05 : 1) ? `<span class="was">antes ${nf(b, dd)}</span>` : '';
-  let h = '<div class="card">';
+  let h = '<div class="card"><div class="cMain">';
   // apertura y puntos, en la misma línea
   h += `<div class="cHead"><div class="cName">${opening ? `${esc(opening.name)} <span>${esc(opening.eco)}</span>` : 'Apertura sin identificar'}</div>`
     + (!isTraining && pts != null ? `<div class="cScore"><b>${nf(pts, 1)}</b><small>/10</small></div>` : '') + '</div>';
@@ -2104,7 +2136,7 @@ async function cardHtml(an, opening, excludeId, isTraining, ext = {}) {
   if (!isTraining) {
     const bal = `<b class="${d > 0 ? 'up' : d < 0 ? 'down' : ''}">${d > 0 ? '+' : d < 0 ? '−' : '±'}${Math.abs(d)}</b>`;
     if (an.curve?.length > 1) {
-      h += `<div class="cGraph"><div class="cRow"><span>Tus opciones de ganar${ext.color ? (ext.color === 'white' ? ' con blancas' : ' con negras') : ''}</span><span class="balV">Balance ${bal}</span>${cmpTxt(an.pm, avg(a => a.pm), 0, 1.5)}</div>${curveSvg(an)}
+      h += `<div class="cGraph"><div class="cRow"><span>Tus opciones de ganar${ext.color ? (ext.color === 'white' ? ' con blancas' : ' con negras') : ''} <button class="infoBtn" data-info aria-label="Qué significan estos datos">ⓘ</button></span><span class="balV">Balance ${bal}</span>${cmpTxt(an.pm, avg(a => a.pm), 0, 1.5)}</div>${INFO_HTML}${curveSvg(an)}
         <div class="chips2"><span><i style="background:var(--dim)"></i>Inicio</span>${(an.marks || []).map(m => `<span><i style="background:${MARK_C[m.t] || 'var(--ink)'}"></i>${m.t} · j${m.no}</span>`).join('')}</div></div>`;
     } else {
       h += `<div class="cRow"><span>Balance de la apertura</span>${bal}${cmpTxt(an.pm, avg(a => a.pm), 0, 1.5)}</div>
@@ -2120,11 +2152,13 @@ async function cardHtml(an, opening, excludeId, isTraining, ext = {}) {
       h += `<div class="cPerf">Rendimiento ${pf} · tu rating de aperturas ${now}${dd ? ` <span class="${dd > 0 ? 'up' : 'down'}">(${dd > 0 ? '+' : '−'}${Math.abs(dd)})</span>` : ''}</div>`; }
   }
   if (!isTraining && fam && !prev.length) h += '<p class="note">Primera partida analizada en esta apertura: a partir de la siguiente verás la comparación con tu media.</p>';
-  if (!isTraining) h += '<details class="det"><summary>¿Qué significan estos datos?</summary><p class="note">La nota (0–10) combina tu precisión en la apertura (70 %) y el balance (30 %). El gráfico muestra tus opciones de ganar según Stockfish en cada jugada (50 % = igualdad); el balance es lo que cambian desde el inicio hasta tu última jugada frente a la base de usuarios.</p></details>';
-  h += `<details class="det"><summary>Ver detalle de jugadas</summary>${summaryTable(an)}</details>`;
-  if (ext.id) h += `<div class="cProg" data-id="${ext.id}" data-txt="Mejorando análisis…" hidden><span></span><div class="prog"><i></i></div></div>`
-    + (an.quick ? `<button class="cImp" data-id="${ext.id}"${analyzing ? ' hidden' : ''}>Mejorar análisis</button><p class="note cNote">Resumen rápido hecho en tu móvil. «Mejorar análisis» usa la nube de Lichess, el libro de maestros${deepMode !== 'never' ? ' y el análisis profundo' : ''}.</p>` : '');
-  return h + '</div>';
+  const prog = ext.id ? `<div class="cProg" data-id="${ext.id}" data-txt="Mejorando análisis…" hidden><span></span><div class="prog"><i></i></div></div>` : '';
+  h += prog + '<button class="cAnBtn" data-anv>Analizar partida</button>';
+  // segunda vista: detalle de jugadas, revisar y mejorar
+  const an2 = `<div class="cAn" hidden><button class="cBack" data-back>‹ Resumen</button>${summaryTable(an)}${prog}`
+    + (ext.id ? `<button class="main cRev" data-review="${ext.id}">Revisar partida</button>` : '')
+    + (ext.id && an.quick ? `<button class="cImp" data-id="${ext.id}"${analyzing ? ' hidden' : ''}>Mejorar análisis</button><p class="note cNote">Resumen rápido hecho en tu móvil. «Mejorar análisis» usa la nube de Lichess, el libro de maestros${deepMode !== 'never' ? ' y el análisis profundo' : ''}.</p>` : '') + '</div>';
+  return h + '</div>' + an2 + '</div>';
 }
 async function showLastSummary() {
   const rec = currentRecId ? await games.get(currentRecId) : null;
@@ -2134,7 +2168,6 @@ async function showSummary(rec) {
   const an = rec.an, body = [];
   if (rec.training) body.push(rec.trainOk ? 'Entrenamiento superado.' : 'Entrenamiento: esa jugada aún no es la buena. ¡Vuelve a intentarlo!');
   dialog('Resumen de la partida', body, [
-    ...(rec.id ? [['Revisar partida', () => openReview(rec.id)]] : []),
     ['Nueva partida', () => newGame()],
   ], null, true);
   $('dlgE').innerHTML = '<div id="dlgCard">' + await cardHtml(an, rec.opening, rec.id, !!rec.training, { id: rec.id, color: rec.color }) + '</div>';
@@ -2152,8 +2185,9 @@ function summaryTable(an) {
 let rv = null, rvIdx = 0, cg2 = null;
 let rvLine = null, rvSeen = new Set();    // línea de prueba: { base, moves:[{san,fen,cls,ev,loss,pending}], i, retry, msg, ok, arrow }
 let rvSumKey = null;
-async function openReview(id, keepCtx) {
-  if (!keepCtx) trainCtx = null;
+let rvFrom = null;
+async function openReview(id, keepCtx, from = null) {
+  if (!keepCtx) { trainCtx = null; rvFrom = from; }
   rvTried = new Set(); rvSeen = new Set();
   const rec = await games.get(id);
   if (!rec) return;
@@ -2256,12 +2290,7 @@ function renderReview() {
       + (mv ? `<div class="lmv">${mv}</div>` : '') + '<button class="lback" id="rvLineBack">Volver a la partida ›</button>';
   }
   $('rvAnalyze').hidden = !!rv.an;   // si ya hay análisis, «Mejorar análisis» está en la ficha
-  const key = rv.id + '|' + (rv.an?.at || 0);
-  if (rvSumKey !== key) {
-    rvSumKey = key;
-    if (rv.an) cardHtml(rv.an, rv.opening, rv.id, !!rv.training, { id: rv.id, color: rv.color }).then(h => { if (rvSumKey === key) $('rvSum').innerHTML = h; });
-    else $('rvSum').innerHTML = '<p class="note">Partida sin analizar. Puedes mover piezas en el tablero para probar otras líneas: cada jugada se evalúa al momento.</p>';
-  }
+
 }
 // Jugada hecha en el tablero de la revisión
 async function rvMove(orig, dest) {
@@ -2935,7 +2964,7 @@ $('histBtn').addEventListener('click', () => {
 $('statsBtn').addEventListener('click', () => show('stats'));
 $('stClose').addEventListener('click', () => { show('start'); refreshStart(); });
 $('bkFile').addEventListener('change', e => { const f = e.target.files[0]; if (f) importBackup(f); e.target.value = ''; });
-$('rvClose').addEventListener('click', () => { const ctx = trainCtx; trainCtx = null; if (ctx?.from === 'train') { show('train'); renderTrain(); } else if (ctx?.from === 'stats') show('stats'); else { show('start'); refreshStart(); } });
+$('rvClose').addEventListener('click', () => { const ctx = trainCtx; trainCtx = null; if (!ctx && rvFrom === 'game') { rvFrom = null; show('game'); $('navPop').hidden = true; setTimeout(() => $('navMenu').click(), 0); return; } if (ctx?.from === 'train') { show('train'); renderTrain(); } else if (ctx?.from === 'stats') show('stats'); else { show('start'); refreshStart(); } });
 $('rvNext').addEventListener('click', () => { if (!trainCtx) return; const { list, idx, from } = trainCtx; if (idx < list.length - 1) startTraining(list, idx + 1, from); else $('rvClose').click(); });
 $('trainBtn').addEventListener('click', () => { show('train'); renderTrain(); });
 $('trClose').addEventListener('click', () => { show('start'); refreshStart(); });
@@ -3009,11 +3038,14 @@ $('navMenu').addEventListener('click', e => {
   $('popResign').textContent = over ? 'Nueva partida' : 'Abandonar';
   $('popResign').disabled = !over && !plies.some(p => p.mine);
   $('popFlip').hidden = blind;
-  $('popMode').textContent = blind ? 'Con tablero' : 'A ciegas';
+  $('popMode').textContent = blind ? 'Mostrar tablero' : 'Ocultar tablero';
+  $('popSum').hidden = !(over && started && plies.some(p => p.mine));
   $('navPop').hidden = !$('navPop').hidden;
 });
 document.addEventListener('click', e => { if (!e.target.closest('#navPop')) $('navPop').hidden = true; });
 $('popResign').addEventListener('click', () => { $('navPop').hidden = true; if ($('popResign').textContent === 'Nueva partida') newGame(); else resign(); });
+$('popSum').addEventListener('click', () => { $('navPop').hidden = true; if (lastAn && lastAn.n === plies.length) showLastSummary(); else if (analyzing) dialog('Resumen', 'El análisis aún está en marcha: el resumen aparecerá en unos segundos.', [['Entendido', () => {}]]); else analyzeCurrent(); });
+$('popHome').addEventListener('click', () => { $('navPop').hidden = true; saveGame(); refreshStart(); show('start'); });
 $('popCont').addEventListener('click', () => { $('navPop').hidden = true; continueVsSF(); });
 $('popFlip').addEventListener('click', () => { $('navPop').hidden = true; cg.toggleOrientation(); paintGameBadge(); });
 $('popMode').addEventListener('click', () => { $('navPop').hidden = true; setBlind(!blind); sync(); render(); });
