@@ -142,7 +142,48 @@ table.evT th,table.evT td{padding:2px 14px 2px 0;text-align:left}table.evT th{co
 .seg.lvcat button{font-size:12.5px;padding:6px 2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .seg.lvcat button.has{box-shadow:inset 0 -3px 0 var(--acc)}
 .seg.pace button{font-size:13px}
+.bsec .seg button{font-size:12.5px;padding:6px 2px;line-height:1.15}
+.bsec .seg.lvcat button{font-size:12px;letter-spacing:-.2px}
+.seg button.inc:disabled,.lv .r.inc:disabled{opacity:1}
+.lv .r.ph{visibility:hidden;pointer-events:none}
+.lv .r.inc,.seg button.inc{outline:1px dashed var(--acc);outline-offset:-3px}
 .lv.lv3 .r{grid-template-columns:1fr 1fr 1fr!important}
+/* ---------- SF tras la partida ---------- */
+.navB{display:flex;align-items:center;gap:6px;min-height:38px;padding:4px 12px;font-size:15px}
+.navB[hidden]{display:none}.navB svg{width:20px;height:20px}
+#navSF{margin-left:6px}#navSF.on{background:var(--acc);color:#fff;border-color:var(--acc)}
+body.sfBar .board{width:min(calc(100cqw - 16px),100cqh);height:min(calc(100cqw - 16px),100cqh);margin-left:16px}
+#evBar{position:absolute;left:-14px;top:0;bottom:0;width:10px;border-radius:3px;background:#3a3a3a;overflow:hidden;z-index:3}
+#evBar[hidden]{display:none}
+#evBar i{position:absolute;left:0;right:0;bottom:0;background:#eee;transition:height .3s}
+#evBar.flip i{bottom:auto;top:0}
+#evBar.pend{opacity:.6}
+#evBar span{position:absolute;left:0;right:0;font-size:7px;font-weight:700;text-align:center;line-height:1}
+#evBar span.wt{bottom:2px;color:#222}#evBar span.bk{top:2px;color:#ddd}
+#evBar.flip span.wt{bottom:auto;top:2px}#evBar.flip span.bk{top:auto;bottom:2px}
+#status.post{overflow-x:auto;text-overflow:clip;display:flex;align-items:center;gap:8px;color:var(--ink)}
+#status.post small{color:var(--dim);font-size:12px}
+.plL{color:var(--dim)}.plH{color:var(--dim);font-size:13px}
+.plM{padding:1px 4px;border-radius:4px;cursor:pointer}.plM.cur{background:var(--sel)}
+.plX{background:none;border:0;color:var(--dim);font-size:16px;min-height:0;padding:0 4px;margin-left:auto}
+#popShield{position:fixed;inset:0;z-index:7;background:transparent}
+#popShield[hidden]{display:none}
+/* ---------- ficha y análisis ---------- */
+.cgT{display:inline-flex;align-items:center;gap:4px}
+.infoBtn{font-size:22px!important;line-height:1;padding:0 2px 0 0!important;color:var(--amp)}
+table.evT{margin:2px auto 4px;border-collapse:collapse;font-variant-numeric:tabular-nums}
+table.evT th,table.evT td{padding:4px 18px!important;text-align:center!important;border-bottom:1px solid var(--line)}
+table.evT thead th{color:var(--dim);font-weight:600;border-bottom:1px solid var(--dim)}
+table.evT td:first-child{font-weight:600;color:var(--ink)}
+.cTit{margin:0;font-size:15px}
+table.sum2 tr.acc td{font-size:inherit!important}
+table.sum2 td.nm{text-align:center!important;font-size:18px;padding-right:6px!important}
+table.sum2 td.sy{font-size:19px}
+table.sum2 th{text-align:center!important;padding-right:6px!important}
+table.sum2 tr.perf td{border-top:1px solid var(--dim)}
+#dlgBk{font-size:28px;line-height:1;margin:-4px 0 0 -8px}
+.cDone{font-size:14px;color:var(--win);text-align:center;padding:10px;border:1px solid var(--win);border-radius:10px}
+.cImp:disabled{opacity:1;color:var(--dim)}
 /* ---------- avisos de experiencia y logros ---------- */
 #toasts{position:fixed;top:calc(env(safe-area-inset-top) + 10px);left:50%;transform:translateX(-50%);z-index:9999;display:grid;gap:6px;pointer-events:none;width:min(92vw,380px)}
 .toast{background:var(--panel);color:var(--ink);border:1px solid var(--acc);border-radius:12px;padding:10px 14px;font-size:14px;box-shadow:0 6px 20px rgba(0,0,0,.35);animation:tIn .25s ease-out;transition:opacity .4s,transform .4s}
@@ -458,7 +499,7 @@ td.cur span.san{background:var(--sel);border-radius:3px;padding:0 3px}
   </div>
 
   <div class="stage" id="stage">
-    <div class="board" id="boardBox"><div id="cg"></div><div id="movesOv" hidden><div class="ovHead"><b>Jugadas</b><button class="icon" id="ovClose" aria-label="Volver al tablero"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div><div class="ovList" id="ovList"><table><tbody id="list2"></tbody></table></div></div></div>
+    <div class="board" id="boardBox"><div id="evBar" hidden><i></i><span></span></div><div id="cg"></div><div id="movesOv" hidden><div class="ovHead"><b>Jugadas</b><button class="icon" id="ovClose" aria-label="Volver al tablero"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div><div class="ovList" id="ovList"><table><tbody id="list2"></tbody></table></div></div></div>
 
     <!-- Teclado a ciegas -->
     <style>
@@ -511,10 +552,12 @@ td.cur span.san{background:var(--sel);border-radius:3px;padding:0 3px}
   <div class="moves" id="movesBox"><table><tbody id="list"></tbody></table></div>
   <div class="navbar" id="navbar">
     <button class="icon" id="navMenu" aria-label="Opciones"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg></button>
-    <button id="navAnalyze" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 19h16M7 16V9M12 16V5M17 16v-4"/></svg>Analizar</button>
+    <button id="navSF" class="navB" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="5" y="5" width="14" height="14" rx="2"/><path d="M9 1v4M15 1v4M9 19v4M15 19v4M1 9h4M1 15h4M19 9h4M19 15h4"/></svg>SF</button>
+    <button id="navSum" class="navB" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 19h16M7 16V9M12 16V5M17 16v-4"/></svg>Resumen</button>
     <span class="sp"></span>
     <button class="icon" id="navBack" aria-label="Jugada anterior"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button>
     <button class="icon" id="navFwd" aria-label="Jugada siguiente"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></button>
+    <div id="popShield" hidden></div>
     <div id="navPop" hidden><button id="popResign">Abandonar</button><button id="popSum" hidden>Ver resumen</button><button id="popCont" hidden>Continuar vs Stockfish</button><button id="popFlip">Rotar tablero</button><button id="popMode">Ocultar tablero</button><button id="popHome">Volver al inicio</button><button id="popSettings">Ajustes</button></div>
   </div>
 </section>
@@ -597,6 +640,8 @@ input[type=range]{width:100%;accent-color:var(--acc);padding:0;min-height:32px;b
     </div>
     <div>
       <h3>Análisis de partidas</h3>
+      <div class="rowx"><span style="font-size:14px">SF al terminar la partida</span><button id="sfLiveTg" style="min-width:64px"></button></div>
+      <p class="note" style="margin-bottom:10px">Al acabar, activa el botón SF: barra de evaluación junto al tablero, evaluación en tiempo real y la posibilidad de probar otras líneas.</p>
       <div class="rowx"><span style="font-size:14px">Resumen rápido</span><button id="quickTg" style="min-width:64px"></button></div>
       <p class="note" style="margin-bottom:10px">Stockfish analiza la partida en tu móvil mientras juegas, sin consultas a Lichess: al terminar tienes el resumen completo. La clasificación de las jugadas se muestra al acabar. Si lo desactivas, el resumen llega al pulsar «Analizar partida».</p>
       <div style="font-size:14px;margin-bottom:6px">Análisis profundo</div>
@@ -733,7 +778,7 @@ const CC = {
   rapid:  [[1000, 600], [1200, 800], [1400, 1000], [1600, 1250], [1800, 1450], [2000, 1650], [2200, 1900], [2500, 2250]],
 };
 CC.classical = CC.rapid;
-const DEF = { mode: 'mixed', back: true, speeds: ['rapid'], ratings: [2000], link: true, point: 'mid', sfManual: 1700,
+const DEF = { exIncMain: true, mode: 'mixed', back: true, speeds: ['rapid'], ratings: [2000], link: true, point: 'mid', sfManual: 1700,
   upgraded: false, multi: false, clock: false, tc: '10+5', myClock: true, pauseClock: true, scale: 1, maxWait: 15, minWait: 0.5, forceMode: 'button', linkPace: true, pace: null, expand: 'some', exSpeeds: ['rapid', 'classical'], exRatings: [1800, 2000, 2200], min: 10 };
 let rival = { ...DEF };
 try { rival = { ...DEF, ...JSON.parse(store.get('rival') || '{}') }; } catch {}
@@ -773,7 +818,7 @@ const primarySet = () => ({ speeds: rival.speeds, ratings: rival.ratings });
 function expandedSet() {
   if (rival.expand === 'none') return null;
   if (rival.expand === 'full') return { speeds: SPEEDS, ratings: BUCKETS };
-  if (rival.expand === 'manual') return { speeds: rival.exSpeeds, ratings: rival.exRatings };
+  if (rival.expand === 'manual') { const u = (a, b) => rival.exIncMain ? [...new Set([...a, ...b])] : a; return { speeds: u(rival.exSpeeds, rival.speeds), ratings: u(rival.exRatings, rival.ratings) }; }
   const near = (all, sel) => all.filter((v, i) => sel.some(s => Math.abs(all.indexOf(s) - i) <= 1));
   return { speeds: near(SPEEDS, rival.speeds), ratings: near(BUCKETS, rival.ratings) };
 }
@@ -787,7 +832,8 @@ function expansionSteps() {
   for (const [dr, ds] of steps) {
     let set = { speeds: near(SPEEDS, rival.speeds, ds), ratings: near(BUCKETS, rival.ratings, dr) };
     if (rival.expand === 'manual') {   // dentro de lo elegido a mano, empezando por lo más cercano
-      set = { speeds: set.speeds.filter(x => rival.exSpeeds.includes(x) || rival.speeds.includes(x)), ratings: set.ratings.filter(x => rival.exRatings.includes(x) || rival.ratings.includes(x)) };
+      const inc = rival.exIncMain;
+      set = { speeds: set.speeds.filter(x => rival.exSpeeds.includes(x) || (inc && rival.speeds.includes(x))), ratings: set.ratings.filter(x => rival.exRatings.includes(x) || (inc && rival.ratings.includes(x))) };
     }
     const key = JSON.stringify(set);
     if (!seen.has(key) && set.speeds.length && set.ratings.length) { seen.add(key); out.push(set); }
@@ -1020,8 +1066,81 @@ function showView() {
   render();
 }
 const lastMoveOf = c => { const h = c.history({ verbose: true }).at(-1); return h ? [h.from, h.to] : undefined; };
+// ---------- SF tras la partida: evaluación en tiempo real, barra y líneas propias ----------
+let sfOn = false, varLine = null, sfLive = store.get('sfLive') !== '0';
+const gameDone = () => started && plies.length && (ended || chess.isGameOver() || novelAt || !!(clock?.on && (clock.me <= 0 || clock.op <= 0)));
+const postActive = () => sfOn && !blind && gameDone();
+const gIdx = () => viewIdx == null ? plies.length : viewIdx;
+const gFen = k => k === 0 ? startFen : plies[k - 1].fen;
+function postFen() { return varLine ? (varLine.i === 0 ? gFen(varLine.base) : varLine.moves[varLine.i - 1].fen) : gFen(gIdx()); }
+const okEv = ev => ev && ('cp' in ev || 'mate' in ev);
+function knownEv() {
+  if (varLine) return varLine.i ? varLine.moves[varLine.i - 1].ev : null;
+  const k = gIdx(); if (k === 0) return lastAn?.an?.ev0 || null;
+  return okEv(plies[k - 1].ev) ? plies[k - 1].ev : null;
+}
+const postEvs = new Map();
+function postPaint() {
+  const on = postActive();
+  const was = document.body.classList.contains('sfBar');
+  document.body.classList.toggle('sfBar', on);
+  if (was !== on) requestAnimationFrame(() => cg.redrawAll());
+  $('evBar').hidden = !on;
+  if (!on) { $('status').classList.remove('post'); return; }
+  const fen = postFen(), c = new Chess(fen), turn = c.turn() === 'w' ? 'white' : 'black';
+  let lm, prev = null, san = null;
+  if (varLine && varLine.i) { prev = varLine.i > 1 ? varLine.moves[varLine.i - 2].fen : gFen(varLine.base); san = varLine.moves[varLine.i - 1].san; }
+  else if (!varLine && gIdx() > 0) { prev = gFen(gIdx() - 1); san = plies[gIdx() - 1].san; }
+  if (san) { const m = new Chess(prev).move(san); lm = [m.from, m.to]; }
+  cg.set({ fen, lastMove: lm, turnColor: turn, check: c.inCheck() ? turn : false, movable: { color: c.isGameOver() ? undefined : turn, dests: destsOf(c) } });
+  // evaluación: la que ya se tenga; si no, Stockfish en el móvil
+  const ev = knownEv() || postEvs.get(fen);
+  paintEvBar(ev, fen);
+  if (!ev) evalMulti(fen, false, msQuick()).then(r => { if (r?.best?.ev) { postEvs.set(fen, r.best.ev); if (postFen() === fen) paintEvBar(r.best.ev, fen); } });
+  // jugadas en la línea de estado
+  const st = $('status'); st.className = 'post';
+  if (varLine) {
+    const bf = gFen(varLine.base).split(' '); let n = +bf[5] || 1, w = bf[1] === 'w';
+    st.innerHTML = '<span class="plL">Línea:</span>' + varLine.moves.map((m, j) => { const num = w ? `${n}. ` : j === 0 ? `${n}… ` : ''; if (!w) n++; w = !w;
+      const e = m.ev || postEvs.get(m.fen); return `<span class="plM${j + 1 === varLine.i ? ' cur' : ''}" data-j="${j + 1}">${num}${esc(m.san)}${e ? ' <small>' + evShort(e) + '</small>' : ''}</span>`; }).join('') + '<button class="plX" aria-label="Volver a la partida">✕</button>';
+  } else {
+    const k = gIdx();
+    st.innerHTML = k ? `<span class="plM cur">${moveNo(k - 1, startFen)}${(k - 1 + (startFen.split(' ')[1] === 'b' ? 1 : 0)) % 2 ? '…' : '.'} ${esc(plies[k - 1].san)}${ev ? ' <small>' + evShort(ev) + '</small>' : ''}</span><span class="plH">· mueve una pieza para probar otra línea</span>` : '<span class="plH">Posición inicial · mueve una pieza para probar otra línea</span>';
+  }
+}
+function paintEvBar(ev, fen) {
+  const bar = $('evBar'), w = ev ? winW(ev, fen) : 50;
+  const flip = (cg?.state?.orientation || me) === 'black';
+  bar.querySelector('i').style.height = (flip ? 100 - w : w) + '%';
+  bar.classList.toggle('flip', flip); bar.classList.toggle('pend', !ev);
+  const sp = bar.querySelector('span'); sp.textContent = ev ? evShort(ev).replace('+', '') : '';
+  sp.className = w >= 50 ? 'wt' : 'bk';
+}
+function postMove(from, to) {
+  const fen = postFen(), c = new Chess(fen);
+  let mv; try { mv = c.move({ from, to, promotion: 'q' }); } catch { mv = null; }
+  if (!mv) { postPaint(); return; }
+  if (!varLine) {
+    const k = gIdx();
+    if (plies[k]?.san === mv.san) { viewIdx = k + 1 >= plies.length ? null : k + 1; showView(); return; }   // la de la partida: se avanza
+    varLine = { base: k, moves: [], i: 0 };
+  }
+  varLine.moves = varLine.moves.slice(0, varLine.i);
+  varLine.moves.push({ san: mv.san, fen: c.fen(), ev: null }); varLine.i = varLine.moves.length;
+  postPaint();
+}
+$('status').addEventListener('click', e => {
+  if (!postActive()) return;
+  if (e.target.closest('.plX')) { const b = varLine?.base; varLine = null; viewIdx = b == null || b >= plies.length ? null : b; showView(); return; }
+  const m = e.target.closest('.plM[data-j]'); if (m && varLine) { varLine.i = +m.dataset.j; postPaint(); }
+});
 function navStep(d) {
   if (!plies.length) return;
+  if (postActive() && varLine) {
+    const i = varLine.i + d;
+    if (i < 0) { const b = varLine.base; varLine = null; viewIdx = b >= plies.length ? null : b; showView(); return; }
+    varLine.i = Math.min(varLine.moves.length, i); postPaint(); paintNav(); return;
+  }
   let v = viewIdx == null ? plies.length : viewIdx;
   v = Math.max(0, Math.min(plies.length, v + d));
   viewIdx = v === plies.length ? null : v;
@@ -1031,8 +1150,9 @@ function paintNav() {
   $('navBack').disabled = !plies.length || viewIdx === 0;
   $('navFwd').disabled = viewIdx == null;
   const over = started && (ended || chess.isGameOver() || clock?.on && (clock.me <= 0 || clock.op <= 0));
-  $('navAnalyze').hidden = !(over || novelAt) || !plies.length;
-  $('navAnalyze').disabled = analyzing;
+  $('navSF').hidden = $('navSum').hidden = !(over || novelAt) || !plies.length;
+  $('navSF').classList.toggle('on', sfOn);
+  postPaint();
 }
 function sync(last) {
   viewIdx = null;
@@ -1433,6 +1553,7 @@ function explain(e) {
   else status('No se pudo consultar Lichess (' + e.message + ').', true);
 }
 async function onUserMove(from, to) {
+  if (postActive()) { postMove(from, to); return; }
   const id = gameId;
   const fenBefore = chess.fen();
   let mv;
@@ -1645,6 +1766,7 @@ function waitOrForce(ms) {
 function dialog(title, body, buttons, evalFen, closable) {
   cancelPremoves();
   $('dlgX').hidden = !closable;
+  $('dlgBk')?.remove(); delete $('dlgT').dataset.prev;
   $('dlgB').classList.remove('quiet');
   $('dlgX').onclick = () => $('dlg').classList.remove('show');
   $('dlgT').textContent = title;
@@ -1691,6 +1813,7 @@ function refMarks(R) {
   return m;
 }
 function endDialog(title, body, buttons) {
+  if (sfLive) { sfOn = true; varLine = null; }
   const quick = quickOn && plies.some(p => p.mine) && !(lastAn && lastAn.n === plies.length);
   const hasCard = quick || (lastAn && lastAn.n === plies.length);
   if (quick && !recorded && novelAt) recordGame('open', 'novel');
@@ -1700,6 +1823,7 @@ function endDialog(title, body, buttons) {
   if (ars.length) body = [...(Array.isArray(body) ? body : [body]), `Rival ~${Math.round(ars.reduce((a, b) => a + b, 0) / ars.length / 50) * 50} (rating medio de sus jugadas)`];
   dialog(title, body, buttons, null, true);
   $('dlgB').classList.toggle('quiet', !!hasCard);
+  paintNav();
   const P = [...plies];
   if (!P.length) { $('dlgE').innerHTML = ''; return; }
   const rows = hasCard ? [] : refRows(evalTargets(P), startFen).map(([i, t]) => [t, P[i]]);
@@ -2041,6 +2165,7 @@ async function finishQuick(title) {
   checkProgress(anReason(an)); refreshStart();
 }
 function setProg(id, k, t) {
+  document.querySelectorAll(`.cImp[data-id="${id}"]:disabled`).forEach(b => b.textContent = `Mejora en proceso… ${Math.round(100 * k / t)} %`);
   document.querySelectorAll(`.cProg[data-id="${id}"]`).forEach(el => { el.hidden = false; el.querySelector('i').style.width = Math.round(100 * k / t) + '%'; el.querySelector('span').textContent = el.dataset.txt + ' ' + Math.round(100 * k / t) + ' %'; });
 }
 // Mejorar análisis (nube de Lichess + libro de maestros + análisis profundo según ajuste): se actualiza en el sitio
@@ -2049,7 +2174,7 @@ async function improveAnalysis(id) {
   const rec = await games.get(id);
   if (!rec || !rec.plies) return;
   analyzing = true; paintNav();
-  document.querySelectorAll(`.cImp[data-id="${id}"], .cImp[data-id="${id}"] + .cNote`).forEach(b => b.hidden = true);
+  document.querySelectorAll(`.cImp[data-id="${id}"]`).forEach(b => { b.disabled = true; b.textContent = 'Mejora en proceso…'; });
   document.querySelectorAll(`.cProg[data-id="${id}"]`).forEach(el => { el.dataset.txt = 'Mejorando análisis…'; });
   setProg(id, 0, 1);
   const prev = rec.an;
@@ -2059,16 +2184,40 @@ async function improveAnalysis(id) {
   analyzing = false;
   if (id === currentRecId && plies.length === rec.plies.length) { plies.forEach((p, i) => { p.cls = an.per[i].cls; if (an.per[i].ev) p.ev = an.per[i].ev; }); lastAn = { n: plies.length, an }; render(); saveGame(); }
   paintNav();
-  if ($('dlgCard')) $('dlgCard').innerHTML = await cardHtml(rec.an, rec.opening, id, !!rec.training, { id, prev, color: rec.color });
+  if ($('dlgCard')) {
+    const inAn = !!document.querySelector('#dlgCard .cAn:not([hidden])');
+    $('dlgCard').innerHTML = await cardHtml(rec.an, rec.opening, id, !!rec.training, { id, prev, color: rec.color });
+    const card = $('dlgCard').querySelector('.card');
+    card.querySelector('.cRev')?.insertAdjacentHTML('afterend', '<div class="cDone">✓ Mejora realizada. El resumen también se ha actualizado.</div>');
+    if (inAn) { card.querySelector('.cMain').hidden = true; card.querySelector('.cAn').hidden = false; }
+  }
   if (rv && rv.id === id) { rv = rec; renderReview(); }
   checkProgress('Análisis mejorado'); refreshStart();
 }
+// Vista «Análisis» dentro de la ventana: título con ‹ para volver y botón «Volver al resumen»
+function enterAn(card) {
+  card.querySelector('.cMain').hidden = true; card.querySelector('.cAn').hidden = false;
+  if (!card.closest('#dlg')) return;
+  if (!$('dlgBk')) {
+    $('dlgT').dataset.prev = $('dlgT').textContent; $('dlgT').textContent = 'Análisis';
+    $('dlgT').insertAdjacentHTML('beforebegin', '<button class="icon" id="dlgBk" aria-label="Volver al resumen">‹</button>');
+    [...$('dlgBtns').children].forEach(b => b.hidden = true);
+    $('dlgBtns').insertAdjacentHTML('beforeend', '<button class="main" id="dlgBackSum">Volver al resumen</button>');
+  }
+}
+function leaveAn() {
+  const card = document.querySelector('#dlgCard .card') || document.querySelector('#dlg .card');
+  if (card) { card.querySelector('.cMain').hidden = false; card.querySelector('.cAn').hidden = true; }
+  $('dlgBk')?.remove(); $('dlgBackSum')?.remove();
+  if ($('dlgT').dataset.prev != null) { $('dlgT').textContent = $('dlgT').dataset.prev; delete $('dlgT').dataset.prev; }
+  [...$('dlgBtns').children].forEach(b => b.hidden = false);
+}
+document.addEventListener('click', e => { if (e.target.closest('#dlgBk, #dlgBackSum')) { e.stopPropagation(); leaveAn(); } }, true);
 document.addEventListener('click', e => {
   const b = e.target.closest('.cImp[data-id]'); if (b) { improveAnalysis(b.dataset.id); return; }
   const card = e.target.closest('.card'); if (!card) return;
   if (e.target.closest('[data-info]')) { const i = card.querySelector('.cInfo'); if (i) i.hidden = !i.hidden; return; }
-  if (e.target.closest('[data-anv]')) { card.querySelector('.cMain').hidden = true; card.querySelector('.cAn').hidden = false; return; }
-  if (e.target.closest('[data-back]')) { card.querySelector('.cMain').hidden = false; card.querySelector('.cAn').hidden = true; return; }
+  if (e.target.closest('[data-anv]')) { enterAn(card); return; }
   const r = e.target.closest('[data-review]');
   if (r) { $('dlg').classList.remove('show'); openReview(r.dataset.review, false, $('game').classList.contains('show') ? 'game' : null); }
 });
@@ -2110,9 +2259,11 @@ function cmpTxt(v, m, d, eps) {
 // Explicación del icono ⓘ
 const INFO_HTML = `<div class="cInfo" hidden>
   <p><b>Nota (0–10):</b> pondera tu precisión en la apertura (70 %) y el balance (30 %).</p>
-  <p><b>Gráfico:</b> tus opciones de ganar en cada jugada según Stockfish (50 % = igualdad). <b>Balance:</b> lo que cambian desde el inicio hasta tu última jugada frente a la base de usuarios.</p>
+  <p><b>Precisión:</b> lo cerca que han estado tus jugadas de la mejor, de 0 a 100 %. Se calcula con las opciones de ganar que pierdes en cada jugada; las forzadas no cuentan.</p>
+  <p><b>Balance:</b> lo que cambian tus opciones de ganar desde el inicio hasta tu última jugada frente a la base de usuarios.</p>
+  <p><b>Gráfico:</b> tus opciones de ganar en cada jugada según Stockfish (50 % = igualdad), con las jugadas de referencia marcadas.</p>
   <p><b>Evaluación y porcentaje:</b> Stockfish evalúa en peones (+1,0 = como un peón por delante). Lichess lo convierte en opciones de ganar con una fórmula sacada de millones de partidas reales:</p>
-  <table class="evT"><tr><th>Evaluación</th><th>Opciones</th></tr><tr><td>0,0</td><td>50 %</td></tr><tr><td>+0,5</td><td>~55 %</td></tr><tr><td>+1,0</td><td>~59 %</td></tr><tr><td>+2,0</td><td>~68 %</td></tr><tr><td>+3,0</td><td>~75 %</td></tr><tr><td>+5,0</td><td>~86 %</td></tr><tr><td>+10,0</td><td>~97 %</td></tr><tr><td>Mate</td><td>100 %</td></tr></table>
+  <table class="evT"><thead><tr><th>Evaluación</th><th>Opciones de ganar</th></tr></thead><tr><td>0,0</td><td>50 %</td></tr><tr><td>+0,5</td><td>~55 %</td></tr><tr><td>+1,0</td><td>~59 %</td></tr><tr><td>+2,0</td><td>~68 %</td></tr><tr><td>+3,0</td><td>~75 %</td></tr><tr><td>+5,0</td><td>~86 %</td></tr><tr><td>+10,0</td><td>~97 %</td></tr><tr><td>Mate</td><td>100 %</td></tr></table>
   <p>No es lineal: un peón en una posición igualada cambia mucho (50 → 59 %), pero cuando ya vas +5 casi nada (86 → 89 %). Por eso el balance y la precisión se miden en porcentaje: un fallo en una posición igualada cuenta más que en una partida ya decidida.</p></div>`;
 // Gráfico de tus opciones de ganar a lo largo de la partida, con las jugadas de referencia marcadas
 const MARK_C = { 'Apertura': '#e0b040', 'Última vs usuarios': '#3aa0d8', 'Final': 'var(--ink)' };
@@ -2151,13 +2302,14 @@ async function cardHtml(an, opening, excludeId, isTraining, ext = {}) {
     + (!isTraining && pts != null ? `<div class="cScore"><b>${nf(pts, 1)}</b><small>/10</small></div>` : '') + '</div>';
   if (!isTraining && pts != null) h += `<div class="cSub">${cmpTxt(pts, avg(ptsOf), 1, 0.25)}${was(pts, pp, 1)}</div>`;
   if (!opening && !Object.keys(O).length) h += '<p class="note">No se encontró el archivo aperturas.json en tu web: súbelo junto a index.html para ver los nombres.</p>';
+  let gh = '', pf = null;
   if (!isTraining) {
     const bal = `<b class="${d > 0 ? 'up' : d < 0 ? 'down' : ''}">${d > 0 ? '+' : d < 0 ? '−' : '±'}${Math.abs(d)}</b>`;
     if (an.curve?.length > 1) {
-      h += `<div class="cGraph"><div class="cRow"><span>Tus opciones de ganar${ext.color ? (ext.color === 'white' ? ' con blancas' : ' con negras') : ''} <button class="infoBtn" data-info aria-label="Qué significan estos datos">ⓘ</button></span><span class="balV">Balance ${bal}</span>${cmpTxt(an.pm, avg(a => a.pm), 0, 1.5)}</div>${INFO_HTML}${curveSvg(an)}
+      gh = `<div class="cGraph"><div class="cRow"><span class="cgT"><button class="infoBtn" data-info aria-label="Qué significan estos datos">ⓘ</button>Tus opciones de ganar${ext.color ? (ext.color === 'white' ? ' con blancas' : ' con negras') : ''}</span><span class="balV">Balance ${bal}</span>${cmpTxt(an.pm, avg(a => a.pm), 0, 1.5)}</div>${INFO_HTML}${curveSvg(an)}
         <div class="chips2"><span><i style="background:var(--dim)"></i>Inicio</span>${(an.marks || []).map(m => `<span><i style="background:${MARK_C[m.t] || 'var(--ink)'}"></i>${m.t} · j${m.no}</span>`).join('')}</div></div>`;
     } else {
-      h += `<div class="cRow"><span>Balance de la apertura</span>${bal}${cmpTxt(an.pm, avg(a => a.pm), 0, 1.5)}</div>
+      gh = `<div class="cRow"><span>Balance de la apertura</span>${bal}${cmpTxt(an.pm, avg(a => a.pm), 0, 1.5)}</div>
       <div class="bal"><div class="balT"><span class="half"></span><i style="left:${lo}%;width:${Math.abs(d)}%" class="${d > 0 ? 'up' : d < 0 ? 'down' : ''}"></i><b class="m0" style="left:${an.from}%"></b><b class="m1" style="left:${an.to}%"></b></div>
       <div class="balL"><span>Al empezar ${an.from} %</span><span>Al salir de la base ${an.to} %</span></div></div>`;
     }
@@ -2165,17 +2317,17 @@ async function cardHtml(an, opening, excludeId, isTraining, ext = {}) {
   h += `<div class="cRow"><span>Precisión</span><b>${an.acc.me != null ? an.acc.me + ' %' : '—'}</b>${isTraining ? '' : cmpTxt(an.acc.me, avg(a => a.acc.me), 0, 1.5)}${was(an.acc.me, pv?.acc.me)}</div>`;
   h += `<div class="cErr">${errs.length ? errs.join(' · ') : 'Sin imprecisiones ni errores'}</div>`;
   if (ext.rec || ext.id) {
-    const all = await games.all(), me0 = ext.rec || all.find(r => r.id === ext.id), pf = perfOf(me0);
+    const all = await games.all(), me0 = ext.rec || all.find(r => r.id === ext.id); pf = perfOf(me0);
     if (pf != null) { const now = ratingOf(all), before = ratingOf(all, me0.id), dd = before != null && now != null ? now - before : null;
       h += `<div class="cPerf">Rendimiento ${pf} · tu rating de aperturas ${now}${dd ? ` <span class="${dd > 0 ? 'up' : 'down'}">(${dd > 0 ? '+' : '−'}${Math.abs(dd)})</span>` : ''}</div>`; }
   }
+  h += gh;
   if (!isTraining && fam && !prev.length) h += '<p class="note">Primera partida analizada en esta apertura: a partir de la siguiente verás la comparación con tu media.</p>';
-  const prog = ext.id ? `<div class="cProg" data-id="${ext.id}" data-txt="Mejorando análisis…" hidden><span></span><div class="prog"><i></i></div></div>` : '';
-  h += prog + '<button class="cAnBtn" data-anv>Analizar partida</button>';
-  // segunda vista: detalle de jugadas, revisar y mejorar
-  const an2 = `<div class="cAn" hidden><button class="cBack" data-back>‹ Resumen</button>${summaryTable(an)}${prog}`
+  h += '<button class="cAnBtn" data-anv>Analizar partida</button>';
+  // segunda vista («Análisis»): clasificación de movimientos, revisar y mejorar
+  const an2 = `<div class="cAn" hidden><h3 class="cTit">Clasificación de movimientos</h3>${summaryTable(an, pf)}`
     + (ext.id ? `<button class="main cRev" data-review="${ext.id}">Revisar partida</button>` : '')
-    + (ext.id && an.quick ? `<button class="cImp" data-id="${ext.id}"${analyzing ? ' hidden' : ''}>Mejorar análisis</button><p class="note cNote">Resumen rápido hecho en tu móvil. «Mejorar análisis» usa la nube de Lichess, el libro de maestros${deepMode !== 'never' ? ' y el análisis profundo' : ''}.</p>` : '') + '</div>';
+    + (ext.id && an.quick ? `<button class="cImp" data-id="${ext.id}"${analyzing ? ' disabled' : ''}>${analyzing ? 'Mejora en proceso…' : 'Mejorar análisis'}</button><p class="note cNote">Resumen rápido hecho en tu móvil. «Mejorar análisis» usa la nube de Lichess, el libro de maestros${deepMode !== 'never' ? ' y el análisis profundo' : ''}.</p>` : '') + '</div>';
   return h + '</div>' + an2 + '</div>';
 }
 async function showLastSummary() {
@@ -2190,11 +2342,12 @@ async function showSummary(rec) {
   ], null, true);
   $('dlgE').innerHTML = '<div id="dlgCard">' + await cardHtml(an, rec.opening, rec.id, !!rec.training, { id: rec.id, color: rec.color }) + '</div>';
 }
-function summaryTable(an) {
+function summaryTable(an, pf) {
   const num = (v, c) => v ? `<td class="nm" style="color:${c}">${v}</td>` : '<td class="nm z">–</td>';
   const rows = Object.entries(CLS).map(([k, c]) => `<tr><td class="lab">${c.name}</td>${num(an.counts.op[k], c.c)}<td class="sy" style="color:${c.c}">${c.s}</td>${num(an.counts.me[k], c.c)}</tr>`).join('');
   return `<table class="sum2"><thead><tr><th></th><th>Rival</th><th></th><th>Tú</th></tr></thead><tbody>
-    <tr class="acc"><td class="lab">Precisión</td><td class="nm">${an.acc.op != null ? an.acc.op + ' %' : '–'}</td><td class="sy">◎</td><td class="nm">${an.acc.me != null ? an.acc.me + ' %' : '–'}</td></tr>${rows}</tbody></table>`;
+    <tr class="acc"><td class="lab">Precisión</td><td class="nm">${an.acc.op != null ? an.acc.op + ' %' : '–'}</td><td class="sy">◎</td><td class="nm">${an.acc.me != null ? an.acc.me + ' %' : '–'}</td></tr>${rows}
+    <tr class="perf"><td class="lab">Rendimiento</td><td class="nm">${an.rivalAr ? '~' + an.rivalAr : '–'}</td><td class="sy">↗</td><td class="nm">${pf != null ? pf : '–'}</td></tr></tbody></table>`;
 }
 
 // =====================================================================
@@ -2613,7 +2766,7 @@ function newGame(color, opts = {}) {
   startFen = opts.fen || START_FEN;
   training = opts.fen ? { fen: opts.fen, opening: opts.opening || null } : null;
   me = opts.fen ? (startFen.split(' ')[1] === 'w' ? 'white' : 'black') : side === 'random' ? (Math.random() < 0.5 ? 'white' : 'black') : side;
-  recorded = false; novelAt = false; turnStart = null; ended = false; currentRecId = null; lastAn = null; expAt = -1;
+  recorded = false; novelAt = false; turnStart = null; ended = false; currentRecId = null; lastAn = null; expAt = -1; sfOn = false; varLine = null; postEvs.clear();
   gameId++; started = true;
   chess = new Chess(startFen); plies = []; busy = false; entry = []; redoStack = []; modeOverride = null; phase = initialPhase();
   if (forceDone) forceDone();
@@ -2797,17 +2950,20 @@ function seg(key, opts) {
 }
 // Ritmo en horizontal (como en el reloj); dis = solo informativo
 function speedRow(key, dis) {
-  return `<div class="seg pace${dis ? ' dis' : ''}">${SPEEDS.map(sp => `<button data-tog="${key}" data-val="${sp}" class="${rival[key].includes(sp) ? 'on' : ''}"${dis ? ' disabled' : ''}>${SPEED_ES[sp]}</button>`).join('')}</div>`;
+  const inc = key === 'exSpeeds' && !dis && rival.exIncMain ? rival.speeds : [];
+  return `<div class="seg pace${dis ? ' dis' : ''}">${SPEEDS.map(sp => `<button data-tog="${key}" data-val="${sp}" class="${inc.includes(sp) ? 'on inc' : rival[key].includes(sp) ? 'on' : ''}"${dis || inc.includes(sp) ? ' disabled' : ''}>${SPEED_ES[sp]}</button>`).join('')}</div>`;
 }
 // Nivel: categorías en horizontal y, debajo, solo los tramos de la categoría vista con sus equivalencias
-const lvView = {};
+const lvView = {}, lvTap = {}, lvPrev = {};
 function levelBlock(key, dis) {
-  const sel = rival[key], cats = LEVELS.filter(l => sel.some(b => LEVEL[b] === l));
+  const inc = key === 'exRatings' && !dis && rival.exIncMain ? rival.ratings : [];
+  const sel = [...new Set([...rival[key], ...inc])], cats = LEVELS.filter(l => sel.some(b => LEVEL[b] === l));
   if (!lvView[key] || (dis && !cats.includes(lvView[key]))) lvView[key] = cats[0] || LEVELS[0];
   const view = lvView[key];
   const seg = `<div class="seg lvcat">${LEVELS.map(l => `<button data-lvv="${key}" data-val="${l}" class="${view === l ? 'on' : ''}${cats.includes(l) && view !== l ? ' has' : ''}">${l}</button>`).join('')}</div>`;
-  const rows = BUCKETS.filter(b => LEVEL[b] === view).map(b => { const on = sel.includes(b);
-    return `<button class="r${on ? ' on' : ''}" data-tog="${key}" data-val="${b}"${dis ? ' disabled' : ''}><span>${bLabel(b)}</span><span>${ccLabel(b)}</span><span class="sfc">${rival.upgraded ? sfLabel(b) : 'Básico'}</span></button>`; }).join('');
+  const rows = BUCKETS.filter(b => LEVEL[b] === view).map(b => { const on = sel.includes(b), fx = inc.includes(b);
+    return `<button class="r${on ? ' on' : ''}${fx ? ' inc' : ''}" data-tog="${key}" data-val="${b}"${dis || fx ? ' disabled' : ''}><span>${bLabel(b)}</span><span>${ccLabel(b)}</span><span class="sfc">${rival.upgraded ? sfLabel(b) : 'Básico'}</span></button>`; }).join('')
+    + '<div class="r ph" aria-hidden="true"></div>'.repeat(3 - BUCKETS.filter(b => LEVEL[b] === view).length);
   return seg + `<div class="lv lv3${dis ? ' dis' : ''}"><div class="r hd"><span>Lichess</span><span>Chess.com</span><span>Stockfish</span></div>${rows}</div>`;
 }
 function speedChips(key) {
@@ -2849,7 +3005,8 @@ function renderRival() {
     const ex = expandedSet();
     h += `<div class="bsec"><h3>Base ampliada de jugadores</h3>${seg('expand', [['none', 'No ampliar'], ['some', 'Solo adyacentes'], ['manual', 'Selección múltiple'], ['full', 'Todos']])}
       <p class="note">${rival.expand === 'none' ? 'Si se agotan las jugadas de la base principal, ' + (rival.mode === 'users' ? 'la partida termina.' : 'pasa a Stockfish.') : { some: 'Si se agotan, se usan los tramos y ritmos vecinos a los elegidos, empezando por los más cercanos.', manual: 'Si se agotan, se usan los que elijas aquí, empezando por los más cercanos a la base principal.', full: 'Si se agotan, se usan todos los niveles y ritmos, empezando por los más cercanos.' }[rival.expand]}</p>`;
-    if (rival.expand === 'manual') h += `<h4>Ritmo</h4>${speedRow('exSpeeds')}<h4>Nivel</h4>${levelBlock('exRatings')}`;
+    if (rival.expand === 'manual') h += `<div class="rowx"><span style="font-size:14px">Incluir siempre la base principal</span><button data-flip="exIncMain" class="${rival.exIncMain ? 'on' : ''}" style="min-width:64px">${rival.exIncMain ? 'Sí' : 'No'}</button></div>`
+      + `<h4>Ritmo</h4>${speedRow('exSpeeds')}<h4>Nivel</h4>${levelBlock('exRatings')}${rival.exIncMain ? '<p class="note">Lo marcado con borde discontinuo viene de la base principal.</p>' : ''}`;
     else if (ex) {   // informativo: lo que incluye
       const tmp = { exSpeeds: rival.exSpeeds, exRatings: rival.exRatings };
       rival.exSpeeds = ex.speeds; rival.exRatings = ex.ratings;
@@ -2922,6 +3079,18 @@ const panelClick = e => {
   const d = b.dataset;
   if (d.pace) { setPace(d.pace); rivalChanged(); clockSync(); return; }
   if (d.sfv != null) { rival.upgraded = d.sfv === '1'; rivalChanged(); return; }
+  if (d.lvv) {
+    const multi = (d.lvv === 'ratings' && rival.base === 'multi') || (d.lvv === 'exRatings' && rival.expand === 'manual');
+    const now = Date.now(), tap = lvTap[d.lvv];
+    if (multi && tap && tap.v === d.val && now - tap.t < 400) {   // doble toque
+      lvTap[d.lvv] = null;
+      const mine = BUCKETS.filter(b => LEVEL[b] === d.val), cur = rival[d.lvv];
+      if (mine.every(b => cur.includes(b)) && lvPrev[d.lvv]) { rival[d.lvv] = lvPrev[d.lvv]; lvPrev[d.lvv] = null; }
+      else { lvPrev[d.lvv] = [...cur]; rival[d.lvv] = [...new Set([...cur, ...mine])]; }
+      lvView[d.lvv] = d.val; rivalChanged(); return;
+    }
+    lvTap[d.lvv] = { v: d.val, t: now };
+  }
   if (d.lvv) {   // ver otra categoría de nivel; con «Vincular», además se elige su tramo inferior
     lvView[d.lvv] = d.val;
     if (d.lvv === 'ratings' && rival.base === 'link') rival.ratings = [BUCKETS.find(b => LEVEL[b] === d.val)];
@@ -3047,7 +3216,9 @@ $('quickTg').addEventListener('click', () => { quickOn = !quickOn; store.set('qu
 $('badgeTg').addEventListener('click', () => { clsBadge = !clsBadge; store.set('clsBadge', clsBadge ? '1' : '0'); paintBadgeTg(); render(); if (rv && $('review').classList.contains('show')) renderReview(); });
 function paintBadgeTg() { $('badgeTg').classList.toggle('on', clsBadge); $('badgeTg').textContent = clsBadge ? 'Sí' : 'No'; }
 paintBadgeTg();
-function paintDeep() { $('deepSeg').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.v === deepMode)); $('quickTg').classList.toggle('on', quickOn); $('quickTg').textContent = quickOn ? 'Sí' : 'No'; }
+$('sfLiveTg').addEventListener('click', () => { sfLive = !sfLive; store.set('sfLive', sfLive ? '1' : '0'); paintDeep(); });
+function paintDeep() {
+  $('sfLiveTg').classList.toggle('on', sfLive); $('sfLiveTg').textContent = sfLive ? 'Sí' : 'No'; $('deepSeg').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.v === deepMode)); $('quickTg').classList.toggle('on', quickOn); $('quickTg').textContent = quickOn ? 'Sí' : 'No'; }
 paintDeep();
 if (!store.get('prog')) checkProgress('');
 $('contBtn').addEventListener('click', () => { show('game'); resumeGame(); });
@@ -3101,6 +3272,8 @@ $('navMenu').addEventListener('click', e => {
   $('navPop').hidden = !$('navPop').hidden;
 });
 document.addEventListener('click', e => { if (!e.target.closest('#navPop')) $('navPop').hidden = true; });
+new MutationObserver(() => { $('popShield').hidden = $('navPop').hidden; }).observe($('navPop'), { attributes: true, attributeFilter: ['hidden'] });
+for (const ev of ['pointerdown', 'touchstart', 'mousedown']) $('popShield').addEventListener(ev, e => { e.preventDefault(); e.stopPropagation(); $('navPop').hidden = true; }, { passive: false });
 $('popResign').addEventListener('click', () => { $('navPop').hidden = true; if ($('popResign').textContent === 'Nueva partida') newGame(); else resign(); });
 $('popSum').addEventListener('click', () => { $('navPop').hidden = true; if (lastAn && lastAn.n === plies.length) showLastSummary(); else if (analyzing) dialog('Resumen', 'El análisis aún está en marcha: el resumen aparecerá en unos segundos.', [['Entendido', () => {}]]); else analyzeCurrent(); });
 $('popHome').addEventListener('click', () => { $('navPop').hidden = true; saveGame(); refreshStart(); show('start'); });
@@ -3108,7 +3281,8 @@ $('popCont').addEventListener('click', () => { $('navPop').hidden = true; contin
 $('popFlip').addEventListener('click', () => { $('navPop').hidden = true; cg.toggleOrientation(); paintGameBadge(); });
 $('popMode').addEventListener('click', () => { $('navPop').hidden = true; setBlind(!blind); sync(); render(); });
 $('popSettings').addEventListener('click', () => { $('navPop').hidden = true; openSettings(); });
-$('navAnalyze').addEventListener('click', () => lastAn && lastAn.n === plies.length ? showLastSummary() : analyzeCurrent());
+$('navSF').addEventListener('click', () => { sfOn = !sfOn; varLine = null; if (!sfOn) { sync(lastMoveOf(chess)); render(); } paintNav(); });
+$('navSum').addEventListener('click', () => $('popSum').click());
 // Doble toque sobre el reloj del rival: fuerza su jugada
 let lastTapOp = 0;
 $('cOp').addEventListener('pointerup', () => {
