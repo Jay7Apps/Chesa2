@@ -557,6 +557,12 @@ td.cur span.san{background:var(--sel);border-radius:3px;padding:0 3px}
     .keys .kdel svg{width:28px;height:28px}
     #kDel{display:none}
     .algChips{display:flex;gap:6px;flex-wrap:wrap;margin-top:4px}
+    .keys .kpiece{display:grid;place-items:center;align-content:center;gap:0}
+    .keys .kbig{width:34px;height:34px;display:block}
+    .keys .kbig piece{position:static;display:block;width:100%;height:100%;transform:none}
+    .keys .kpiece small{font-size:11px;font-weight:500;color:var(--dim)}
+    .keys .kph{display:block}
+    #padMsg.bad{color:var(--loss)}
     .algChips button{min-height:34px;padding:2px 10px;font-size:16px;font-weight:700}
     @media (min-aspect-ratio:1/1) and (min-width:700px){
       body.ciega #game{grid-template-rows:48px auto auto auto auto auto minmax(0,1fr);grid-template-areas:"top top" "pa moves" "clk moves" "pb moves" "status moves" "keys moves" ". moves"}
@@ -690,7 +696,11 @@ input[type=range]{width:100%;accent-color:var(--acc);padding:0;min-height:32px;b
       <div id="padBtnOpts">
         <h3 style="margin-top:12px">Notación del modo a ciegas</h3>
         <div class="seg" id="blindNotSeg"><button data-v="alg">Algebraica</button><button data-v="coord">Coordenadas</button></div>
-        <p class="note" style="margin:4px 0 8px">Algebraica: pieza y casilla de destino (Cf3, e4, Axf7). Cada tecla vale su cifra, su columna y, en algunas, una pieza (dama 7, rey 8, caballo 4, alfil 5, torre 6); la app deduce cuál según las jugadas legales y, si dudan varias, te las muestra para elegir. Coordenadas: casilla de origen y de destino (g1f3).</p>
+        <p class="note" style="margin:4px 0 8px">Algebraica: primero la pieza, luego la casilla de destino; si dos piezas iguales pueden ir a esa casilla, se elige cuál. Coordenadas: casilla de origen y de destino (g1f3). Las capturas, jaques y mates se anotan solos.</p>
+        <div class="rowx" style="margin-top:8px"><span style="font-size:14px">Ayuda a ciegas</span><button id="helpTg" style="min-width:64px"></button></div>
+        <p class="note" style="margin:-2px 0 8px">Desactiva las teclas que no llevan a ninguna jugada legal y activa «Jugar» en cuanto solo queda una jugada posible.</p>
+        <div class="rowx"><span style="font-size:14px">Coronar siempre en dama</span><button id="queenTg" style="min-width:64px"></button></div>
+        <p class="note" style="margin:-2px 0 8px">Si está desactivado, al coronar eliges la pieza (con tablero y a ciegas).</p>
         <h3 style="margin-top:12px">Botones del modo a ciegas</h3>
         <div class="rowx"><span style="font-size:14px">Jugar</span><div class="seg" style="width:62%"><button data-pb="play" data-v="1">Mostrar pulsador</button><button data-pb="play" data-v="0">Ocultar</button></div></div>
         <p class="note" id="pbPlayNote" style="margin:-2px 0 8px">Jugar mediante toque en la notación del movimiento.</p>
@@ -1598,12 +1608,17 @@ function explain(e) {
   else if (e.message === 'limite') status('Lichess pide esperar un minuto (límite de peticiones).', true);
   else status('No se pudo consultar Lichess (' + e.message + ').', true);
 }
-async function onUserMove(from, to) {
+async function onUserMove(from, to, promo) {
   if (postActive()) { postMove(from, to); return; }
+  const pp = chess.get(from);
+  if (!promo && !autoQueen && pp?.type === 'p' && (to[1] === '8' || to[1] === '1') && chess.moves({ verbose: true }).some(m => m.from === from && m.to === to)) {
+    dialog('Coronar', 'Elige la pieza:', [['Dama', () => onUserMove(from, to, 'q')], ['Torre', () => onUserMove(from, to, 'r')], ['Alfil', () => onUserMove(from, to, 'b')], ['Caballo', () => onUserMove(from, to, 'n')]]);
+    return;
+  }
   const id = gameId;
   const fenBefore = chess.fen();
   let mv;
-  try { mv = chess.move({ from, to, promotion: 'q' }); } catch { mv = null; }
+  try { mv = chess.move({ from, to, promotion: promo || 'q' }); } catch { mv = null; }
   if (!mv) { sync(); return; }
   const ply = { san: mv.san, pct: null, ev: undefined, fen: chess.fen(), mine: true, time: turnStart != null ? (performance.now() - turnStart) / 1000 : null };
   turnStart = null;
@@ -2947,6 +2962,7 @@ const preTurn = () => started && !ended && !chess.isGameOver() && chess.turn() !
 const KEYS = [['7', 'g', 'Q'], ['8', 'h', 'K'], null, ['4', 'd', 'N'], ['5', 'e', 'B'], ['6', 'f', 'R'], ['1', 'a', ''], ['2', 'b', ''], ['3', 'c', '']];
 const PNAME = { Q: 'queen', K: 'king', N: 'knight', B: 'bishop', R: 'rook' };
 let blindNot = store.get('blindNot') || 'alg', algKeys = [];
+let blindHelp = store.get('blindHelp') === '1', autoQueen = store.get('autoQueen') === '1';
 const ERASER = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M16 3l5 5-11 11H5l-3-3z"/><path d="M9 10l5 5M5 19h16"/></svg>';
 function keyHtml(i, big, on) {
   if (!KEYS[i]) return `<button class="kdel" data-del="1"${on.del ? '' : ' disabled'} aria-label="Borrar">${ERASER}</button>`;
@@ -2954,48 +2970,84 @@ function keyHtml(i, big, on) {
   if (big) return `<button data-key="${i}" class="big"${on[i] ? '' : ' disabled'}><span class="kl">${big === 'd' ? d : l}</span></button>`;
   return `<button data-key="${i}"${on[i] ? '' : ' disabled'}>${pc ? `<span class="cg-wrap kpc"><piece class="${PNAME[pc]} ${col}"></piece></span>` : ''}<span class="kl">${l}</span><span class="kd">${d}</span></button>`;
 }
-// Notación algebraica: jugadas legales «limpias» (sin x, +, #; enroque = rey a su casilla; coronación a dama)
-function algMoves(pre) {
-  let c = chess;
-  if (pre) { const f = chess.fen().split(' '); f[1] = me[0]; f[3] = '-'; try { c = new Chess(f.join(' ')); } catch { return []; } }
-  return c.moves({ verbose: true }).filter(m => !m.promotion || m.promotion === 'q')
-    .map(m => ({ m, k: m.san.startsWith('O-O') ? 'K' + m.to : m.san.replace(/[x+#]/g, '').replace('=Q', '') }));
+// Notación algebraica, paso a paso: pieza → columna → fila → (cuál de las gemelas) → (pieza de coronación)
+const PKEYS = ['p', 'n', null, 'b', 'r', 'q', 'k', '', ''];
+const PROKEYS = ['q', 'r', null, 'b', 'n', '', '', '', ''];
+let alg = { pc: null, f: null, r: null, dis: null, pro: null };
+const algReset = () => { alg = { pc: null, f: null, r: null, dis: null, pro: null }; };
+function algPos(pre) {
+  if (!pre) return chess;
+  const f = chess.fen().split(' '); f[1] = me[0]; f[3] = '-';
+  try { return new Chess(f.join(' ')); } catch { return null; }
 }
-function algHyps(moves, keys) {
-  let H = [''];
-  for (const i of keys) {
-    const [d, l, pc] = KEYS[i], next = [];
-    for (const h of H) for (const ch of [pc, l, d]) { if (!ch) continue; const q = h + ch; if (moves.some(x => x.k.startsWith(q)) && !next.includes(q)) next.push(q); }
-    H = next;
-  }
-  return H;
+function algState(pre) {
+  const c = algPos(pre), all = c ? c.moves({ verbose: true }) : [];
+  let cand = all.filter(m => !alg.pc || m.piece === alg.pc);
+  if (alg.f) cand = cand.filter(m => m.to[0] === alg.f);
+  if (alg.r) cand = cand.filter(m => m.to[1] === alg.r);
+  // gemelas: misma pieza, mismo destino
+  const froms = [...new Set(cand.map(m => m.from))];
+  const needDis = !!(alg.pc && alg.f && alg.r && froms.length > 1);
+  const disBy = needDis ? (new Set(froms.map(x => x[0])).size === froms.length ? 'f' : 'r') : null;
+  if (alg.dis) cand = cand.filter(m => (disBy === 'r' ? m.from[1] : m.from[0]) === alg.dis);
+  const isPro = cand.length && cand.every(m => m.promotion);
+  const needPro = !!(alg.pc && alg.f && alg.r && isPro && !autoQueen);
+  if (isPro) cand = cand.filter(m => m.promotion === (alg.pro || (autoQueen ? 'q' : m.promotion)));
+  const step = !alg.pc ? 'pc' : !alg.f ? 'f' : !alg.r ? 'r' : needDis && !alg.dis ? 'dis' : needPro && !alg.pro ? 'pro' : 'done';
+  const uniq = [...new Map(cand.map(m => [m.from + m.to + (m.promotion || ''), m])).values()];
+  return { c, all, cand: uniq, step, disBy, froms };
 }
 function renderAlg() {
   const pre = !myTurn() && preTurn(), active = (myTurn() || pre) && !blindPre;
-  const moves = active ? algMoves(pre) : [], H = algHyps(moves, algKeys);
-  const match = moves.filter(x => H.some(h => x.k.startsWith(h))), full = moves.filter(x => H.includes(x.k));
-  const ready = !algKeys.length ? null : full.length === 1 ? full[0].m : match.length === 1 ? match[0].m : null;
-  const on = { del: algKeys.length > 0 || !!blindPre };
-  KEYS.forEach((k, i) => { if (k) on[i] = active && algHyps(moves, [...algKeys, i]).length > 0; });
-  $('keys').innerHTML = KEYS.map((k, i) => keyHtml(i, null, on)).join('');
-  let piece = '', san = '—', msg = '';
-  if (blindPre) { san = blindPre.san || (blindPre.from + '–' + blindPre.to); msg = 'Pre-move preparado'; }
-  else if (ready) { const pc = (pre ? null : chess.get(ready.from)) || { type: ready.piece, color: me[0] }; piece = `<piece class="${NAMES[pc.type]} ${pc.color === 'w' ? 'white' : 'black'}"></piece>`; san = ready.san; msg = pre ? 'Pre-move' : ''; }
-  else if (algKeys.length) { san = H.slice(0, 3).join(' / ') + '…'; msg = match.length ? `${match.length} jugadas posibles` : 'Sin jugadas'; }
-  else msg = active ? 'Pieza o columna' : '';
-  $('pvPiece').innerHTML = piece; $('sanPrev').textContent = san; $('padMsg').textContent = msg;
+  const S = active ? algState(pre) : { cand: [], step: 'pc', all: [] };
+  const col = me[0] === 'w' ? 'white' : 'black';
+  const can = (patch) => { if (!blindHelp) return true; const keep = alg; alg = { ...alg, ...patch }; const r = algState(pre).cand.length > 0; alg = keep; return r; };
+  const del = `<button class="kdel" data-del="1"${(alg.pc || blindPre) ? '' : ' disabled'} aria-label="Borrar">${ERASER}</button>`;
+  let html = '';
+  if (S.step === 'pc' || S.step === 'pro') {
+    const L = S.step === 'pc' ? PKEYS : PROKEYS, NM = { p: 'Peón', n: 'Caballo', b: 'Alfil', r: 'Torre', q: 'Dama', k: 'Rey' };
+    html = L.map(k => k === null ? del : !k ? '<span class="kph"></span>' : `<button data-ap="${k}" class="kpiece"${active && can(S.step === 'pc' ? { pc: k } : { pro: k }) ? '' : ' disabled'}><span class="cg-wrap kbig"><piece class="${NAMES[k]} ${col}"></piece></span><small>${NM[k]}</small></button>`).join('');
+  } else {
+    const field = S.step === 'r' ? 'd' : S.step === 'dis' && S.disBy === 'r' ? 'd' : 'l';
+    html = KEYS.map((k, i) => {
+      if (!k) return del;
+      const v = field === 'd' ? k[0] : k[1];
+      let ok = active && S.step !== 'done';
+      if (ok && S.step === 'dis') ok = S.froms.some(x => (S.disBy === 'r' ? x[1] : x[0]) === v);
+      else if (ok) ok = can(S.step === 'f' ? { f: v } : { r: v });
+      return `<button data-av="${v}" class="big"${ok ? '' : ' disabled'}><span class="kl">${v}</span></button>`;
+    }).join('');
+  }
+  $('keys').innerHTML = html;
+  // vista previa: pieza + lo tecleado; al completar, la jugada con sus símbolos (x, +, #, =)
+  const done = S.step === 'done' && S.cand.length === 1 ? S.cand[0] : null;
+  const ready = done || (blindHelp && alg.pc && S.cand.length === 1 ? S.cand[0] : null);
+  let san = '—', msg = '';
+  if (blindPre) { san = blindPre.san; msg = 'Pre-move preparado'; }
+  else if (ready) { san = ready.san; msg = pre ? 'Pre-move' : ''; }
+  else if (alg.pc) { san = (alg.pc === 'p' ? '' : { n: 'N', b: 'B', r: 'R', q: 'Q', k: 'K' }[alg.pc]) + (alg.f || '') + (alg.r || '') + '…';
+    msg = S.step === 'done' && !S.cand.length ? 'Jugada ilegal' : { f: 'Columna de destino', r: 'Fila de destino', dis: S.disBy === 'r' ? '¿Desde qué fila?' : '¿Desde qué columna?', pro: '¿Qué pieza al coronar?' }[S.step] || ''; }
+  else msg = active ? 'Elige la pieza' : '';
+  $('pvPiece').innerHTML = alg.pc || blindPre ? `<piece class="${NAMES[blindPre ? (algPos(false)?.get(blindPre.from)?.type || 'p') : alg.pc]} ${col}"></piece>` : '';
+  $('sanPrev').textContent = san; $('padMsg').textContent = msg;
   $('padMsg').classList.toggle('premsg', !!blindPre || (pre && !!ready));
-  $('algChips').innerHTML = !ready && algKeys.length && match.length > 1 && match.length <= 4 ? match.map((x, j) => `<button data-am="${j}">${esc(x.m.san)}</button>`).join('') : '';
-  $('algChips').onclick = e => { const b = e.target.closest('[data-am]'); if (b) playAlg(match[+b.dataset.am].m); };
+  $('padMsg').classList.toggle('bad', msg === 'Jugada ilegal');
+  // gemelas: además, las dos jugadas completas para tocar directamente
+  $('algChips').innerHTML = S.step === 'dis' ? S.cand.map((m, j) => `<button data-am="${j}">${esc(m.san)}</button>`).join('') : '';
+  $('algChips').onclick = e => { const b = e.target.closest('[data-am]'); if (b) playAlg(S.cand[+b.dataset.am]); };
   $('kPlay').textContent = myTurn() || !preTurn() ? 'Jugar' : 'Pre-move';
   $('kPlay').disabled = !ready;
   document.querySelector('.pa').classList.toggle('ready', !!ready);
   renderAlg.ready = ready;
 }
+function algDel() {
+  if (blindPre) { blindPre = null; return; }
+  for (const k of ['pro', 'dis', 'r', 'f', 'pc']) if (alg[k]) { alg[k] = null; return; }
+}
 function playAlg(m) {
   if (!m) return;
-  algKeys = [];
-  if (myTurn()) onUserMove(m.from, m.to);
+  algReset();
+  if (myTurn()) onUserMove(m.from, m.to, m.promotion || undefined);
   else if (preTurn()) { blindPre = { from: m.from, to: m.to, san: m.san }; renderPad(); }
 }
 function renderPad() {
@@ -3006,7 +3058,15 @@ function renderPad() {
   const shown = blindPre ? [blindPre.from[0], blindPre.from[1], blindPre.to[0], blindPre.to[1]] : entry;
   const files = shown.length % 2 === 0;
   const on = (myTurn() || pre) && !blindPre && entry.length < 4;
-  const onK = { del: !!(shown.length || blindPre) }; KEYS.forEach((k, i) => { if (k) onK[i] = on; });
+  const onK = { del: !!(shown.length || blindPre) };
+  const legal = blindHelp && on ? (algPos(pre)?.moves({ verbose: true }) || []) : null;
+  KEYS.forEach((k, i) => {
+    if (!k) return;
+    let ok = on;
+    if (ok && legal) { const v = files ? k[1] : k[0], n = shown.length;
+      ok = legal.some(m => n === 0 ? m.from[0] === v : n === 1 ? m.from === shown[0] + v : n === 2 ? m.from === shown[0] + shown[1] && m.to[0] === v : m.from === shown[0] + shown[1] && m.to === shown[2] + v); }
+    onK[i] = ok;
+  });
   $('keys').innerHTML = KEYS.map((k, i) => keyHtml(i, files ? 'l' : 'd', onK)).join('');
 
   const sq = i => (shown[i] ?? '_') + (shown[i + 1] ?? '_');
@@ -3088,7 +3148,7 @@ function setBlind(on) {
   cancelPremoves();
   $('mBoard').classList.toggle('on', !on);
   $('mBlind').classList.toggle('on', on);
-  entry = []; algKeys = [];
+  entry = []; algReset();
   renderPad(); refreshStart();
   $('ttl').textContent = on ? 'A ciegas' : 'Con tablero';
   if (!on) requestAnimationFrame(() => cg.redrawAll());
@@ -3270,7 +3330,17 @@ const panelClick = e => {
     const arr = rival[d.tog];
     if (d.tog === 'speeds' || d.tog === 'ratings') { if (rival.base === 'all') return; }
     if ((d.tog === 'speeds' || d.tog === 'ratings') && rival.base === 'link') { rival[d.tog] = [v]; if (d.tog === 'speeds') { rival.pace = v; fixTc(); } }
-    else if (arr.includes(v)) { if (arr.length > 1) rival[d.tog] = arr.filter(x => x !== v); }
+    else if (arr.includes(v)) {
+      const exAxis = (d.tog === 'exSpeeds' || d.tog === 'exRatings') && rival.exIncMain;
+      if (!exAxis) { if (arr.length > 1) rival[d.tog] = arr.filter(x => x !== v); }
+      else {
+        // con «Incluir la base principal», un eje puede quedarse igual que la principal si el otro amplía algo
+        const other = d.tog === 'exSpeeds' ? 'exRatings' : 'exSpeeds', mainK = d.tog === 'exSpeeds' ? 'speeds' : 'ratings', mainO = other === 'exSpeeds' ? 'speeds' : 'ratings';
+        const after = arr.filter(x => x !== v), extra = after.filter(x => !rival[mainK].includes(x)), extraO = rival[other].filter(x => !rival[mainO].includes(x));
+        if (!extra.length && !extraO.length) { toast('La base ampliada tiene que añadir al menos un ritmo o un tramo de nivel'); return; }
+        rival[d.tog] = after;
+      }
+    }
     else rival[d.tog] = [...arr, v];
     rivalChanged();
   }
@@ -3449,10 +3519,14 @@ $('redo').addEventListener('click', redo);
 $('sfBtn').addEventListener('click', analyzeND);
 $('keys').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b || b.disabled) return;
-  if (b.dataset.del) { if (blindNot === 'alg') { if (blindPre) { blindPre = null; } else algKeys.pop(); renderPad(); } else del(); return; }
+  if (b.dataset.del) { if (blindNot === 'alg') { algDel(); renderPad(); } else del(); return; }
+  if (blindNot === 'alg') {
+    if (b.dataset.ap) { if (!alg.pc) alg.pc = b.dataset.ap; else alg.pro = b.dataset.ap; }
+    else if (b.dataset.av) { const v = b.dataset.av; if (!alg.f) alg.f = v; else if (!alg.r) alg.r = v; else alg.dis = v; }
+    renderPad(); return;
+  }
   const i = +b.dataset.key; if (!KEYS[i]) return;
-  if (blindNot === 'alg') { algKeys.push(i); renderPad(); }
-  else { const files = entry.length % 2 === 0; press(files ? KEYS[i][1] : KEYS[i][0]); }
+  const files = entry.length % 2 === 0; press(files ? KEYS[i][1] : KEYS[i][0]);
 });
 $('toBoard').addEventListener('click', () => { setBlind(false); sync(lastMoveOf(chess)); render(); });
 $('kDel').addEventListener('click', del);
@@ -3467,9 +3541,12 @@ function paintPadBtns() {
   document.querySelectorAll('#padBtnOpts button').forEach(b => b.classList.toggle('on', padBtns[b.dataset.pb] === (b.dataset.v === '1')));
   $('pbPlayNote').hidden = padBtns.play; $('pbDelNote').hidden = padBtns.del;
   document.querySelectorAll('#blindNotSeg button').forEach(b => b.classList.toggle('on', b.dataset.v === blindNot));
+  for (const [id, v] of [['helpTg', blindHelp], ['queenTg', autoQueen]]) { $(id).classList.toggle('on', v); $(id).textContent = v ? 'Sí' : 'No'; }
 }
 $('padBtnOpts').addEventListener('click', e => {
-  const nb = e.target.closest('#blindNotSeg button'); if (nb) { blindNot = nb.dataset.v; store.set('blindNot', blindNot); algKeys = []; entry = []; paintPadBtns(); renderPad(); return; }
+  if (e.target.closest('#helpTg')) { blindHelp = !blindHelp; store.set('blindHelp', blindHelp ? '1' : '0'); paintPadBtns(); renderPad(); return; }
+  if (e.target.closest('#queenTg')) { autoQueen = !autoQueen; store.set('autoQueen', autoQueen ? '1' : '0'); paintPadBtns(); renderPad(); return; }
+  const nb = e.target.closest('#blindNotSeg button'); if (nb) { blindNot = nb.dataset.v; store.set('blindNot', blindNot); algReset(); entry = []; paintPadBtns(); renderPad(); return; }
   const b = e.target.closest('button[data-pb]'); if (!b) return;
   padBtns[b.dataset.pb] = b.dataset.v === '1';
   store.set('padBtns', JSON.stringify(padBtns)); paintPadBtns();
