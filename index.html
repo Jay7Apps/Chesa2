@@ -155,7 +155,8 @@ table.evT th,table.evT td{padding:2px 14px 2px 0;text-align:left}table.evT th{co
 #status.post{overflow-x:auto;text-overflow:clip;display:flex;align-items:center;gap:8px;color:var(--ink)}
 #status.post small{color:var(--dim);font-size:12px}
 .plL{color:var(--dim)}.plH{color:var(--dim);font-size:13px}
-.plM{padding:1px 4px;border-radius:4px;cursor:pointer}.plM.cur{background:var(--sel)}
+.plM{padding:1px 4px;border-radius:4px;cursor:pointer;flex:none;white-space:nowrap}
+.plL,.plH,.plX{flex:none;white-space:nowrap}.plM.cur{background:var(--sel)}
 .plX{background:none;border:0;color:var(--dim);font-size:16px;min-height:0;padding:0 4px;margin-left:auto}
 #popShield{position:fixed;inset:0;z-index:7;background:transparent}
 #popShield[hidden]{display:none}
@@ -185,14 +186,14 @@ table.sum2 tr.perf td{border-top:1px solid var(--dim)}
 .evb span{position:absolute;left:0;right:0;font-size:9px;font-weight:800;text-align:center;line-height:1;letter-spacing:-.3px;z-index:2}
 .evb span.wt{bottom:3px;color:#222}.evb span.bk{top:3px;color:#eee}
 .evb.flip span.wt{bottom:auto;top:3px}.evb.flip span.bk{top:auto;bottom:3px}
-body.sfBar .board{width:min(calc(100cqw - 22px),100cqh)!important;height:min(calc(100cqw - 22px),100cqh)!important;margin-left:22px!important}
+body.sfBar #boardBox{width:min(calc(100cqw - 22px),100cqh)!important;height:min(calc(100cqw - 22px),100cqh)!important;margin-left:22px!important}
 .rvSheet .board.cgWrap{width:min(calc(100% - 22px),calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 300px))!important;margin-left:22px;position:relative}
 #review.noBoard .board.cgWrap{display:none}
 .rvNav{grid-template-columns:44px minmax(0,1fr) 44px 44px!important;position:relative}
 #rvMenu{font-size:20px}
 #rvPop{position:absolute;left:0;bottom:calc(100% + 6px);z-index:8;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:6px;display:grid;gap:6px;min-width:170px;box-shadow:0 6px 18px rgba(0,0,0,.4)}
 #rvPop[hidden]{display:none}
-.cRep{display:flex;justify-content:space-between;gap:10px;font-size:15px}
+.cRep{display:flex;justify-content:center;gap:18px;font-size:15px;flex-wrap:wrap}
 .cRep>span{display:flex;gap:12px;flex-wrap:wrap}
 .cRep .rp{display:inline-flex;align-items:baseline;gap:3px}.cRep .rp b{font-size:16px}.cRep .rp i{font-style:normal;font-weight:800;font-size:16px}
 .cRep em{font-style:normal;color:var(--dim);font-size:13px}
@@ -563,6 +564,9 @@ td.cur span.san{background:var(--sel);border-radius:3px;padding:0 3px}
     .keys .kpiece small{font-size:11px;font-weight:500;color:var(--dim)}
     .keys .kph{display:block}
     #padMsg.bad{color:var(--loss)}
+    .keys button.hasalt{padding-top:16px}
+    .keys .alt{position:absolute;left:0;right:0;top:0;height:22px;line-height:22px;font-size:14px;font-weight:600;color:var(--dim);background:color-mix(in srgb,var(--ink) 8%,transparent);border-bottom:1px solid var(--line);border-radius:8px 8px 0 0}
+    .keys .altc{position:absolute;right:8px;top:4px;font-size:14px;font-weight:600;color:var(--dim)}
     .algChips button{min-height:34px;padding:2px 10px;font-size:16px;font-weight:700}
     @media (min-aspect-ratio:1/1) and (min-width:700px){
       body.ciega #game{grid-template-rows:48px auto auto auto auto auto minmax(0,1fr);grid-template-areas:"top top" "pa moves" "clk moves" "pb moves" "status moves" "keys moves" ". moves"}
@@ -697,8 +701,11 @@ input[type=range]{width:100%;accent-color:var(--acc);padding:0;min-height:32px;b
         <h3 style="margin-top:12px">Notación del modo a ciegas</h3>
         <div class="seg" id="blindNotSeg"><button data-v="alg">Algebraica</button><button data-v="coord">Coordenadas</button></div>
         <p class="note" style="margin:4px 0 8px">Algebraica: primero la pieza, luego la casilla de destino; si dos piezas iguales pueden ir a esa casilla, se elige cuál. Coordenadas: casilla de origen y de destino (g1f3). Las capturas, jaques y mates se anotan solos.</p>
+        <div style="font-size:14px;margin-top:8px">Piezas gemelas (Cbd2, T1a3, exd5)</div>
+        <div class="seg" id="altSeg" style="margin-top:4px"><button data-v="split">Tecla partida</button><button data-v="long">Pulsación larga</button></div>
+        <p class="note" style="margin:4px 0 8px">Cuando hace falta indicar la columna o fila de origen, la tecla muestra ese valor alternativo: en una franja arriba (toca la franja) o en una esquina (mantén pulsado).</p>
         <div class="rowx" style="margin-top:8px"><span style="font-size:14px">Ayuda a ciegas</span><button id="helpTg" style="min-width:64px"></button></div>
-        <p class="note" style="margin:-2px 0 8px">Desactiva las teclas que no llevan a ninguna jugada legal y activa «Jugar» en cuanto solo queda una jugada posible.</p>
+        <p class="note" style="margin:-2px 0 8px">Desactiva las teclas que no llevan a ninguna jugada legal, activa «Jugar» en cuanto solo queda una jugada posible y, si dos piezas gemelas pueden ir a la misma casilla, muestra las dos jugadas para elegir.</p>
         <div class="rowx"><span style="font-size:14px">Coronar siempre en dama</span><button id="queenTg" style="min-width:64px"></button></div>
         <p class="note" style="margin:-2px 0 8px">Si está desactivado, al coronar eliges la pieza (con tablero y a ciegas).</p>
         <h3 style="margin-top:12px">Botones del modo a ciegas</h3>
@@ -1165,7 +1172,7 @@ function postPaint() {
 }
 function paintEvBar(ev, fen, bar = $('evBar'), orient = cg?.state?.orientation || me) {
   const w = ev ? winW(ev, fen) : 50;
-  const flip = orient === 'black';
+  const flip = false;   // el blanco siempre abajo
   bar.querySelector('i').style.height = (flip ? 100 - w : w) + '%';
   bar.classList.toggle('flip', flip); bar.classList.toggle('pend', !ev);
   const sp = bar.querySelector('span'); sp.textContent = ev ? evShort(ev).replace('+', '') : '';
@@ -2362,17 +2369,18 @@ const INFO_HTML = `<div class="cInfo" hidden>
   <p><b>Nota (0–10):</b> pondera tu precisión en la apertura (70 %) y el balance (30 %).</p>
   <p><b>Precisión:</b> lo cerca que han estado tus jugadas de la mejor, de 0 a 100 %. Se calcula con las opciones de ganar que pierdes en cada jugada; las forzadas no cuentan.</p>
   <p><b>Balance:</b> lo que cambian tus opciones de ganar desde el inicio hasta tu última jugada frente a la base de usuarios.</p>
-  <p><b>Gráfico:</b> tus opciones de ganar en cada jugada según Stockfish (50 % = igualdad), con las jugadas de referencia marcadas.</p>
+  <p><b>Gráfico:</b> la evaluación de cada jugada según Stockfish, como la barra del tablero: zona blanca abajo y negra arriba; cuanto más sube el blanco, más ventaja de las blancas. La línea roja es la igualdad (50 %).</p>
   <p><b>Evaluación y porcentaje:</b> Stockfish evalúa en peones (+1,0 = como un peón por delante). Lichess lo convierte en opciones de ganar con una fórmula sacada de millones de partidas reales:</p>
   <table class="evT"><thead><tr><th>Evaluación</th><th>Opciones de ganar</th></tr></thead><tr><td>0,0</td><td>50 %</td></tr><tr><td>+0,5</td><td>~55 %</td></tr><tr><td>+1,0</td><td>~59 %</td></tr><tr><td>+2,0</td><td>~68 %</td></tr><tr><td>+3,0</td><td>~75 %</td></tr><tr><td>+5,0</td><td>~86 %</td></tr><tr><td>+10,0</td><td>~97 %</td></tr><tr><td>Mate</td><td>100 %</td></tr></table>
   <p>No es lineal: un peón en una posición igualada cambia mucho (50 → 59 %), pero cuando ya vas +5 casi nada (86 → 89 %). Por eso el balance y la precisión se miden en porcentaje: un fallo en una posición igualada cuenta más que en una partida ya decidida.</p></div>`;
 // Gráfico de tus opciones de ganar a lo largo de la partida, con las jugadas de referencia marcadas
 const MARK_C = { 'Apertura': '#e0b040', 'Última vs usuarios': '#3aa0d8', 'Final': 'var(--ink)' };
-function curveSvg(an) {
-  const C = an.curve, n = C.length - 1, W = 300, H = 120, pt = 24, pb = 24, pl = 4;
+function curveSvg(an, color) {
+  // se dibujan las opciones de las blancas (como la barra): blanco abajo, negro arriba
+  const C = color === 'black' ? an.curve.map(v => 100 - v) : an.curve;
+  const n = C.length - 1, W = 300, H = 120, pt = 24, pb = 24, pl = 4;
   const x = k => n ? pl + (W - 2 * pl) * k / n : W / 2, y = v => pt + (H - pt - pb) * (1 - v / 100);
   const pts = C.map((v, k) => `${x(k).toFixed(1)},${y(v).toFixed(1)}`).join(' ');
-  // bolitas con su valor: inicio + jugadas de referencia; arriba o abajo para no taparse
   const B = [{ k: 0, c: 'var(--dim)', v: an.ev0 ? evShort(an.ev0) : C[0] + ' %', t: 'Inicio' },
     ...(an.marks || []).map(m => ({ k: m.i + 1, c: MARK_C[m.t] || 'var(--ink)', v: m.ev ? evShort(m.ev) : C[m.i + 1] + ' %', t: m.t }))];
   const pills = B.map((b, j) => {
@@ -2381,11 +2389,13 @@ function curveSvg(an) {
     b.up = up;
     return `<span class="pill${up ? ' up' : ''}" style="left:${px}%;top:${py}%;--c:${b.c}" title="${b.t}">${b.v}</span>`;
   }).join('');
-  const dots = '', hdots = B.map(b => `<i class="cdot" style="left:${x(b.k) / W * 100}%;top:${y(C[b.k]) / H * 100}%;background:${b.c}"></i>`).join('');
+  const hdots = B.map(b => `<i class="cdot" style="left:${x(b.k) / W * 100}%;top:${y(C[b.k]) / H * 100}%;background:${b.c}"></i>`).join('');
+  const top = pt, bot = H - pb;
   return `<div class="curveBox"><svg class="curve" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">
-    <line x1="0" x2="${W}" y1="${y(50)}" y2="${y(50)}" stroke="var(--line)" stroke-dasharray="3 3" vector-effect="non-scaling-stroke"/>
-    <polygon points="${x(0)},${y(50)} ${pts} ${x(n)},${y(50)}" fill="var(--acc)" opacity=".12"/>
-    <polyline points="${pts}" fill="none" stroke="var(--acc)" stroke-width="2" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>${dots}</svg>${pills}${hdots}</div>`;
+    <rect x="${pl}" y="${top}" width="${W - 2 * pl}" height="${bot - top}" fill="#2e2e2e"/>
+    <polygon points="${x(0)},${bot} ${pts} ${x(n)},${bot}" fill="#e8e8e8"/>
+    <line x1="${pl}" x2="${W - pl}" y1="${y(50)}" y2="${y(50)}" stroke="#e0503c" stroke-opacity=".8" stroke-dasharray="3 3" vector-effect="non-scaling-stroke"/>
+    <polyline points="${pts}" fill="none" stroke="var(--acc)" stroke-width="2" stroke-linejoin="round" vector-effect="non-scaling-stroke"/></svg>${pills}${hdots}</div>`;
 }
 async function cardHtml(an, opening, excludeId, isTraining, ext = {}) {
   const fam = opening?.family;
@@ -2407,7 +2417,7 @@ async function cardHtml(an, opening, excludeId, isTraining, ext = {}) {
   if (!isTraining) {
     const bal = `<b class="${d > 0 ? 'up' : d < 0 ? 'down' : ''}">${d > 0 ? '+' : d < 0 ? '−' : '±'}${Math.abs(d)}</b>`;
     if (an.curve?.length > 1) {
-      gh = `<div class="cGraph"><div class="cRow"><span class="cgT"><button class="infoBtn" data-info aria-label="Qué significan estos datos">ⓘ</button>Tus opciones de ganar${ext.color ? (ext.color === 'white' ? ' con blancas' : ' con negras') : ''}</span><span class="balV">Balance ${bal}</span>${cmpTxt(an.pm, avg(a => a.pm), 0, 1.5)}</div>${INFO_HTML}${curveSvg(an)}
+      gh = `<div class="cGraph"><div class="cRow"><span class="cgT"><button class="infoBtn" data-info aria-label="Qué significan estos datos">ⓘ</button>Tus opciones de ganar${ext.color ? (ext.color === 'white' ? ' con blancas' : ' con negras') : ''}</span><span class="balV">Balance ${bal}</span>${cmpTxt(an.pm, avg(a => a.pm), 0, 1.5)}</div>${INFO_HTML}${curveSvg(an, ext.color)}
         <div class="chips2"><span><i style="background:var(--dim)"></i>Inicio</span>${(an.marks || []).map(m => `<span><i style="background:${MARK_C[m.t] || 'var(--ink)'}"></i>${m.t} · j${m.no}</span>`).join('')}</div></div>`;
     } else {
       gh = `<div class="cRow"><span>Balance de la apertura</span>${bal}${cmpTxt(an.pm, avg(a => a.pm), 0, 1.5)}</div>
@@ -2962,6 +2972,7 @@ const preTurn = () => started && !ended && !chess.isGameOver() && chess.turn() !
 const KEYS = [['7', 'g', 'Q'], ['8', 'h', 'K'], null, ['4', 'd', 'N'], ['5', 'e', 'B'], ['6', 'f', 'R'], ['1', 'a', ''], ['2', 'b', ''], ['3', 'c', '']];
 const PNAME = { Q: 'queen', K: 'king', N: 'knight', B: 'bishop', R: 'rook' };
 let blindNot = store.get('blindNot') || 'alg', algKeys = [];
+let altMode = store.get('altMode') || 'split';
 let blindHelp = store.get('blindHelp') === '1', autoQueen = store.get('autoQueen') === '1';
 const ERASER = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M16 3l5 5-11 11H5l-3-3z"/><path d="M9 10l5 5M5 19h16"/></svg>';
 function keyHtml(i, big, on) {
@@ -2973,67 +2984,86 @@ function keyHtml(i, big, on) {
 // Notación algebraica, paso a paso: pieza → columna → fila → (cuál de las gemelas) → (pieza de coronación)
 const PKEYS = ['p', 'n', null, 'b', 'r', 'q', 'k', '', ''];
 const PROKEYS = ['q', 'r', null, 'b', 'n', '', '', '', ''];
-let alg = { pc: null, f: null, r: null, dis: null, pro: null };
-const algReset = () => { alg = { pc: null, f: null, r: null, dis: null, pro: null }; };
+let alg = { pc: null, f: null, r: null, df: null, dr: null, pro: null };
+const algReset = () => { alg = { pc: null, f: null, r: null, df: null, dr: null, pro: null }; algHist = []; };
 function algPos(pre) {
   if (!pre) return chess;
   const f = chess.fen().split(' '); f[1] = me[0]; f[3] = '-';
   try { return new Chess(f.join(' ')); } catch { return null; }
 }
+// Gemelas de la pieza elegida: qué columnas (fileAlt) o filas (rankAlt) de origen hacen falta para distinguirlas
+function twinInfo(c, pc) {
+  const ms = c ? c.moves({ verbose: true }).filter(m => m.piece === pc) : [];
+  const fileAlt = {}, rankAlt = new Set();
+  if (pc === 'p') { ms.filter(m => m.from[0] !== m.to[0]).forEach(m => (fileAlt[m.from[0]] = fileAlt[m.from[0]] || new Set()).add(m.to[0])); return { fileAlt, rankAlt }; }
+  const byTo = {}; ms.forEach(m => (byTo[m.to] = byTo[m.to] || new Set()).add(m.from));
+  for (const [to, set] of Object.entries(byTo)) {
+    const fr = [...set]; if (fr.length < 2) continue;
+    if (new Set(fr.map(x => x[0])).size === fr.length) fr.forEach(x => (fileAlt[x[0]] = fileAlt[x[0]] || new Set()).add(to[0]));
+    else fr.forEach(x => rankAlt.add(x[1]));
+  }
+  return { fileAlt, rankAlt };
+}
+let algHist = [];
+const algPush = () => algHist.push({ ...alg });
 function algState(pre) {
   const c = algPos(pre), all = c ? c.moves({ verbose: true }) : [];
   let cand = all.filter(m => !alg.pc || m.piece === alg.pc);
+  if (alg.pc === 'p' && !alg.df) cand = cand.filter(m => m.from[0] === m.to[0]);   // peón sin columna de origen: avance
+  if (alg.df) cand = cand.filter(m => m.from[0] === alg.df);
+  if (alg.dr) cand = cand.filter(m => m.from[1] === alg.dr);
   if (alg.f) cand = cand.filter(m => m.to[0] === alg.f);
   if (alg.r) cand = cand.filter(m => m.to[1] === alg.r);
-  // gemelas: misma pieza, mismo destino
-  const froms = [...new Set(cand.map(m => m.from))];
-  const needDis = !!(alg.pc && alg.f && alg.r && froms.length > 1);
-  const disBy = needDis ? (new Set(froms.map(x => x[0])).size === froms.length ? 'f' : 'r') : null;
-  if (alg.dis) cand = cand.filter(m => (disBy === 'r' ? m.from[1] : m.from[0]) === alg.dis);
   const isPro = cand.length && cand.every(m => m.promotion);
-  const needPro = !!(alg.pc && alg.f && alg.r && isPro && !autoQueen);
+  const needPro = !!(alg.f && alg.r && isPro && !autoQueen);
   if (isPro) cand = cand.filter(m => m.promotion === (alg.pro || (autoQueen ? 'q' : m.promotion)));
-  const step = !alg.pc ? 'pc' : !alg.f ? 'f' : !alg.r ? 'r' : needDis && !alg.dis ? 'dis' : needPro && !alg.pro ? 'pro' : 'done';
   const uniq = [...new Map(cand.map(m => [m.from + m.to + (m.promotion || ''), m])).values()];
-  return { c, all, cand: uniq, step, disBy, froms };
+  const froms = new Set(uniq.map(m => m.from));
+  const step = !alg.pc ? 'pc' : !alg.f ? 'f' : !alg.r ? 'r' : needPro && !alg.pro ? 'pro' : 'done';
+  const tw = alg.pc ? twinInfo(c, alg.pc) : { fileAlt: {}, rankAlt: new Set() };
+  // valores alternativos que se ofrecen en las teclas
+  const altR = step === 'f' && !alg.df && !alg.dr ? tw.rankAlt : new Set();
+  const altF = step === 'r' && !alg.df && !alg.dr && tw.fileAlt[alg.f] ? tw.fileAlt[alg.f] : new Set();
+  return { c, all, cand: uniq, step, ambiguous: step === 'done' && froms.size > 1, altR, altF };
 }
 function renderAlg() {
   const pre = !myTurn() && preTurn(), active = (myTurn() || pre) && !blindPre;
-  const S = active ? algState(pre) : { cand: [], step: 'pc', all: [] };
+  const S = active ? algState(pre) : { cand: [], step: 'pc', all: [], altR: new Set(), altF: new Set() };
   const col = me[0] === 'w' ? 'white' : 'black';
-  const can = (patch) => { if (!blindHelp) return true; const keep = alg; alg = { ...alg, ...patch }; const r = algState(pre).cand.length > 0; alg = keep; return r; };
+  const can = patch => { if (!blindHelp) return true; const keep = alg; alg = { ...alg, ...patch }; const r = algState(pre).cand.length > 0; alg = keep; return r; };
   const del = `<button class="kdel" data-del="1"${(alg.pc || blindPre) ? '' : ' disabled'} aria-label="Borrar">${ERASER}</button>`;
   let html = '';
   if (S.step === 'pc' || S.step === 'pro') {
     const L = S.step === 'pc' ? PKEYS : PROKEYS, NM = { p: 'Peón', n: 'Caballo', b: 'Alfil', r: 'Torre', q: 'Dama', k: 'Rey' };
     html = L.map(k => k === null ? del : !k ? '<span class="kph"></span>' : `<button data-ap="${k}" class="kpiece"${active && can(S.step === 'pc' ? { pc: k } : { pro: k }) ? '' : ' disabled'}><span class="cg-wrap kbig"><piece class="${NAMES[k]} ${col}"></piece></span><small>${NM[k]}</small></button>`).join('');
   } else {
-    const field = S.step === 'r' ? 'd' : S.step === 'dis' && S.disBy === 'r' ? 'd' : 'l';
-    html = KEYS.map((k, i) => {
+    const digits = S.step === 'r';
+    html = KEYS.map(k => {
       if (!k) return del;
-      const v = field === 'd' ? k[0] : k[1];
-      let ok = active && S.step !== 'done';
-      if (ok && S.step === 'dis') ok = S.froms.some(x => (S.disBy === 'r' ? x[1] : x[0]) === v);
-      else if (ok) ok = can(S.step === 'f' ? { f: v } : { r: v });
-      return `<button data-av="${v}" class="big"${ok ? '' : ' disabled'}><span class="kl">${v}</span></button>`;
+      const v = digits ? k[0] : k[1], alt = digits ? (S.altF.has(k[1]) ? k[1] : null) : (S.altR.has(k[0]) ? k[0] : null);
+      const ok = active && S.step !== 'done' && can(digits ? { r: v } : { f: v });
+      const altHtml = alt ? (altMode === 'long' ? `<span class="altc">${alt}</span>` : `<span class="alt" data-alt="${alt}">${alt}</span>`) : '';
+      return `<button data-av="${v}"${alt ? ` data-altv="${alt}"` : ''} class="big${alt ? ' hasalt' : ''}"${ok || alt ? '' : ' disabled'}>${altHtml}<span class="kl">${v}</span></button>`;
     }).join('');
   }
   $('keys').innerHTML = html;
-  // vista previa: pieza + lo tecleado; al completar, la jugada con sus símbolos (x, +, #, =)
   const done = S.step === 'done' && S.cand.length === 1 ? S.cand[0] : null;
   const ready = done || (blindHelp && alg.pc && S.cand.length === 1 ? S.cand[0] : null);
   let san = '—', msg = '';
   if (blindPre) { san = blindPre.san; msg = 'Pre-move preparado'; }
   else if (ready) { san = ready.san; msg = pre ? 'Pre-move' : ''; }
-  else if (alg.pc) { san = (alg.pc === 'p' ? '' : { n: 'N', b: 'B', r: 'R', q: 'Q', k: 'K' }[alg.pc]) + (alg.f || '') + (alg.r || '') + '…';
-    msg = S.step === 'done' && !S.cand.length ? 'Jugada ilegal' : { f: 'Columna de destino', r: 'Fila de destino', dis: S.disBy === 'r' ? '¿Desde qué fila?' : '¿Desde qué columna?', pro: '¿Qué pieza al coronar?' }[S.step] || ''; }
-  else msg = active ? 'Elige la pieza' : '';
+  else if (alg.pc) {
+    san = (alg.pc === 'p' ? '' : { n: 'N', b: 'B', r: 'R', q: 'Q', k: 'K' }[alg.pc]) + (alg.df || '') + (alg.dr || '') + (alg.df && alg.pc === 'p' ? 'x' : '') + (alg.f || '') + (alg.r || '') + '…';
+    msg = S.step === 'done' && !S.cand.length ? 'Jugada ilegal'
+      : S.ambiguous ? 'Hay dos piezas que pueden ir: indica cuál (p. ej. Cbd2 o T1a3)'
+      : { f: 'Columna de destino', r: 'Fila de destino', pro: '¿Qué pieza al coronar?' }[S.step] || '';
+  } else msg = active ? 'Elige la pieza' : '';
   $('pvPiece').innerHTML = alg.pc || blindPre ? `<piece class="${NAMES[blindPre ? (algPos(false)?.get(blindPre.from)?.type || 'p') : alg.pc]} ${col}"></piece>` : '';
   $('sanPrev').textContent = san; $('padMsg').textContent = msg;
   $('padMsg').classList.toggle('premsg', !!blindPre || (pre && !!ready));
-  $('padMsg').classList.toggle('bad', msg === 'Jugada ilegal');
-  // gemelas: además, las dos jugadas completas para tocar directamente
-  $('algChips').innerHTML = S.step === 'dis' ? S.cand.map((m, j) => `<button data-am="${j}">${esc(m.san)}</button>`).join('') : '';
+  $('padMsg').classList.toggle('bad', msg === 'Jugada ilegal' || S.ambiguous);
+  // con la ayuda: si quedan dos gemelas, las dos jugadas completas para tocar
+  $('algChips').innerHTML = blindHelp && S.ambiguous ? S.cand.map((m, j) => `<button data-am="${j}">${esc(m.san)}</button>`).join('') : '';
   $('algChips').onclick = e => { const b = e.target.closest('[data-am]'); if (b) playAlg(S.cand[+b.dataset.am]); };
   $('kPlay').textContent = myTurn() || !preTurn() ? 'Jugar' : 'Pre-move';
   $('kPlay').disabled = !ready;
@@ -3042,7 +3072,15 @@ function renderAlg() {
 }
 function algDel() {
   if (blindPre) { blindPre = null; return; }
-  for (const k of ['pro', 'dis', 'r', 'f', 'pc']) if (alg[k]) { alg[k] = null; return; }
+  if (algHist.length) alg = algHist.pop();
+}
+// pulsación de tecla en modo algebraico (alt = valor alternativo: columna/fila de origen)
+function algKey(v, alt) {
+  algPush();
+  if (alt) {
+    if (/\d/.test(alt)) alg.dr = alt;          // fila de origen (T1a3)
+    else { alg.df = alg.f; alg.f = alt; }      // la letra anterior era la columna de origen (Cbd2, exd5)
+  } else if (!alg.f) alg.f = v; else alg.r = v;
 }
 function playAlg(m) {
   if (!m) return;
@@ -3521,13 +3559,24 @@ $('keys').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b || b.disabled) return;
   if (b.dataset.del) { if (blindNot === 'alg') { algDel(); renderPad(); } else del(); return; }
   if (blindNot === 'alg') {
-    if (b.dataset.ap) { if (!alg.pc) alg.pc = b.dataset.ap; else alg.pro = b.dataset.ap; }
-    else if (b.dataset.av) { const v = b.dataset.av; if (!alg.f) alg.f = v; else if (!alg.r) alg.r = v; else alg.dis = v; }
+    if (b.dataset.ap) { algPush(); if (!alg.pc) alg.pc = b.dataset.ap; else alg.pro = b.dataset.ap; }
+    else if (b.dataset.av) {
+      if (longFired) { longFired = false; return; }
+      const altTap = e.target.closest('[data-alt]');
+      algKey(b.dataset.av, altTap ? altTap.dataset.alt : null);
+    }
     renderPad(); return;
   }
   const i = +b.dataset.key; if (!KEYS[i]) return;
   const files = entry.length % 2 === 0; press(files ? KEYS[i][1] : KEYS[i][0]);
 });
+let longFired = false, longT = null;
+$('keys').addEventListener('pointerdown', e => {
+  const b = e.target.closest('button[data-altv]'); if (!b || altMode !== 'long' || blindNot !== 'alg') return;
+  longFired = false; clearTimeout(longT);
+  longT = setTimeout(() => { longFired = true; algKey(b.dataset.av, b.dataset.altv); renderPad(); }, 450);
+});
+for (const ev of ['pointerup', 'pointerleave', 'pointercancel']) $('keys').addEventListener(ev, () => clearTimeout(longT));
 $('toBoard').addEventListener('click', () => { setBlind(false); sync(lastMoveOf(chess)); render(); });
 $('kDel').addEventListener('click', del);
 // Con el pulsador oculto, toda la fila hace de botón
@@ -3541,9 +3590,11 @@ function paintPadBtns() {
   document.querySelectorAll('#padBtnOpts button').forEach(b => b.classList.toggle('on', padBtns[b.dataset.pb] === (b.dataset.v === '1')));
   $('pbPlayNote').hidden = padBtns.play; $('pbDelNote').hidden = padBtns.del;
   document.querySelectorAll('#blindNotSeg button').forEach(b => b.classList.toggle('on', b.dataset.v === blindNot));
+  document.querySelectorAll('#altSeg button').forEach(b => b.classList.toggle('on', b.dataset.v === altMode));
   for (const [id, v] of [['helpTg', blindHelp], ['queenTg', autoQueen]]) { $(id).classList.toggle('on', v); $(id).textContent = v ? 'Sí' : 'No'; }
 }
 $('padBtnOpts').addEventListener('click', e => {
+  const as = e.target.closest('#altSeg button'); if (as) { altMode = as.dataset.v; store.set('altMode', altMode); paintPadBtns(); renderPad(); return; }
   if (e.target.closest('#helpTg')) { blindHelp = !blindHelp; store.set('blindHelp', blindHelp ? '1' : '0'); paintPadBtns(); renderPad(); return; }
   if (e.target.closest('#queenTg')) { autoQueen = !autoQueen; store.set('autoQueen', autoQueen ? '1' : '0'); paintPadBtns(); renderPad(); return; }
   const nb = e.target.closest('#blindNotSeg button'); if (nb) { blindNot = nb.dataset.v; store.set('blindNot', blindNot); algReset(); entry = []; paintPadBtns(); renderPad(); return; }
