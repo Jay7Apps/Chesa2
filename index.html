@@ -137,6 +137,16 @@ table.evT th,table.evT td{padding:2px 14px 2px 0;text-align:left}table.evT th{co
 .cRev{min-height:44px}
 /* ---------- panel Rival: bases de jugadores ---------- */
 .sfi{width:18px;height:18px;vertical-align:-3px;margin:0 2px}
+#toastAll{pointer-events:auto;justify-self:end;min-height:32px;padding:4px 12px;font-size:13px;border-radius:16px;background:var(--panel);border:1px solid var(--line);box-shadow:0 4px 12px rgba(0,0,0,.3)}
+#toastAll[hidden]{display:none}
+.secReset{width:100%;margin-top:14px;background:none;border:1px dashed var(--line);color:var(--dim);font-size:14px;min-height:40px}
+button.danger{color:var(--loss);border-color:var(--loss);background:none}
+.hF{margin:4px 0 8px}
+.pfRow{display:grid;grid-template-columns:72px 1fr 84px 34px;align-items:center;gap:8px;padding:5px 0;border-bottom:1px solid var(--line)}
+.pfRow small{color:var(--dim);font-size:12px}
+.pfRow input{min-height:36px;border-radius:8px;background:var(--panel2);color:var(--ink);border:1px solid var(--line);padding:0 8px;font-size:15px;width:100%}
+.pfRow button{min-height:34px;padding:0;font-size:16px}
+.sopt .seg button[data-k="base"],#setup .sopt .seg button[data-k="base"]{font-size:11.5px!important;white-space:normal!important;overflow:visible!important;text-overflow:clip!important;line-height:1.15!important;padding:4px 2px!important}
 .maxLock{opacity:.5;pointer-events:none;display:grid;gap:14px}
 .sopt .seg button[data-k="base"]{font-size:11.5px!important;letter-spacing:-.2px;white-space:normal;line-height:1.1}
 .exNote{min-height:2.6em}
@@ -207,7 +217,7 @@ body.sfBar #boardBox{width:min(calc(100cqw - 22px),100cqh)!important;height:min(
 #popRematch[hidden]{display:none}
 /* ---------- avisos de experiencia y logros ---------- */
 #toasts{position:fixed;top:calc(env(safe-area-inset-top) + 10px);left:50%;transform:translateX(-50%);z-index:9999;display:grid;gap:6px;pointer-events:none;width:min(92vw,380px)}
-.toast{background:var(--panel);color:var(--ink);border:1px solid var(--acc);border-radius:12px;padding:10px 14px;font-size:14px;box-shadow:0 6px 20px rgba(0,0,0,.35);animation:tIn .25s ease-out;transition:opacity .4s,transform .4s}
+.toast{pointer-events:auto;cursor:pointer;background:var(--panel);color:var(--ink);border:1px solid var(--acc);border-radius:12px;padding:10px 14px;font-size:14px;box-shadow:0 6px 20px rgba(0,0,0,.35);animation:tIn .25s ease-out;transition:opacity .4s,transform .4s}
 .toast.ach{border-color:#e0b040}.toast.lvl{border-color:#3aa0d8}
 .toast.out{opacity:0;transform:translateY(-8px)}
 @keyframes tIn{from{opacity:0;transform:translateY(-10px)}to{opacity:1;transform:none}}
@@ -355,7 +365,7 @@ table.sum tr.acc td{font-weight:600;font-size:15px}
       <p class="who" id="who"></p>
       <button class="main go" id="newGameBtn">Nueva partida</button>
       <button class="go" id="contBtn">Continuar partida</button>
-      <button class="go" id="trainBtn">Entrenar</button>
+      <button class="go" id="trainBtn">Repasar posiciones</button>
       <div class="hbRow"><button class="histBtn" id="histBtn">Últimas partidas ›</button><button class="histBtn" id="statsBtn">Estadísticas ›</button></div>
       <div id="hist" hidden></div>
     </div>
@@ -417,7 +427,7 @@ table.sum tr.acc td{font-weight:600;font-size:15px}
 </section>
 <section id="train" class="screen">
   <div class="sheet stSheet">
-    <header><button class="icon back" id="trClose" aria-label="Volver">‹</button><h2>Entrenar</h2><span style="width:44px"></span></header>
+    <header><button class="icon back" id="trClose" aria-label="Volver">‹</button><h2>Repasar posiciones</h2><span style="width:44px"></span></header>
     <div class="trF" id="trF"></div>
     <button class="main" id="trAll">Entrenar</button>
     <div id="trList"></div>
@@ -702,6 +712,8 @@ input[type=range]{width:100%;accent-color:var(--acc);padding:0;min-height:32px;b
       <h3 style="margin-top:12px">Colores de las piezas</h3>
       <div class="seg" id="pieceSeg"></div>
       <div id="padBtnOpts">
+        <h3 style="margin-top:12px">Avisos de experiencia y logros</h3>
+        <div class="seg" id="toastSeg"><button data-v="0">Hasta tocarlos</button><button data-v="1">Desaparecen solos</button></div>
         <h3 style="margin-top:12px">Notación del modo a ciegas</h3>
         <div class="seg" id="blindNotSeg"><button data-v="alg">Algebraica</button><button data-v="coord">Coordenadas</button></div>
         <p class="note" style="margin:4px 0 8px">Algebraica: primero la pieza, luego la casilla de destino; si dos piezas iguales pueden ir a esa casilla, se elige cuál. Coordenadas: casilla de origen y de destino (g1f3). Las capturas, jaques y mates se anotan solos.</p>
@@ -723,6 +735,7 @@ input[type=range]{width:100%;accent-color:var(--acc);padding:0;min-height:32px;b
     <section class="acc" id="accAcc"><button class="accH">Cuenta de Lichess<span class="chev" aria-hidden="true">›</span></button><div class="accB">
     <div>
       <p id="setWho" style="margin:0 0 8px"></p>
+      <div id="perfBox" style="margin-bottom:12px"></div>
       <button id="logoutBtn" style="width:100%">Cerrar sesión</button>
       <div style="margin-top:14px"><h3>Ahorro de peticiones a Lichess</h3>
         <div class="seg" id="saverSeg"><button data-sv="off">Desactivado</button><button data-sv="auto">Automático (bala)</button><button data-sv="always">Siempre</button></div>
@@ -838,9 +851,11 @@ if (!store.get('rival') && store.get('speed')) { rival.speeds = [store.get('spee
 const saveRival = () => store.set('rival', JSON.stringify(rival));
 function trimSingle() { for (const k of ['speeds', 'ratings', 'exSpeeds', 'exRatings']) rival[k] = rival[k].slice(0, 1); }
 // Migración: «selección múltiple» y «vincular ritmos» pasan a ser el modo de la base principal
-if (!rival.base) rival.base = rival.multi ? 'multi' : 'link';
+const linked = () => rival.base === 'link' || rival.base === 'max';
+if (!rival.base) rival.base = rival.maxBase ? 'max' : rival.multi ? 'multi' : store.get('rival') ? 'link' : 'max';   // nuevos usuarios: Maximizar base
+if (rival.maxBase) { rival.base = 'max'; rival.maxBase = false; }
 if (!rival.pace) rival.pace = ['rapid', 'blitz', 'bullet', 'classical'].find(s => rival.speeds.includes(s)) || 'rapid';
-if (rival.base === 'link') { rival.speeds = [rival.pace]; rival.ratings = rival.ratings.filter(b => LEVEL[b] === LEVEL[rival.ratings[0]]); }
+if (linked()) { rival.speeds = [rival.pace]; rival.ratings = rival.ratings.filter(b => LEVEL[b] === LEVEL[rival.ratings[0]]); }
 if (rival.base === 'all') { rival.speeds = [...SPEEDS]; rival.ratings = [...BUCKETS]; }
 
 const lo = b => b === 0 ? 600 : b;
@@ -985,7 +1000,7 @@ function refreshStart() {
   $('startIn').style.display = ok ? 'flex' : 'none';
   $('who').textContent = 'Conectado como ' + (store.get('lichessUser') || 'usuario de Lichess');
   $('contBtn').style.display = canContinue() ? '' : 'none';
-  trainItems().then(it => { const n = it.filter(x => !x.ok).length; $('trainBtn').textContent = n ? `Entrenar · ${n} pendiente${n === 1 ? '' : 's'}` : 'Entrenar'; });
+  trainItems().then(it => { const n = it.filter(x => !x.ok).length; $('trainBtn').textContent = n ? `Repasar posiciones · ${n} pendiente${n === 1 ? '' : 's'}` : 'Repasar posiciones'; });
   renderHist();
   if ($('setup').classList.contains('show')) renderSetup();
 }
@@ -999,7 +1014,8 @@ function renderSetup() {
   const one = rival.ratings.length === 1 ? rival.ratings[0] : null;
   const rs = [...rival.ratings].sort((a, b) => a - b), oneLv = rs.length && rs.every(b => LEVEL[b] === LEVEL[rs[0]]);
   const rangeTxt = () => { const a = bLabel(rs[0]), z = bLabel(rs[rs.length - 1]); return rs.length === 1 ? a : `${a.includes('–') ? a.split('–')[0] : a}–${z.includes('–') ? z.split('–')[1] : z}`; };
-  const lvlVal = rival.base === 'all' ? 'Todos' : rival.base === 'multi' ? `Varios • ${LEVEL[rs[0]]} +` : oneLv ? `${LEVEL[rs[0]]} · ${rangeTxt()}` : `Varios • ${LEVEL[rs[0]]} +`;
+  const mb = myBucket(rival.pace);
+  const lvlVal = rival.base === 'all' ? 'Todos' : rival.base === 'max' && rs.length === 1 && rs[0] === mb ? 'Tu nivel' : rival.base === 'multi' || !oneLv ? `${LEVEL[rs[0]]} +` : LEVEL[rs[0]];
   const cfg = k => `<button class="cfg" data-cfg="${k}">Configuración ›</button>`;
   const rows = [
     ['mode', 'Modo', blind ? 'A ciegas' : 'Con tablero',
@@ -1008,10 +1024,11 @@ function renderSetup() {
       () => seg('side', side, [['white', 'Blancas'], ['black', 'Negras'], ['random', 'Aleatorio']])],
     ['opp', 'Oponente', { users: 'Usuarios', mixed: 'Mixto', sf: 'Stockfish' }[rival.mode],
       () => seg('opp', rival.mode, [['users', 'Usuarios'], ['mixed', 'Mixto'], ['sf', 'Stockfish']]) + cfg('rival')],
-    ['lvl', 'Nivel', (rival.maxBase ? 'Tu nivel · ' : '') + lvlVal,
-      () => seg('base', rival.base, [['link', 'Vincular al ritmo'], ['multi', 'Selección múltiple'], ['all', 'Todos']])
-        + (rival.base === 'link' ? seg('lvl', LEVEL[rs[0]], LEVELS.map(l => [l, l]))
-          + `<div class="tcs">${BUCKETS.filter(b => LEVEL[b] === LEVEL[rs[0]]).map(b => `<button data-k="rt" data-v="${b}" class="${rs.includes(b) ? 'on' : ''}">${bLabel(b)}</button>`).join('')}</div>`
+    ['lvl', 'Nivel', ('') + lvlVal,
+      () => seg('base', rival.base, [['max', 'Maximizar base'], ['link', 'Vincular al ritmo'], ['multi', 'Selección múltiple'], ['all', 'Todos']])
+        + (rival.base === 'max' ? `<p class="note">Recomendada: tu nivel${mb != null ? ` (${bLabel(mb)})` : ''} marcado de partida, ampliación a niveles y ritmos adyacentes y sin jugadas raras del rival.</p>` : '')
+        + (linked() ? seg('lvl', LEVEL[rs[0]], LEVELS.map(l => [l, l]))
+          + `<div class="tcs">${BUCKETS.filter(b => LEVEL[b] === LEVEL[rs[0]]).map(b => `<button data-k="rt" data-v="${b}" class="${rs.includes(b) ? 'on' : ''}">${bLabel(b)}${b === mb && rival.base === 'max' ? ' ★' : ''}</button>`).join('')}</div>`
           : `<p class="note">${rival.base === 'all' ? 'Jugadas de todos los niveles y ritmos.' : 'Varios ritmos y tramos: ' + esc(rangeText(primarySet()))}</p>`) + cfg('rival')],
     ['pace', 'Ritmo', rival.clock ? `${SPEED_ES[gamePace()]} · ${rival.tc}` : 'Sin reloj',
       () => seg('pace', rival.clock ? gamePace() : 'none', [['none', 'Sin reloj'], ['bullet', 'Bala'], ['blitz', 'Blitz'], ['rapid', 'Rápida'], ['classical', 'Clásica']])
@@ -1031,8 +1048,8 @@ function renderSetup() {
 function setPace(v) {
   if (v === 'none') { rival.clock = false; return; }
   rival.pace = v;
-  if (rival.base === 'link') rival.speeds = [v];
-  if (rival.maxBase) applyMaxBase();
+  if (linked()) rival.speeds = [v];
+  if (rival.base === 'max') applyMaxBase();
   rival.clock = true;
   if (!TC_BY[v].includes(rival.tc)) rival.tc = TC_LOW[v];
 }
@@ -1055,7 +1072,9 @@ const setupClick = e => {
   else if (k === 'lvl') { if (!rival.ratings.every(b => LEVEL[b] === v)) rival.ratings = [BUCKETS.find(b => LEVEL[b] === v)]; }
   else if (k === 'rt') { const b0 = +v, a = rival.ratings.filter(b => LEVEL[b] === LEVEL[b0]); rival.ratings = a.includes(b0) ? (a.length > 1 ? a.filter(b => b !== b0) : a) : [...a, b0].sort((x, y) => x - y); }
   else if (k === 'base') {
-    rival.base = v;
+    setBase(v); saveRival();
+  }
+  else if (k === 'baseOld') {
     if (v === 'link') { rival.speeds = [rival.pace]; const f = rival.ratings[0] ?? 2000; rival.ratings = rival.ratings.filter(b => LEVEL[b] === LEVEL[f]); if (rival.ratings.length === BUCKETS.length || !rival.ratings.length) rival.ratings = [f]; }
     if (v === 'all') { rival.speeds = [...SPEEDS]; rival.ratings = [...BUCKETS]; }
     if (v === 'multi' && rival.speeds.length === SPEEDS.length && rival.ratings.length === BUCKETS.length) { rival.speeds = [rival.pace]; rival.ratings = [2000]; }
@@ -1102,12 +1121,33 @@ async function finishLogin() {
 async function refreshPerfs() {
   const t = token(); if (!t) return;
   try { const r = await fetch(LICHESS + '/api/account', { headers: { Authorization: 'Bearer ' + t } }); if (!r.ok) return;
-    const a = await r.json(), pf = {}; for (const sp of SPEEDS) if (a.perfs?.[sp]?.rating) pf[sp] = a.perfs[sp].rating;
-    store.set('perfs', JSON.stringify(pf)); if (rival.maxBase) { applyMaxBase(); saveRival(); } } catch {}
+    const a = await r.json(), pf = {}; for (const sp of SPEEDS) if (a.perfs?.[sp]?.rating) pf[sp] = { r: a.perfs[sp].rating, g: a.perfs[sp].games };
+    store.set('perfs', JSON.stringify(pf)); if (rival.base === 'max') { applyMaxBase(); saveRival(); } renderPerfs(); } catch {}
 }
-const myBucket = sp => { let pf = {}; try { pf = JSON.parse(store.get('perfs') || '{}'); } catch {} const r = pf[sp] || pf.rapid || pf.blitz; return r ? [...BUCKETS].reverse().find(b => b <= r) : null; };
+const loadJ = k => { try { return JSON.parse(store.get(k) || '{}'); } catch { return {}; } };
+// Tu rating en cada ritmo: el que hayas puesto a mano o, si no, el de tu cuenta de Lichess
+const myRating = sp => { const ov = loadJ('perfOv'), pf = loadJ('perfs'); const v = ov[sp] ?? (typeof pf[sp] === 'object' ? pf[sp]?.r : pf[sp]); return v || null; };
+const myBucket = sp => { const r = myRating(sp) || myRating('rapid') || myRating('blitz'); return r ? [...BUCKETS].reverse().find(b => b <= r) : null; };
+function renderPerfs() {
+  const box = $('perfBox'); if (!box) return;
+  const pf = loadJ('perfs'), ov = loadJ('perfOv');
+  box.innerHTML = '<h3>Tu nivel por ritmo</h3>' + SPEEDS.map(sp => { const p = typeof pf[sp] === 'object' ? pf[sp] : { r: pf[sp] }, o = ov[sp];
+    return `<div class="pfRow"><span>${SPEED_ES[sp]}</span><small>${p?.r ? `Lichess ${p.r}${p.g != null ? ` · ${p.g.toLocaleString('es')} partidas` : ''}` : 'sin datos'}</small>
+      <input type="number" inputmode="numeric" min="400" max="3200" step="10" data-pf="${sp}" value="${o ?? ''}" placeholder="${p?.r || '—'}">${o != null ? `<button data-pfr="${sp}" aria-label="Volver al de Lichess">↺</button>` : '<span></span>'}</div>`; }).join('')
+    + '<p class="note">Es la referencia de «Tu nivel» (Maximizar base). Si un ritmo no refleja tu nivel real, escribe el que quieras; ↺ vuelve al de Lichess.</p>';
+}
+function perfChanged() { if (rival.base === 'max') { applyMaxBase(); } rivalChanged(); renderPerfs(); }
+function setBase(v) {
+  const prev = rival.base;
+  if (prev === 'max' && v !== 'max' && rival.maxPrevEx) { Object.assign(rival, rival.maxPrevEx); rival.maxPrevEx = null; }
+  rival.base = v;
+  if (v === 'max' && prev !== 'max') { rival.maxPrevEx = { expand: rival.expand, exIncMain: rival.exIncMain }; applyMaxBase(); }
+  if (v === 'link') { rival.speeds = [rival.pace]; const f = rival.ratings[0] ?? 2000; rival.ratings = rival.ratings.filter(b => LEVEL[b] === LEVEL[f]); if (prev === 'all' || !rival.ratings.length) rival.ratings = [f]; }
+  if (v === 'all') { rival.speeds = [...SPEEDS]; rival.ratings = [...BUCKETS]; }
+  if (v === 'multi' && rival.speeds.length === SPEEDS.length && rival.ratings.length === BUCKETS.length) { rival.speeds = [rival.pace]; rival.ratings = [2000]; }
+}
 function applyMaxBase() {
-  rival.base = 'link'; rival.speeds = [rival.pace];
+  rival.speeds = [rival.pace];
   const b = myBucket(rival.pace); if (b != null) rival.ratings = [b];
   rival.expand = 'some'; rival.exIncMain = true;
 }
@@ -1117,7 +1157,7 @@ async function setToken(t) {
   const a = await r.json();
   store.set('lichessToken', t);
   store.set('lichessUser', a.username || '');
-  const pf = {}; for (const sp of SPEEDS) if (a.perfs?.[sp]?.rating) pf[sp] = a.perfs[sp].rating; store.set('perfs', JSON.stringify(pf));
+  const pf = {}; for (const sp of SPEEDS) if (a.perfs?.[sp]?.rating) pf[sp] = { r: a.perfs[sp].rating, g: a.perfs[sp].games }; store.set('perfs', JSON.stringify(pf));
 }
 async function logout() {
   const t = token();
@@ -1762,7 +1802,7 @@ async function opponentMove(id) {
   let move, ply, msg, info;
   if (book) {
     const d = book.d;
-    let pool = rival.maxBase ? d.moves.filter(m => m.n >= d.total * 0.05) : d.moves;
+    let pool = rival.base === 'max' ? d.moves.filter(m => m.n >= d.total * 0.05) : d.moves;
     if (!pool.length) pool = d.moves;
     const ptot = pool.reduce((a, m) => a + m.n, 0);
     let r = Math.random() * ptot, pick = pool[0];
@@ -1971,36 +2011,59 @@ function scoreTxt() {
   const whiteWins = (r.res === 'win') === (r.color === 'white');
   return whiteWins ? '1 – 0' : '0 – 1';
 }
+// Botones de la partida que acaba de terminar (también en el resumen)
+let widenState = null;   // null = comprobando · true = hay jugadas con todos los usuarios · false = no
+function endExtras() {
+  const ex = [];
+  if (novelAt && !ended && !chess.isGameOver()) ex.push(['Continuar contra todos los usuarios', () => widenGo(gameId)], ['Continuar vs SF', () => continueVsSF(gameId), `Continuar vs ${SF_ICON} SF`]);
+  return [...ex, ['Revancha', () => newGame()], ['Volver al inicio', goHome]];
+}
+function paintWiden() {
+  const b = [...document.querySelectorAll('#dlgBtns button')].find(x => x.textContent.startsWith('Continuar contra todos'));
+  if (!b) return;
+  b.disabled = widenState !== true;
+  b.textContent = 'Continuar contra todos los usuarios' + (widenState === null ? ' (comprobando…)' : '');
+}
+// Al agotarse la base (con la ampliada): ¿hay jugadas con todos los niveles y ritmos? (una consulta)
+async function checkWiden(id) {
+  widenState = null;
+  const allAlready = fullOverride || rival.base === 'all' || (rival.expand === 'full' && rival.exIncMain);
+  if (allAlready) { widenState = false; paintWiden(); return; }
+  let d = null;
+  try { d = await explore(chess.fen(), { speeds: [...SPEEDS], ratings: [...BUCKETS] }, 0); } catch {}
+  if (id !== gameId) return;
+  widenState = !!(d && d.total >= rival.min); paintWiden();
+}
+function widenGo(id) {
+  if (widenState !== true || id !== gameId) return;
+  fullOverride = true; novelAt = false; recorded = false; paintNav();
+  busy = true; status('El rival piensa…'); opponentMove(id);
+}
+let endTitle = null;
 function endDialog(title, body, buttons) {
   if (sfLive) { sfOn = true; varLine = null; }
-  const quick = quickOn && plies.some(p => p.mine) && !(lastAn && lastAn.n === plies.length);
-  const hasCard = quick || (lastAn && lastAn.n === plies.length);
+  const mine = plies.some(p => p.mine), have = lastAn && lastAn.n === plies.length;
+  const quick = quickOn && mine && !have;
   if (quick && !recorded && novelAt) recordGame('open', 'novel');
-  const review = !hasCard && currentRecId && plies.some(p => p.mine) ? [['Revisar partida', () => openReview(currentRecId, false, 'game')]] : [];
-  const extra = [['Revancha', () => newGame()], ['Volver al inicio', goHome]];
-  buttons = [...(hasCard ? [] : [lastAn ? ['Ver resumen del análisis', showLastSummary] : ['Analizar partida', () => analyzeCurrent()]]), ...review,
-    ...buttons.filter(b => b[0] !== 'Cerrar' && b[0] !== 'Nueva partida'), ...extra];
-  // resultado en lugar del texto (salvo fin de la base)
+  const main = !mine ? [] : have || quick ? [['Ver resumen', () => showLastSummary()]] : [['Analizar partida', () => analyzeCurrent()]];
+  buttons = [...main, ...buttons.filter(b => !['Cerrar', 'Nueva partida'].includes(b[0])), ...endExtras()];
   if (title !== 'Fin de la base de usuarios') { const sc = scoreTxt(); if (sc) body = sc; }
-  const ars = plies.filter(p => !p.mine && p.ar).map(p => p.ar);
-  const rivTxt = ars.length ? `Rival ~${Math.round(ars.reduce((a, b) => a + b, 0) / ars.length / 50) * 50} (rating medio de sus jugadas)` : null;
-  if (rivTxt && !quick) body = [...(Array.isArray(body) ? body : [body]), rivTxt];
   dialog(title, body, buttons, null, true);
-  endRivTxt = quick ? rivTxt : null;
-  if (hasCard) $('dlgBtns').querySelectorAll('button').forEach(b => b.classList.remove('main'));   // el principal es «Analizar partida» de la ficha
-  $('dlgB').classList.toggle('quiet', !!hasCard);
-  paintNav();
+  endTitle = title;
+  $('dlgB').classList.add('quiet');
+  paintWiden(); paintNav();
   const P = [...plies];
-  if (!P.length) { $('dlgE').innerHTML = ''; return; }
-  const rows = hasCard ? [] : refRows(evalTargets(P), startFen).map(([i, t]) => [t, P[i]]);
-  $('dlgE').innerHTML = '<div id="dlgCard"></div>' + (rows.length ? '<h3>Evaluación</h3>' : '') + rows.map((r, i) => `<div class="el"><span>${r[0]}</span><b id="dlgEv${i}">${r[1] ? '<span class="dots">…</span>' : '—'}</b></div>`).join('');
+  if (!P.length || !mine) { $('dlgE').innerHTML = ''; return; }
   if (quick) {
-    $('dlgCard').innerHTML = `<div class="card"><div class="cProg" data-id="${currentRecId}" data-txt="Preparando el resumen…"><span>Preparando el resumen…</span><div class="prog"><i></i></div></div></div>`;
+    $('dlgBtns').children[0].disabled = true;
+    $('dlgE').innerHTML = `<div class="card"><div class="cProg" data-id="${currentRecId}" data-txt="Preparando el resumen…"><span>Preparando el resumen…</span><div class="prog"><i></i></div></div></div>`;
     finishQuick(title);
-  } else if (lastAn && lastAn.n === P.length) (async () => {
-    const h = await cardHtml(lastAn.an, await openingOf(startFen, P), currentRecId, !!training, { id: currentRecId, color: me });
-    if ($('dlgCard') && $('dlgT').textContent === title) $('dlgCard').innerHTML = h;
-  })();
+    return;
+  }
+  if (have) { $('dlgE').innerHTML = ''; return; }
+  // sin resumen rápido: evaluaciones de referencia, como antes
+  const rows = refRows(evalTargets(P), startFen).map(([i, t]) => [t, P[i]]);
+  $('dlgE').innerHTML = '<h3>Evaluación</h3>' + rows.map((r, i) => `<div class="el"><span>${r[0]}</span><b id="dlgEv${i}">${r[1] ? '<span class="dots">…</span>' : '—'}</b></div>`).join('');
   (async () => {
     for (let i = 0; i < rows.length; i++) {
       if (!rows[i][1]) continue;
@@ -2042,11 +2105,9 @@ async function tryWiden(id) {
 }
 function novelDialog(id) {
   novelAt = true; paintNav();
-  const canWiden = !fullOverride && !(rival.expand === 'full' && rival.exIncMain);
-  endDialog('Fin de la base de usuarios', `Sin más jugadas de usuarios en el rango elegido desde la jugada ${moveNo(plies.length, startFen)}.`, [
-    ...(canWiden ? [['Ampliar a todos los niveles y ritmos', () => tryWiden(id)]] : []),
-    ['Continuar vs SF', () => continueVsSF(id), `Continuar vs ${SF_ICON} SF`],
-  ]);
+  widenState = null;
+  endDialog('Fin de la base de usuarios', `Sin más jugadas de usuarios en el rango elegido desde la jugada ${moveNo(plies.length, startFen)}.`, []);
+  checkWiden(id);
 }
 function resign() {
   dialog('¿Abandonar la partida?', 'Contará como derrota en el historial.', [
@@ -2096,11 +2157,22 @@ function recordGame(res, how) {
   })();
 }
 const evShort = ev => !ev ? '…' : 'mate' in ev ? (ev.mate === 0 ? '#' : '#' + ev.mate) : (ev.cp > 0 ? '+' : '') + (ev.cp / 100).toFixed(1);
+// Filtros compartidos (historial y repaso): modo, oponente, nivel y ritmo
+const OPP_ES = { users: 'Usuarios', mixed: 'Mixto', sf: 'Stockfish' };
+const fSel = (F, k, label, opts) => `<label><span>${label}</span><select data-f="${k}">${opts.map(([v, t]) => `<option value="${esc(v)}"${F[k] === v ? ' selected' : ''}>${esc(t)}</option>`).join('')}</select></label>`;
+const fCommon = F => fSel(F, 'mode', 'Modo', [['', 'Todos'], ['board', 'Con tablero'], ['blind', 'A ciegas']])
+  + fSel(F, 'opp', 'Oponente', [['', 'Todos'], ...Object.entries(OPP_ES)])
+  + fSel(F, 'lvl', 'Nivel', [['', 'Todos'], ...LEVELS.map(l => [l, l]), ['Varios', 'Varios']])
+  + fSel(F, 'pace', 'Ritmo', [['', 'Todos'], ...Object.entries(PACE_ES)]);
+const fPass = (F, r) => (!F.mode || (F.mode === 'blind') === !!r.blind) && (!F.opp || r.cfg?.mode === F.opp) && (!F.lvl || lvlOf(r) === F.lvl) && (!F.pace || r.cfg?.pace === F.pace);
+let hF = (() => { try { return JSON.parse(store.get('histFilter') || 'null'); } catch { return null; } })() || { mode: '', opp: '', lvl: '', pace: '' };
 async function renderHist() {
   await migrateHistory();
-  const h = (await games.all()).slice(0, 20);
-  if (!h.length) { $('hist').innerHTML = '<h3>Últimas partidas</h3><p class="empty">Aún no hay partidas.</p>'; return; }
-  $('hist').innerHTML = '<h3>Últimas partidas</h3>' + h.map(r => {
+  const all = await games.all(), h = all.filter(r => fPass(hF, r)).slice(0, 20);
+  const filt = `<div class="trF hF">${fCommon(hF)}</div>`;
+  const anyF = hF.mode || hF.opp || hF.lvl || hF.pace;
+  if (!h.length) { $('hist').innerHTML = '<h3>Últimas partidas</h3>' + filt + `<p class="empty">${all.length ? 'No hay partidas con este filtro.' : 'Aún no hay partidas.'}</p>`; bindHistF(); return; }
+  $('hist').innerHTML = '<h3>Últimas partidas</h3>' + filt + (anyF && all.some(r => !r.cfg) ? '<p class="note">Las partidas anteriores a esta versión no guardan oponente, nivel ni ritmo: solo salen con «Todos».</p>' : '') + h.map(r => {
     if (!r.open) r.open = { n: 0, ev: null };
     const d = new Date(r.date);
     const res = r.res === 'open' && r.how === 'novel' ? 'Fin de la base' : RES[r.res];
@@ -2113,6 +2185,10 @@ async function renderHist() {
     return `<div class="hr${r.plies ? ' tap' : ''}" data-id="${r.id}">${name}<div class="l1"><b class="${r.res}">${res}${how}</b><span>${r.color === 'white' ? 'blancas' : 'negras'} · ${r.moves} jug.${r.blind ? ' · a ciegas' : ''}${r.training ? ' · entreno' : ''} · ${d.getDate()}/${d.getMonth() + 1}</span></div>${an || `<div class="l2">${parts.join(' · ')}</div>`}</div>`;
   }).join('');
   $('hist').querySelectorAll('.hr.tap').forEach(el => el.onclick = () => openReview(el.dataset.id));
+  bindHistF();
+}
+function bindHistF() {
+  $('hist').querySelector('.hF')?.addEventListener('change', e => { const s = e.target.closest('select'); if (!s) return; hF[s.dataset.f] = s.value; store.set('histFilter', JSON.stringify(hF)); renderHist(); });
 }
 
 // =====================================================================
@@ -2379,9 +2455,9 @@ async function finishQuick(title) {
   await recPut;
   const rec = id ? await games.get(id) : null;
   if (rec && rec.plies) { applyAnalysis(rec, an); await games.put(rec); }
-  if ($('dlgCard') && $('dlgT').textContent === title) {
-    $('dlgCard').innerHTML = await cardHtml(an, await openingOf(fen0, P), id, !!training, { id, color: col });
-    if (endRivTxt) { $('dlgB').insertAdjacentHTML('beforeend', `<span style="display:block;margin-bottom:6px">${esc(endRivTxt)}</span>`); endRivTxt = null; }
+  if ($('dlg').classList.contains('show') && $('dlgT').textContent === title) {   // resumen listo: se activa «Ver resumen»
+    const b = $('dlgBtns').children[0]; if (b && b.textContent === 'Ver resumen') b.disabled = false;
+    const pr = document.querySelector('#dlgE .cProg'); if (pr) { pr.querySelector('span').textContent = '✓ Resumen listo'; pr.querySelector('i').style.width = '100%'; }
   }
   checkProgress(anReason(an)); refreshStart();
 }
@@ -2565,9 +2641,10 @@ async function showLastSummary() {
 async function showSummary(rec) {
   const an = rec.an, body = [];
   if (rec.training) body.push(rec.trainOk ? 'Entrenamiento superado.' : 'Entrenamiento: esa jugada aún no es la buena. ¡Vuelve a intentarlo!');
-  dialog('Resumen de la partida', body, [
-    ['Nueva partida', openSetup],
-  ], null, true);
+  const cur = rec.id && rec.id === currentRecId && gameDone();
+  dialog('Resumen de la partida', body, cur ? endExtras() : [['Nueva partida', openSetup]], null, true);
+  $('dlgBtns').querySelectorAll('button').forEach(b => b.classList.remove('main'));
+  if (cur) paintWiden();
   $('dlgE').innerHTML = '<div id="dlgCard">' + await cardHtml(an, rec.opening, rec.id, !!rec.training, { id: rec.id, color: rec.color }) + '</div>';
 }
 function summaryTable(an, pf) {
@@ -2765,12 +2842,12 @@ async function trainItems() {
       if (!p.mine || !BAD.includes(p.cls)) return;
       const key = r.id + ':' + i;
       out.push({ id: r.id, k: i, key, san: p.san, cls: p.cls, fam: r.opening?.family || null, name: r.opening?.name || 'Apertura sin identificar', date: r.date,
-        blind: !!r.blind, lvl: lvlOf(r), pace: r.cfg ? r.cfg.pace : null, ok: !!ts[key]?.ok, no: moveNo(i, r.startFen || START_FEN) });
+        blind: !!r.blind, lvl: lvlOf(r), pace: r.cfg ? r.cfg.pace : null, opp: r.cfg?.mode || null, rec: r, ok: !!ts[key]?.ok, no: moveNo(i, r.startFen || START_FEN) });
     });
   }
   return out;
 }
-let trF = (() => { try { return JSON.parse(store.get('trFilter') || 'null'); } catch { return null; } })() || { st: 'pend', cls: '', fam: '', mode: '', lvl: '', pace: '' };
+let trF = (() => { try { return JSON.parse(store.get('trFilter') || 'null'); } catch { return null; } })() || { st: 'pend', cls: '', fam: '', mode: '', opp: '', lvl: '', pace: '' };
 let trView = [], trainCtx = null, rvTried = new Set();
 async function renderTrain() {
   const items = await trainItems();
@@ -2779,18 +2856,16 @@ async function renderTrain() {
   $('trF').innerHTML = sel('st', 'Estado', [['pend', 'Pendientes'], ['ok', 'Superadas'], ['', 'Todas']])
     + sel('cls', 'Fallo', [['', 'Todos'], ...BAD.map(k => [k, CLS[k].name])])
     + sel('fam', 'Apertura', [['', 'Todas'], ...fams.map(f => [f, f])])
-    + sel('mode', 'Modo', [['', 'Todos'], ['board', 'Con tablero'], ['blind', 'A ciegas']])
-    + sel('lvl', 'Nivel', [['', 'Todos'], ...LEVELS.map(l => [l, l]), ['Varios', 'Varios']])
-    + sel('pace', 'Ritmo', [['', 'Todos'], ...Object.entries(PACE_ES)]);
+    + fCommon(trF);
   trView = items.filter(x => (!trF.st || (trF.st === 'ok') === x.ok) && (!trF.cls || x.cls === trF.cls) && (!trF.fam || x.fam === trF.fam)
-    && (!trF.mode || (trF.mode === 'blind') === x.blind) && (!trF.lvl || x.lvl === trF.lvl) && (!trF.pace || x.pace === trF.pace));
+    && fPass(trF, x.rec));
   $('trAll').disabled = !trView.length;
   $('trAll').textContent = !trView.length ? 'Entrenar' : trView.length === 1 ? 'Entrenar esta posición ›' : `Entrenar las ${trView.length} ›`;
   $('trList').innerHTML = trView.length ? trView.map((x, i) => {
     const d = new Date(x.date), c = CLS[x.cls];
     return `<button class="trItem" data-i="${i}"><span class="t1">${esc(x.name)}</span><span class="t2">Jugada ${x.no}: <b>${esc(x.san)}</b> <span style="color:${c.c}">${c.s} ${c.name}</span></span><span class="t3">${d.getDate()}/${d.getMonth() + 1}${x.ok ? ' · ✓ superada' : ''}</span></button>`;
   }).join('') : `<p class="note">${items.length ? 'No hay posiciones con este filtro.' : 'Aún no hay posiciones: salen de tus imprecisiones y errores en partidas analizadas.'}</p>`;
-  if ((trF.lvl || trF.pace) && items.some(x => x.lvl == null)) $('trList').insertAdjacentHTML('beforeend', '<p class="note">Las partidas anteriores a esta versión no guardan nivel ni ritmo: solo salen con «Todos».</p>');
+  if ((trF.lvl || trF.pace || trF.opp) && items.some(x => x.lvl == null)) $('trList').insertAdjacentHTML('beforeend', '<p class="note">Las partidas anteriores a esta versión no guardan oponente, nivel ni ritmo: solo salen con «Todos».</p>');
 }
 async function startTraining(list, idx, from = 'train') {
   trainCtx = { list, idx, from };
@@ -2855,10 +2930,22 @@ async function importBackup(file) {
 const loadTS = () => { try { return JSON.parse(store.get('trainState') || '{}'); } catch { return {}; } };
 const saveTS = t => store.set('trainState', JSON.stringify(t));
 const trainedOk = () => Object.values(loadTS()).filter(x => x.ok).length;
-function toast(html, cls = '') {
-  const el = document.createElement('div'); el.className = 'toast ' + cls; el.innerHTML = html;
-  $('toasts').appendChild(el);
-  setTimeout(() => el.classList.add('out'), 3300); setTimeout(() => el.remove(), 3700);
+const toastQ = [];
+function toast(html, cls = '') { toastQ.push([html, cls]); toastPump(); }
+function toastPump() {
+  const box = $('toasts'), shown = box.querySelectorAll('.toast:not(.out)');
+  while (toastQ.length && box.querySelectorAll('.toast:not(.out)').length < 3) {
+    const [html, cls] = toastQ.shift();
+    const el = document.createElement('div'); el.className = 'toast ' + cls; el.innerHTML = html;
+    box.insertBefore(el, $('toastAll'));
+    const bye = () => { if (el.classList.contains('out')) return; el.classList.add('out'); setTimeout(() => { el.remove(); toastPump(); }, 350); };
+    el.addEventListener('click', bye);
+    if (store.get('toastAuto') === '1') setTimeout(bye, 3300);
+  }
+  // «Quitar todos» cuando hay más de uno (o en cola) y se quitan tocando
+  const n = box.querySelectorAll('.toast:not(.out)').length + toastQ.length;
+  $('toastAll').hidden = !(store.get('toastAuto') !== '1' && n > 1);
+  $('toastAll').textContent = toastQ.length ? `Quitar todos (${n})` : 'Quitar todos';
 }
 // La experiencia nunca baja: se guarda el máximo alcanzado
 async function checkProgress(reason) {
@@ -2964,12 +3051,20 @@ async function renderStats() {
       <p class="note">Calculado con ${bks.length} jugadas tuyas frente a la base: el nivel es el rating medio de quienes eligen tus mismas jugadas; el rendimiento, lo que puntúan esas jugadas en la base (frente a la mejor jugada con al menos un 5 % de uso); y la popularidad, cuántas veces elegiste la más jugada.</p></div>`;
   } else h += `<div><h3>Comparativa con la base de Lichess</h3><p class="note">Aparecerá cuando tengas al menos 10 jugadas frente a la base de usuarios en partidas nuevas (ahora ${bks.length}).</p></div>`;
   h += `<div><h3>Logros</h3><div class="ach">${ach.map(([t, ok]) => `<span class="${ok ? 'ok' : ''}">${ok ? '✓' : '○'} ${t}</span>`).join('')}</div></div>
+    <button id="statsReset" class="danger" style="width:100%">Restablecer estadísticas</button>
     <details class="det bk"><summary>Copia de seguridad</summary><div class="two" style="margin-top:8px"><button id="bkExport">Exportar copia</button><button id="bkImport">Importar copia</button></div>
     <button id="pgnAll" style="width:100%;margin-top:8px">Exportar todas las partidas (PGN)</button>
     <p class="note">La copia incluye tus partidas, estadísticas, entrenamientos y preferencias. Guárdala en Archivos o iCloud para no perderla si se borran los datos del navegador.</p></details>`;
   $('statsBody').innerHTML = h;
   $('statsBody').querySelectorAll('button[data-train]').forEach(b => b.onclick = () => startTraining([errList[+b.dataset.train]], 0, 'stats'));
   $('bkExport').onclick = exportBackup;
+  $('statsReset').onclick = () => dialog('¿Restablecer estadísticas?', ['Se borrarán todas tus partidas guardadas, la experiencia, los logros, tu rating de aperturas y las posiciones para repasar.', 'No se puede deshacer. Si quieres conservarlas, exporta antes una copia de seguridad.'],
+    [['Cancelar', () => {}], ['Restablecer', async () => {
+      try { const db = await idb.open(); await new Promise(res => { const t = db.transaction('games', 'readwrite'); t.objectStore('games').clear(); t.oncomplete = t.onerror = res; }); } catch {}
+      for (const k of ['history', 'prog', 'trainState', 'histMigrated']) store.del(k);
+      store.set('histMigrated', '1'); checkProgress(''); renderStats(); refreshStart();
+      dialog('Estadísticas restablecidas', 'Empiezas de cero.', [['Entendido', () => {}]]);
+    }]]);
   $('bkImport').onclick = () => $('bkFile').click();
   $('pgnAll').onclick = async () => download('axedrez-partidas.pgn', (await games.all()).filter(r => r.plies).map(pgnOf).join('\n'), 'application/x-chess-pgn');
 }
@@ -3345,13 +3440,10 @@ function renderRival() {
     <p class="note">${{ users: 'Solo jugadas de usuarios de Lichess. Al agotarse, termina la partida.', mixed: 'Usuarios mientras haya jugadas; después, Stockfish.', sf: 'Stockfish desde la primera jugada.' }[rival.mode]}</p></div>`;
   if (rival.mode === 'mixed') h += `<div class="rowx"><span style="font-size:14px">Volver a jugadas de usuarios si la posición reaparece en la base</span><button data-flip="back" class="${rival.back ? 'on' : ''}" style="min-width:64px">${rival.back ? 'Sí' : 'No'}</button></div>`;
   if (needBook) h += `<div class="rowx"><span style="font-size:14px">Mínimo de partidas para seguir contra usuarios</span><select class="min" data-num="min">${[1, 5, 10, 20, 50, 100].map(n => `<option${rival.min === n ? ' selected' : ''}>${n}</option>`).join('')}</select></div>`;
-  if (needBook) h += `<div class="rowx"><span style="font-size:14px"><b>Maximizar la base</b></span><button data-flip="maxBase" class="${rival.maxBase ? 'on' : ''}" style="min-width:64px">${rival.maxBase ? 'Sí' : 'No'}</button></div>
-    <p class="note" style="margin-top:-4px">Para que la base de usuarios dure lo máximo: base principal en tu nivel de Lichess para el ritmo de la partida${myBucket(rival.pace) == null ? ' (no se ha podido leer tu rating; se mantiene el nivel elegido)' : ''}, ampliada solo a niveles y ritmos adyacentes y el rival evita las jugadas poco frecuentes (menos del 5 %).</p>`;
   if (needBook) {
     const all = rival.base === 'all';
-    if (rival.maxBase) h += '<div class="maxLock">';
-    h += `<div class="bsec"><h3>Base principal de jugadores</h3>${seg('base', [['link', 'Vincular al ritmo'], ['multi', 'Selección múltiple'], ['all', 'Todos']])}
-      <p class="note">${{ link: `Un nivel y el mismo ritmo que tu partida (${SPEED_ES[gamePace()].toLowerCase()}): al cambiar uno, cambia el otro.`, multi: 'Elige uno o varios ritmos y tramos de nivel; el ritmo de tu partida se elige aparte.', all: 'Jugadas de todos los niveles y ritmos.' }[rival.base]}</p>
+    h += `<div class="bsec"><h3>Base principal de jugadores</h3>${seg('base', [['max', 'Maximizar base'], ['link', 'Vincular al ritmo'], ['multi', 'Selección múltiple'], ['all', 'Todos']])}
+      <p class="note">${{ max: `Recomendada para que la base dure lo máximo: tu nivel de Lichess en el ritmo de la partida (${SPEED_ES[gamePace()].toLowerCase()}) marcado de partida —puedes cambiar el tramo—, ampliación a niveles y ritmos adyacentes y el rival evita las jugadas poco frecuentes (menos del 5 %).`, link: `Un nivel y el mismo ritmo que tu partida (${SPEED_ES[gamePace()].toLowerCase()}): al cambiar uno, cambia el otro.`, multi: 'Elige uno o varios ritmos y tramos de nivel; el ritmo de tu partida se elige aparte.', all: 'Jugadas de todos los niveles y ritmos.' }[rival.base]}</p>
       <h4>Ritmo</h4>${speedRow('speeds', all)}
       <h4>Nivel</h4>${levelBlock('ratings', all)}
       <p class="note">Equivalencias aproximadas para ${SPEED_ES[mainSpeed()].toLowerCase()}. Las jugadas siempre salen de Lichess.</p></div>`;
@@ -3369,6 +3461,7 @@ function renderRival() {
   }
   if (needBook && rival.base !== 'all') {
     const ex = expandedSet();
+    if (rival.base === 'max') h += '<p class="note">Con «Maximizar base», la base ampliada es la de adyacentes, incluyendo la principal.</p><div class="maxLock">';
     h += `<div class="bsec"><h3>Base ampliada de jugadores</h3>${seg('expand', [['none', 'No ampliar'], ['some', 'Solo adyacentes'], ['manual', 'Selección múltiple'], ['full', 'Todos']])}
       <p class="note exNote2">${rival.expand === 'none' ? 'Si se agotan las jugadas de la base principal, ' + (rival.mode === 'users' ? 'la partida termina.' : 'pasa a Stockfish.') : { some: 'Si se agotan, se usan los tramos y ritmos vecinos a los elegidos, empezando por los más cercanos.', manual: 'Si se agotan, se usan los que elijas aquí, empezando por los más cercanos a la base principal.', full: 'Si se agotan, se usan todos los niveles y ritmos, empezando por los más cercanos.' }[rival.expand]}</p>`;
     // mismo tamaño en todas las opciones: ritmo, nivel (3 filas) y la opción de incluir la base principal
@@ -3382,9 +3475,9 @@ function renderRival() {
     const nd = rival.expand === 'none';
     h += `<div class="rowx"><span style="font-size:14px">Incluir siempre la base principal</span><button data-flip="exIncMain" class="${!nd && rival.exIncMain ? 'on' : ''}" style="min-width:64px"${nd ? ' disabled' : ''}>${nd ? 'n/d' : rival.exIncMain ? 'Sí' : 'No'}</button></div>
       <p class="note exNote">${nd ? '' : rival.exIncMain ? (rival.expand === 'manual' ? 'Lo marcado con borde discontinuo viene de la base principal.' : 'La ampliación incluye también tu base principal.') : 'La ampliación solo usa niveles y ritmos distintos de los de tu base principal.'}</p>`;
+    if (rival.base === 'max') h += '</div>';
     h += '</div>';
   }
-  if (needBook && rival.maxBase) h += '</div>';
   $('rivalBody').innerHTML = h;
 }
 // Ritmo de reloj más bajo para el ritmo de juego elegido (categorías de Lichess)
@@ -3463,15 +3556,16 @@ const panelClick = e => {
   }
   if (d.lvv) {   // ver otra categoría de nivel; con «Vincular», además se elige su tramo inferior
     lvView[d.lvv] = d.val;
-    if (d.lvv === 'ratings' && rival.base === 'link') rival.ratings = [BUCKETS.find(b => LEVEL[b] === d.val)];
+    if (d.lvv === 'ratings' && linked()) rival.ratings = [BUCKETS.find(b => LEVEL[b] === d.val)];
     rivalChanged(); return;
   }
   if (d.tcv) { rival.tc = d.tcv; rivalChanged(); clockSync(); return; }
   if (d.set === 'sfAdj') { rival.sfAdj = +d.val; rivalChanged(); return; }
   if (d.set) {
+    if (d.set === 'base') { setBase(d.val); rivalChanged(); return; }
     rival[d.set] = d.val;
     if (d.set === 'expand') delete lvView.exRatings;
-    if (d.set === 'base') {
+    if (d.set === 'baseOld') {
       if (d.val === 'link') { rival.speeds = [rival.pace]; const f = rival.ratings[0] ?? 2000; rival.ratings = rival.ratings.filter(b => LEVEL[b] === LEVEL[f]); if (rival.base === 'all' || !rival.ratings.length) rival.ratings = [f]; }
       if (d.val === 'all') { rival.speeds = [...SPEEDS]; rival.ratings = [...BUCKETS]; }
       if (d.val === 'multi' && rival.speeds.length === SPEEDS.length && rival.ratings.length === BUCKETS.length) { rival.speeds = [rival.pace]; rival.ratings = [2000]; }
@@ -3491,11 +3585,11 @@ const panelClick = e => {
     const v = d.tog.toLowerCase().includes('speed') ? d.val : +d.val;
     const arr = rival[d.tog];
     if (d.tog === 'speeds' || d.tog === 'ratings') { if (rival.base === 'all') return; }
-    if (d.tog === 'ratings' && rival.base === 'link') {   // uno o varios tramos, siempre dentro del mismo nivel
+    if (d.tog === 'ratings' && linked()) {   // uno o varios tramos, siempre dentro del mismo nivel
       const same = arr.filter(b => LEVEL[b] === LEVEL[v]);
       rival.ratings = arr.includes(v) ? (same.length > 1 ? same.filter(b => b !== v) : same) : [...same, v].sort((a, b) => a - b);
     }
-    else if (d.tog === 'speeds' && rival.base === 'link') { rival.speeds = [v]; rival.pace = v; fixTc(); }
+    else if (d.tog === 'speeds' && linked()) { rival.speeds = [v]; rival.pace = v; fixTc(); }
     else if (arr.includes(v)) {
       const exAxis = (d.tog === 'exSpeeds' || d.tog === 'exRatings') && rival.exIncMain;
       if (!exAxis) { if (arr.length > 1) rival[d.tog] = arr.filter(x => x !== v); }
@@ -3611,7 +3705,28 @@ function paintDeep() {
   $('sfLiveTg').classList.toggle('on', sfLive); $('sfLiveTg').textContent = sfLive ? 'Sí' : 'No'; $('deepSeg').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.v === deepMode)); $('quickTg').classList.toggle('on', quickOn); $('quickTg').textContent = quickOn ? 'Sí' : 'No'; }
 paintDeep();
 if (!store.get('prog')) checkProgress('');
-refreshPerfs();
+refreshPerfs(); renderPerfs();
+// Volver a los valores por defecto de cada sección de Opciones (con confirmación)
+const SEC_KEYS = {
+  accPlay: ['Partida', ['saveGame']],
+  accNew: ['Juego', ['rival', 'color', 'blind', 'speed', 'rating']],
+  accGame: ['Análisis', ['show', 'openN', 'clsBadge', 'deepMode', 'quickOn', 'sfLive']],
+  accLook: ['Apariencia', ['theme', 'board', 'pieceShape', 'pieceColors', 'pieces', 'padBtns', 'blindNot', 'altMode', 'blindHelp', 'autoQueen', 'toastAuto']],
+  accAcc: ['Cuenta', ['saver', 'memOn', 'perfOv']],
+};
+for (const [id, [name]] of Object.entries(SEC_KEYS)) {
+  const body = document.querySelector(`#${id} .accB`); if (!body) continue;
+  body.insertAdjacentHTML('beforeend', `<button class="secReset" data-sec="${id}">Restablecer ${name.toLowerCase()} por defecto</button>`);
+}
+document.addEventListener('click', e => {
+  const b = e.target.closest('.secReset'); if (!b) return;
+  const [name, keys] = SEC_KEYS[b.dataset.sec];
+  dialog(`¿Restablecer ${name}?`, `Las opciones de «${name}» volverán a sus valores por defecto. La app se recargará${started && !ended ? '; tu partida queda guardada y podrás continuarla' : ''}.`,
+    [['Cancelar', () => {}], ['Restablecer', () => { try { saveGame(); } catch {} keys.forEach(k => store.del(k)); location.reload(); }]]);
+});
+$('toastAll').addEventListener('click', () => { toastQ.length = 0; $('toasts').querySelectorAll('.toast').forEach(t => t.remove()); toastPump(); });
+$('perfBox').addEventListener('change', e => { const i = e.target.closest('[data-pf]'); if (!i) return; const ov = loadJ('perfOv'); const v = parseInt(i.value); if (v >= 400 && v <= 3200) ov[i.dataset.pf] = v; else delete ov[i.dataset.pf]; store.set('perfOv', JSON.stringify(ov)); perfChanged(); });
+$('perfBox').addEventListener('click', e => { const b = e.target.closest('[data-pfr]'); if (!b) return; const ov = loadJ('perfOv'); delete ov[b.dataset.pfr]; store.set('perfOv', JSON.stringify(ov)); perfChanged(); });
 $('contBtn').addEventListener('click', () => { show('game'); resumeGame(); });
 $('backSetup').addEventListener('click', () => { show('start'); refreshStart(); });
 $('advBtn').addEventListener('click', () => openSettings('adv'));
@@ -3732,10 +3847,12 @@ function paintPadBtns() {
   document.querySelectorAll('#padBtnOpts button').forEach(b => b.classList.toggle('on', padBtns[b.dataset.pb] === (b.dataset.v === '1')));
   $('pbPlayNote').hidden = padBtns.play; $('pbDelNote').hidden = padBtns.del;
   document.querySelectorAll('#blindNotSeg button').forEach(b => b.classList.toggle('on', b.dataset.v === blindNot));
+  document.querySelectorAll('#toastSeg button').forEach(b => b.classList.toggle('on', b.dataset.v === (store.get('toastAuto') || '0')));
   document.querySelectorAll('#altSeg button').forEach(b => b.classList.toggle('on', b.dataset.v === altMode));
   for (const [id, v] of [['helpTg', blindHelp], ['queenTg', autoQueen]]) { $(id).classList.toggle('on', v); $(id).textContent = v ? 'Sí' : 'No'; }
 }
 $('padBtnOpts').addEventListener('click', e => {
+  const ts = e.target.closest('#toastSeg button'); if (ts) { store.set('toastAuto', ts.dataset.v); paintPadBtns(); return; }
   const as = e.target.closest('#altSeg button'); if (as) { altMode = as.dataset.v; store.set('altMode', altMode); paintPadBtns(); renderPad(); return; }
   if (e.target.closest('#helpTg')) { blindHelp = !blindHelp; store.set('blindHelp', blindHelp ? '1' : '0'); paintPadBtns(); renderPad(); return; }
   if (e.target.closest('#queenTg')) { autoQueen = !autoQueen; store.set('autoQueen', autoQueen ? '1' : '0'); paintPadBtns(); renderPad(); return; }
@@ -3833,6 +3950,6 @@ booted = true; saveGame();
 refreshStart();
 finishLogin().then(refreshStart);
 </script>
-<div id="toasts"></div>
+<div id="toasts"><button id="toastAll" hidden>Quitar todos</button></div>
 </body>
 </html>
