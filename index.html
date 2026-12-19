@@ -136,6 +136,8 @@ table.evT th,table.evT td{padding:2px 14px 2px 0;text-align:left}table.evT th{co
 .cBack{justify-self:start;background:none;border:0;color:var(--amp);font-size:14px;min-height:36px;padding:0}
 .cRev{min-height:44px}
 /* ---------- panel Rival: bases de jugadores ---------- */
+.sfi{width:18px;height:18px;vertical-align:-3px;margin:0 2px}
+.maxLock{opacity:.5;pointer-events:none;display:grid;gap:14px}
 .sopt .seg button[data-k="base"]{font-size:11.5px!important;letter-spacing:-.2px;white-space:normal;line-height:1.1}
 .exNote{min-height:2.6em}
 .bsec{display:grid;gap:8px}
@@ -598,7 +600,7 @@ td.cur span.san{background:var(--sel);border-radius:3px;padding:0 3px}
     <button class="icon" id="navBack" aria-label="Jugada anterior"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button>
     <button class="icon" id="navFwd" aria-label="Jugada siguiente"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></button>
     <div id="popShield" hidden></div>
-    <div id="navPop" hidden><button id="popRematch" class="main" hidden>Revancha</button><button id="popResign">Abandonar</button><button id="popSum" hidden>Ver resumen</button><button id="popCont" hidden>Continuar vs Stockfish</button><button id="popFlip">Rotar tablero</button><button id="popMode">Ocultar tablero</button><button id="popHome">Volver al inicio</button><button id="popSettings">Ajustes</button></div>
+    <div id="navPop" hidden><button id="popRematch" class="main" hidden>Revancha</button><button id="popResign">Abandonar</button><button id="popSum" hidden>Ver resumen</button><button id="popCont" hidden>Continuar vs <svg class="sfi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="5" y="5" width="14" height="14" rx="2"/><path d="M9 1v4M15 1v4M9 19v4M15 19v4M1 9h4M1 15h4M19 9h4M19 15h4"/></svg> SF</button><button id="popFlip">Rotar tablero</button><button id="popMode">Ocultar tablero</button><button id="popHome">Volver al inicio</button><button id="popSettings">Ajustes</button></div>
   </div>
 </section>
 
@@ -828,7 +830,7 @@ const CC = {
   rapid:  [[1000, 600], [1200, 800], [1400, 1000], [1600, 1250], [1800, 1450], [2000, 1650], [2200, 1900], [2500, 2250]],
 };
 CC.classical = CC.rapid;
-const DEF = { exIncMain: true, mode: 'mixed', back: true, speeds: ['rapid'], ratings: [2000], link: true, point: 'mid', sfManual: 1700,
+const DEF = { sfAdj: 0, maxBase: false, exIncMain: true, mode: 'mixed', back: true, speeds: ['rapid'], ratings: [2000], link: true, point: 'mid', sfManual: 1700,
   upgraded: false, multi: false, clock: false, tc: '10+5', myClock: true, pauseClock: true, scale: 1, maxWait: 15, minWait: 0.5, forceMode: 'button', linkPace: true, pace: null, expand: 'some', exSpeeds: ['rapid', 'classical'], exRatings: [1800, 2000, 2200], min: 10 };
 let rival = { ...DEF };
 try { rival = { ...DEF, ...JSON.parse(store.get('rival') || '{}') }; } catch {}
@@ -857,12 +859,24 @@ const toSF = x => Math.min(3000, Math.max(600, r50(x - 300)));   // aproximado
 const bLabel = b => b === 0 ? '<1000' : b === 2500 ? '2500+' : `${b}–${hi(b)}`;
 const ccLabel = b => b === 0 ? `<${toCC(1000)}` : b === 2500 ? `${toCC(2500)}+` : `${toCC(lo(b))}–${toCC(hi(b)) }`;
 // Valor de Stockfish de cada tramo: vinculado → punto inferior/medio/superior del tramo; desvinculado → el valor elegido
-const sfLabel = b => !rival.link ? String(rival.sfManual) : '≈' + toSF(rival.point === 'low' ? lo(b) : rival.point === 'high' ? hi(b) : (lo(b) + hi(b)) / 2);
+const sfLabel = b => 'Nivel ' + sfParams((!rival.link ? rival.sfManual : rival.point === 'low' ? lo(b) : rival.point === 'high' ? hi(b) : (lo(b) + hi(b)) / 2) + (rival.sfAdj || 0)).lvl;
+// Rating humano (Lichess) al que debe jugar Stockfish: el del rango elegido (o el manual) + el ajuste fino
 function sfElo() {
-  if (!rival.link) return rival.sfManual;
-  const sel = [...rival.ratings].sort((a, b) => a - b);
-  const a = lo(sel[0]), z = hi(sel[sel.length - 1]);
-  return toSF(rival.point === 'low' ? a : rival.point === 'high' ? z : (a + z) / 2);
+  let r;
+  if (!rival.link) r = rival.sfManual;
+  else { const sel = [...rival.ratings].sort((a, b) => a - b), a = lo(sel[0]), z = hi(sel[sel.length - 1]);
+    r = rival.point === 'low' ? a : rival.point === 'high' ? z : (a + z) / 2; }
+  return r50(Math.max(600, Math.min(3000, r + (rival.sfAdj || 0))));
+}
+// Niveles de juego: profundidad limitada y, en los bajos, elección entre sus mejores jugadas con fallos humanos
+// [rating hasta, profundidad, nº de candidatas, prob. de la mejor, pérdida máxima admitida en centipeones]
+const SF_LEVELS = [[900, 1, 5, .35, 600], [1100, 2, 5, .45, 400], [1300, 3, 4, .55, 300], [1500, 5, 4, .62, 220], [1700, 7, 3, .7, 160],
+  [1900, 9, 3, .78, 110], [2100, 11, 3, .85, 80], [2300, 13, 2, .9, 50], [2500, 15, 2, .95, 30]];
+function sfParams(r) {
+  const i = SF_LEVELS.findIndex(t => r < t[0]);
+  if (i < 0) return { lvl: 10, depth: 18, mpv: 1, pBest: 1, maxLoss: 0 };
+  const [, depth, mpv, pBest, maxLoss] = SF_LEVELS[i];
+  return { lvl: i + 1, depth, mpv, pBest, maxLoss };
 }
 const primarySet = () => ({ speeds: rival.speeds, ratings: rival.ratings });
 // Sin «incluir la base principal»: en cada eje que se amplía se quitan los valores de la principal
@@ -909,7 +923,7 @@ function rangeText(set) {
 }
 function rivalSummary() {
   const m = { users: 'Usuarios', mixed: 'Mixto', sf: 'Stockfish' }[rival.mode];
-  const sf = rival.upgraded ? 'SF ≈' + sfElo() : 'SF básico';
+  const sf = 'SF nivel ' + sfParams(sfElo()).lvl;
   return rival.mode === 'sf' ? `${m} · ${sf}` : `${m} · ${rangeText(primarySet())}${rival.mode === 'mixed' ? ' · ' + sf : ''}`;
 }
 
@@ -962,7 +976,7 @@ function configText() {
   const pace = rival.clock ? `${SPEED_ES[mainSpeed()]} ${rival.tc}` : `${SPEED_ES[gamePace()]} · sin reloj`;
   const opp = { users: 'Usuarios', mixed: 'Mixto', sf: 'Stockfish' }[rival.mode];
   const lv = rival.ratings.length === 1 ? `${LEVEL[rival.ratings[0]]} (${bLabel(rival.ratings[0])})` : rangeText({ ratings: rival.ratings, speeds: rival.speeds }).split(' · ')[0];
-  const sf = rival.mode === 'users' ? '' : ' · ' + (rival.upgraded ? 'SF ≈' + sfElo() : 'SF básico');
+  const sf = rival.mode === 'users' ? '' : ' · SF nivel ' + sfParams(sfElo()).lvl;
   return `<b>Bando:</b> ${SIDE_ES[side]} · <b>Modo:</b> ${blind ? 'A ciegas' : 'Tablero'}<br><b>Ritmo:</b> ${pace}<br><b>Rival:</b> ${opp} · ${lv}${sf}`;
 }
 function refreshStart() {
@@ -994,7 +1008,7 @@ function renderSetup() {
       () => seg('side', side, [['white', 'Blancas'], ['black', 'Negras'], ['random', 'Aleatorio']])],
     ['opp', 'Oponente', { users: 'Usuarios', mixed: 'Mixto', sf: 'Stockfish' }[rival.mode],
       () => seg('opp', rival.mode, [['users', 'Usuarios'], ['mixed', 'Mixto'], ['sf', 'Stockfish']]) + cfg('rival')],
-    ['lvl', 'Nivel', lvlVal,
+    ['lvl', 'Nivel', (rival.maxBase ? 'Tu nivel · ' : '') + lvlVal,
       () => seg('base', rival.base, [['link', 'Vincular al ritmo'], ['multi', 'Selección múltiple'], ['all', 'Todos']])
         + (rival.base === 'link' ? seg('lvl', LEVEL[rs[0]], LEVELS.map(l => [l, l]))
           + `<div class="tcs">${BUCKETS.filter(b => LEVEL[b] === LEVEL[rs[0]]).map(b => `<button data-k="rt" data-v="${b}" class="${rs.includes(b) ? 'on' : ''}">${bLabel(b)}</button>`).join('')}</div>`
@@ -1018,6 +1032,7 @@ function setPace(v) {
   if (v === 'none') { rival.clock = false; return; }
   rival.pace = v;
   if (rival.base === 'link') rival.speeds = [v];
+  if (rival.maxBase) applyMaxBase();
   rival.clock = true;
   if (!TC_BY[v].includes(rival.tc)) rival.tc = TC_LOW[v];
 }
@@ -1083,12 +1098,26 @@ async function finishLogin() {
     startMsg('');
   } catch { startMsg('No se pudo completar el inicio de sesión. Inténtalo de nuevo.'); }
 }
+// Ratings de tu cuenta de Lichess por ritmo (para «Maximizar la base»)
+async function refreshPerfs() {
+  const t = token(); if (!t) return;
+  try { const r = await fetch(LICHESS + '/api/account', { headers: { Authorization: 'Bearer ' + t } }); if (!r.ok) return;
+    const a = await r.json(), pf = {}; for (const sp of SPEEDS) if (a.perfs?.[sp]?.rating) pf[sp] = a.perfs[sp].rating;
+    store.set('perfs', JSON.stringify(pf)); if (rival.maxBase) { applyMaxBase(); saveRival(); } } catch {}
+}
+const myBucket = sp => { let pf = {}; try { pf = JSON.parse(store.get('perfs') || '{}'); } catch {} const r = pf[sp] || pf.rapid || pf.blitz; return r ? [...BUCKETS].reverse().find(b => b <= r) : null; };
+function applyMaxBase() {
+  rival.base = 'link'; rival.speeds = [rival.pace];
+  const b = myBucket(rival.pace); if (b != null) rival.ratings = [b];
+  rival.expand = 'some'; rival.exIncMain = true;
+}
 async function setToken(t) {
   const r = await fetch(LICHESS + '/api/account', { headers: { Authorization: 'Bearer ' + t } });
   if (!r.ok) throw new Error('token');
   const a = await r.json();
   store.set('lichessToken', t);
   store.set('lichessUser', a.username || '');
+  const pf = {}; for (const sp of SPEEDS) if (a.perfs?.[sp]?.rating) pf[sp] = a.perfs[sp].rating; store.set('perfs', JSON.stringify(pf));
 }
 async function logout() {
   const t = token();
@@ -1427,8 +1456,12 @@ async function explore(fen, set, pri = 0, cacheOnly = false) {
 }
 // Jugadas de usuarios para una posición: rango inicial y, si no basta, rango ampliado
 // expAt: paso de ampliación en el que juega ahora el rival (-1 = aún no ha jugado; 0 = tu rango)
-let expAt = -1;
+let expAt = -1, fullOverride = false;   // fullOverride: el usuario amplió a todos los niveles y ritmos en esta partida
 async function bookData(fen, pri = 0, cacheOnly = false) {
+  if (fullOverride && pri <= 1) {
+    const set = { speeds: [...SPEEDS], ratings: [...BUCKETS] }, d = await explore(fen, set, pri, cacheOnly);
+    return pri === 1 ? (d.total ? { d, src: 'amp', set } : null) : (d.total >= rival.min ? { d, src: 'amp', set } : null);
+  }
   const ex = expandedSet();
   const L = [primarySet(), ...(saverActive() || pri >= 4 ? (ex ? [ex] : []) : expansionSteps())];
   const last = L.length - 1, enough = d => d.total >= rival.min;
@@ -1558,9 +1591,32 @@ function engineRun(fen, elo) {
         if (m && !/bound/.test(line)) { let v = +m[2]; if (black) v = -v; ev = m[1] === 'cp' ? { cp: v } : { mate: v }; }
         if (line.startsWith('bestmove')) { e.h = null; resolve({ best: line.split(' ')[1], ev }); }
       };
-      strength(e, rival.upgraded ? elo : null);
+      if (elo == null) {
+        strength(e, null);
+        e.w.postMessage('position fen ' + fen);
+        e.w.postMessage('go depth 18 movetime 1500');
+        return;
+      }
+      // jugada del rival: nivel humano
+      const P = sfParams(elo), lines = {};
+      e.h = line => {
+        const m = line.match(/^info .*?depth (\d+).*?multipv (\d+).*?score (cp|mate) (-?\d+)(.*?) pv (\S+)/);
+        if (m && !/bound/.test(m[5])) { const sc = m[3] === 'cp' ? +m[4] : (+m[4] > 0 ? 10000 - +m[4] : -10000 - +m[4]); lines[m[2]] = { sc, mv: m[6] }; if (m[2] === '1') { let v = m[3] === 'cp' ? +m[4] : +m[4]; if (black) v = -v; ev = m[3] === 'cp' ? { cp: v } : { mate: v }; } }
+        if (line.startsWith('bestmove')) {
+          e.h = null; e.w.postMessage('setoption name MultiPV value 1');
+          const L = Object.keys(lines).sort((a, b) => a - b).map(k => lines[k]);
+          let best = line.split(' ')[1];
+          if (L.length > 1 && Math.random() > P.pBest) {
+            const top = L[0].sc, alt = L.slice(1).filter(l => top - l.sc <= P.maxLoss);
+            if (alt.length) { const w = alt.map(l => Math.exp(-(top - l.sc) / 60)), tot = w.reduce((a, b) => a + b, 0); let r = Math.random() * tot; for (let i = 0; i < alt.length; i++) { if ((r -= w[i]) <= 0) { best = alt[i].mv; break; } } }
+          }
+          resolve({ best, ev });
+        }
+      };
+      strength(e, null);
+      e.w.postMessage('setoption name MultiPV value ' + P.mpv);
       e.w.postMessage('position fen ' + fen);
-      e.w.postMessage(elo == null ? 'go depth 18 movetime 1500' : 'go movetime 900');
+      e.w.postMessage(`go depth ${P.depth} movetime 900`);
     });
   });
   engQ = job.catch(() => {});
@@ -1706,8 +1762,11 @@ async function opponentMove(id) {
   let move, ply, msg, info;
   if (book) {
     const d = book.d;
-    let r = Math.random() * d.total, pick = d.moves[0];
-    for (const m of d.moves) { if ((r -= m.n) < 0) { pick = m; break; } }
+    let pool = rival.maxBase ? d.moves.filter(m => m.n >= d.total * 0.05) : d.moves;
+    if (!pool.length) pool = d.moves;
+    const ptot = pool.reduce((a, m) => a + m.n, 0);
+    let r = Math.random() * ptot, pick = pool[0];
+    for (const m of pool) { if ((r -= m.n) < 0) { pick = m; break; } }
     const pct = (pick.n / d.total) * 100;
     move = pick.san;
     ply = { pct, src: book.src, ar: pick.ar };
@@ -1720,7 +1779,7 @@ async function opponentMove(id) {
     novelDialog(id);
     return;
   } else {
-    const elo = rival.upgraded ? sfElo() : null;
+    const elo = sfElo();
     status(eng?.w && eng.want === (rival.upgraded ? '18' : '10') ? 'Stockfish piensa…' : 'Cargando Stockfish…');
     let res = null;
     try { res = await engineRun(fen, elo); } catch {}
@@ -1863,7 +1922,7 @@ function dialog(title, body, buttons, evalFen, closable) {
   $('dlgT').textContent = title;
   $('dlgB').innerHTML = (Array.isArray(body) ? body : [body]).map(t => `<span style="display:block;margin-bottom:6px">${esc(t)}</span>`).join('');
   $('dlgE').innerHTML = evalFen ? '<h3>Evaluación</h3><div class="el"><span>Posición actual</span><b id="dlgEv0"><span class="dots">…</span></b></div>' : '';
-  $('dlgBtns').innerHTML = buttons.map((b, i) => `<button data-i="${i}" class="${i === 0 ? 'main' : ''}">${esc(b[0])}</button>`).join('');
+  $('dlgBtns').innerHTML = buttons.map((b, i) => `<button data-i="${i}" class="${i === 0 ? 'main' : ''}">${b[2] || esc(b[0])}</button>`).join('');
   $('dlgBtns').onclick = e => { const b = e.target.closest('button'); if (!b) return; $('dlg').classList.remove('show'); buttons[+b.dataset.i][1](); };
   $('dlg').classList.add('show');
   if (evalFen) evalText(evalFen).then(t => { const el = $('dlgEv0'); if (el) el.textContent = t; });
@@ -1968,10 +2027,25 @@ function continueVsSF(id = gameId) {
   novelAt = false; recorded = false; paintNav(); modeOverride = 'mixed'; phase = 'sf'; render();
   if (id === gameId) { busy = true; opponentMove(id); }
 }
+const SF_ICON = '<svg class="sfi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="5" y="5" width="14" height="14" rx="2"/><path d="M9 1v4M15 1v4M9 19v4M15 19v4M1 9h4M1 15h4M19 9h4M19 15h4"/></svg>';
+// Ampliar a todos los niveles y ritmos (una consulta); si hay jugadas, la partida sigue contra usuarios
+async function tryWiden(id) {
+  const set = { speeds: [...SPEEDS], ratings: [...BUCKETS] };
+  let d = null;
+  try { d = await explore(chess.fen(), set, 0); }
+  catch (e) { if (e.message === 'limite') { dialog('Lichess pide esperar', 'Prueba a ampliar dentro de un minuto.', [['Entendido', () => novelDialog(id)]]); return; } }
+  if (id !== gameId) return;
+  if (d && d.total >= rival.min) {
+    fullOverride = true; novelAt = false; recorded = false; paintNav();
+    busy = true; status('El rival piensa…'); opponentMove(id);
+  } else dialog('Tampoco hay jugadas', 'No hay jugadas de usuarios para esta posición ni con todos los niveles y ritmos.', [['Continuar vs SF', () => continueVsSF(id), `Continuar vs ${SF_ICON} SF`], ['Revancha', () => newGame()], ['Volver al inicio', goHome]], null, true);
+}
 function novelDialog(id) {
   novelAt = true; paintNav();
+  const canWiden = !fullOverride && !(rival.expand === 'full' && rival.exIncMain);
   endDialog('Fin de la base de usuarios', `Sin más jugadas de usuarios en el rango elegido desde la jugada ${moveNo(plies.length, startFen)}.`, [
-    ['Continuar vs Stockfish (modo mixto)', () => continueVsSF(id)],
+    ...(canWiden ? [['Ampliar a todos los niveles y ritmos', () => tryWiden(id)]] : []),
+    ['Continuar vs SF', () => continueVsSF(id), `Continuar vs ${SF_ICON} SF`],
   ]);
 }
 function resign() {
@@ -2923,7 +2997,7 @@ function newGame(color, opts = {}) {
   startFen = opts.fen || START_FEN;
   training = opts.fen ? { fen: opts.fen, opening: opts.opening || null } : null;
   me = opts.fen ? (startFen.split(' ')[1] === 'w' ? 'white' : 'black') : side === 'random' ? (Math.random() < 0.5 ? 'white' : 'black') : side;
-  recorded = false; novelAt = false; turnStart = null; ended = false; currentRecId = null; lastAn = null; expAt = -1; sfOn = false; varLine = null; postEvs.clear();
+  recorded = false; novelAt = false; turnStart = null; ended = false; currentRecId = null; lastAn = null; expAt = -1; fullOverride = false; sfOn = false; varLine = null; postEvs.clear();
   gameId++; started = true;
   chess = new Chess(startFen); plies = []; busy = false; entry = []; redoStack = []; modeOverride = null; phase = initialPhase();
   if (forceDone) forceDone();
@@ -3235,7 +3309,7 @@ function setBlind(on) {
 
 // ---------- Panel del rival ----------
 function seg(key, opts) {
-  return `<div class="seg">${opts.map(([v, t]) => `<button data-set="${key}" data-val="${v}" class="${rival[key] === v ? 'on' : ''}">${t}</button>`).join('')}</div>`;
+  return `<div class="seg">${opts.map(([v, t]) => `<button data-set="${key}" data-val="${v}" class="${String(rival[key]) === String(v) ? 'on' : ''}">${t}</button>`).join('')}</div>`;
 }
 // Ritmo en horizontal (como en el reloj); dis = solo informativo
 function speedRow(key, dis) {
@@ -3271,8 +3345,11 @@ function renderRival() {
     <p class="note">${{ users: 'Solo jugadas de usuarios de Lichess. Al agotarse, termina la partida.', mixed: 'Usuarios mientras haya jugadas; después, Stockfish.', sf: 'Stockfish desde la primera jugada.' }[rival.mode]}</p></div>`;
   if (rival.mode === 'mixed') h += `<div class="rowx"><span style="font-size:14px">Volver a jugadas de usuarios si la posición reaparece en la base</span><button data-flip="back" class="${rival.back ? 'on' : ''}" style="min-width:64px">${rival.back ? 'Sí' : 'No'}</button></div>`;
   if (needBook) h += `<div class="rowx"><span style="font-size:14px">Mínimo de partidas para seguir contra usuarios</span><select class="min" data-num="min">${[1, 5, 10, 20, 50, 100].map(n => `<option${rival.min === n ? ' selected' : ''}>${n}</option>`).join('')}</select></div>`;
+  if (needBook) h += `<div class="rowx"><span style="font-size:14px"><b>Maximizar la base</b></span><button data-flip="maxBase" class="${rival.maxBase ? 'on' : ''}" style="min-width:64px">${rival.maxBase ? 'Sí' : 'No'}</button></div>
+    <p class="note" style="margin-top:-4px">Para que la base de usuarios dure lo máximo: base principal en tu nivel de Lichess para el ritmo de la partida${myBucket(rival.pace) == null ? ' (no se ha podido leer tu rating; se mantiene el nivel elegido)' : ''}, ampliada solo a niveles y ritmos adyacentes y el rival evita las jugadas poco frecuentes (menos del 5 %).</p>`;
   if (needBook) {
     const all = rival.base === 'all';
+    if (rival.maxBase) h += '<div class="maxLock">';
     h += `<div class="bsec"><h3>Base principal de jugadores</h3>${seg('base', [['link', 'Vincular al ritmo'], ['multi', 'Selección múltiple'], ['all', 'Todos']])}
       <p class="note">${{ link: `Un nivel y el mismo ritmo que tu partida (${SPEED_ES[gamePace()].toLowerCase()}): al cambiar uno, cambia el otro.`, multi: 'Elige uno o varios ritmos y tramos de nivel; el ritmo de tu partida se elige aparte.', all: 'Jugadas de todos los niveles y ritmos.' }[rival.base]}</p>
       <h4>Ritmo</h4>${speedRow('speeds', all)}
@@ -3281,12 +3358,12 @@ function renderRival() {
   }
   if (needSf) {
     h += `<div><h3>Versión de Stockfish</h3><div class="seg"><button data-sfv="0" class="${rival.upgraded ? '' : 'on'}">SF Básico</button><button data-sfv="1" class="${rival.upgraded ? 'on' : ''}">SF 18</button></div>`;
-    h += `<p class="note">${rival.upgraded ? 'Stockfish 18 (lite): más fuerte y analiza mejor, y permite ajustar su fuerza de juego al nivel elegido. Necesita los archivos de Stockfish 18 subidos junto a index.html.' : 'Stockfish 10 del navegador: no necesita archivos, pero juega siempre a su fuerza máxima (no se puede ajustar al nivel) y analiza algo peor.'}</p>`;
-    if (!rival.upgraded) h += `</div>`;
-    else {
+    h += `<p class="note">${rival.upgraded ? 'Stockfish 18 (lite): más fuerte y analiza mejor. Necesita los archivos de Stockfish 18 subidos junto a index.html.' : 'Stockfish 10 del navegador: no necesita archivos y analiza algo peor.'} En ambos, su nivel se ajusta al rango elegido limitando su cálculo y haciéndole cometer, en los niveles bajos, fallos parecidos a los humanos.</p>`;
+    {
     h += `<div class="rowx" style="margin-top:12px"><h3>Fuerza de Stockfish</h3><button data-flip="link" class="${rival.link ? 'on' : ''}">${rival.link ? 'Vinculada' : 'Desvinculada'}</button></div>`;
-    if (rival.link) h += `${seg('point', [['low', 'Inferior'], ['mid', 'Medio'], ['high', 'Superior']])}<p class="note">Del rango de nivel elegido: <span class="big">≈${sfElo()}</span> Elo</p>`;
-    else h += `<input type="range" min="600" max="3000" step="50" value="${rival.sfManual}" data-num="sfManual"><p class="note"><span class="big" id="sfVal">${rival.sfManual}</span> Elo</p>`;
+    if (rival.link) h += `${seg('point', [['low', 'Inferior'], ['mid', 'Medio'], ['high', 'Superior']])}<p class="note">Del rango de nivel elegido: juega como un <span class="big">~${sfElo()}</span> (nivel ${sfParams(sfElo()).lvl} de 10)</p>`;
+    else h += `<input type="range" min="600" max="3000" step="50" value="${rival.sfManual}" data-num="sfManual"><p class="note">Juega como un <span class="big" id="sfVal">${rival.sfManual}</span></p>`;
+    h += `<h4 style="margin:8px 0 4px;font-size:13px;font-weight:500;color:var(--dim)">Ajuste fino</h4>${seg('sfAdj', [['-200', 'Más fácil'], ['-100', '−100'], ['0', '0'], ['100', '+100'], ['200', 'Más difícil']].map(([v, t]) => [v, t]))}`;
     h += `</div>`;
     }
   }
@@ -3307,6 +3384,7 @@ function renderRival() {
       <p class="note exNote">${nd ? '' : rival.exIncMain ? (rival.expand === 'manual' ? 'Lo marcado con borde discontinuo viene de la base principal.' : 'La ampliación incluye también tu base principal.') : 'La ampliación solo usa niveles y ritmos distintos de los de tu base principal.'}</p>`;
     h += '</div>';
   }
+  if (needBook && rival.maxBase) h += '</div>';
   $('rivalBody').innerHTML = h;
 }
 // Ritmo de reloj más bajo para el ritmo de juego elegido (categorías de Lichess)
@@ -3389,6 +3467,7 @@ const panelClick = e => {
     rivalChanged(); return;
   }
   if (d.tcv) { rival.tc = d.tcv; rivalChanged(); clockSync(); return; }
+  if (d.set === 'sfAdj') { rival.sfAdj = +d.val; rivalChanged(); return; }
   if (d.set) {
     rival[d.set] = d.val;
     if (d.set === 'expand') delete lvView.exRatings;
@@ -3401,6 +3480,7 @@ const panelClick = e => {
   }
   else if (d.flip) {
     rival[d.flip] = !rival[d.flip];
+    if (d.flip === 'maxBase') { if (rival.maxBase) { rival.maxPrev = { base: rival.base, speeds: [...rival.speeds], ratings: [...rival.ratings], expand: rival.expand, exIncMain: rival.exIncMain }; applyMaxBase(); } else if (rival.maxPrev) { Object.assign(rival, rival.maxPrev); rival.maxPrev = null; } }
     if (d.flip === 'clock' && rival.clock) rival.tc = TC_LOW[gamePace()];
     if (d.flip === 'myClock' && clock) clock.myOn = rival.myClock;
     rivalChanged();
@@ -3531,6 +3611,7 @@ function paintDeep() {
   $('sfLiveTg').classList.toggle('on', sfLive); $('sfLiveTg').textContent = sfLive ? 'Sí' : 'No'; $('deepSeg').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.v === deepMode)); $('quickTg').classList.toggle('on', quickOn); $('quickTg').textContent = quickOn ? 'Sí' : 'No'; }
 paintDeep();
 if (!store.get('prog')) checkProgress('');
+refreshPerfs();
 $('contBtn').addEventListener('click', () => { show('game'); resumeGame(); });
 $('backSetup').addEventListener('click', () => { show('start'); refreshStart(); });
 $('advBtn').addEventListener('click', () => openSettings('adv'));
